@@ -9,5 +9,7 @@ Mono 32 kbps mp3, silence trimmed. `src/pvp/vo-data.js` embeds them as base64 so
 | nadia | "One down. Stay sharp." | Aurora (36vXZVpHB6kztsgZIQYZ) |
 | wren | "Got you!" | Ananya (PYRaAAjVbDEj4aaaEcjn) |
 
-Not generated yet (ElevenLabs was busy): `round_lost` ("Round lost.", Captain) and `kael` ("I'm not running.", Matthias WEf7kjzKi6cxFyGIKpvg).
-To add: drop the mp3 in this folder, add its base64 to `src/pvp/vo-data.js`; the code already plays them when present.
+| round_lost | "Round lost." | The Captain (ipJIifBN5f9YEZWCHUUq) |
+| kael | "I'm not running." | Matthias (WEf7kjzKi6cxFyGIKpvg) |
+
+To add a clip: drop the mp3 in this folder and add its base64 to `src/pvp/vo-data.js`.
