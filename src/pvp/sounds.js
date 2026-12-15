@@ -5,6 +5,7 @@
 // - Serum inject and Tree capture cues both teams hear (Last Dose).
 // - Low Life heartbeat for yourself (below 35% Life; the Karma heartbeat from 80 Karma takes over when faster).
 import { G } from '../game/ctx.js';
+import { Vo } from './vo.js';
 
 const TIER = [ // speed m/s -> stride m, volume, pitch, audible range m
   { v: 7.6, stride: 2.7, vol: 1.0, p: 1.0, maxD: 34 }, // sprint (9.2 m/s)
@@ -49,6 +50,9 @@ export const PvpSounds = {
     }
     this.tree(pv);
     this.heart(dt, pv);
+    const hi = pv.rules === 'lastdose' && !pv.turned && (pv.karma ?? 0) >= 80 && phase === 'live';
+    if (hi && !this.karmaHi) Vo.serum();
+    this.karmaHi = hi;
   },
   // Tree capture: both teams hear who took it (Last Dose)
   tree(pv) {

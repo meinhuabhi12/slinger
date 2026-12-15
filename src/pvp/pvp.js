@@ -8,6 +8,7 @@
 //   onPick, onLock, onRematch, onLeave }
 // Extras: on, freeze (s of pre-round lock while phase is 'live'), roundTime, ult, ultMax, qCd, qMax, revealed: [ids],
 //   swapped, mySide, lastHit: { dmg, part, kill, at }.
+import { Vo } from './vo.js';
 import * as THREE from 'three';
 import { G } from '../game/ctx.js';
 import { Input } from '../engine/input.js';
@@ -120,6 +121,7 @@ export const Pvp = {
     if (was !== s.phase) this.onPhase(s.phase, was);
   },
   onPhase(ph) {
+    if (G.pvp) Vo.phase(ph, G.pvp);
     if (ph === 'live') G.audio?.play('objective', null, 0.7);
     if (ph === 'pick' && G.spells) { G.spells.theme = null; G.spells.bound = false; }
   },
@@ -156,6 +158,7 @@ export const Pvp = {
     if (m.from === pv.me && m.to !== pv.me) {
       G.pvpUI?.hit({ dmg: m.dmg, head: !!m.head, kill: !!m.kill });
       pv.lastHit = { dmg: m.dmg, part: m.part, kill: m.kill, at: performance.now() };
+      if (m.kill) Vo.kill();
     }
     if (m.to === pv.me) {
       P.health = m.hp; P.hurtT = 0.4; P.addTrauma(Math.min(0.5, 0.12 + m.dmg / 60));
@@ -178,6 +181,7 @@ export const Pvp = {
     if (m.a === 'claim') { // gameplay 67: early Tree claim (+1 ult point to the claimers, once per team per round)
       const mine = m.team === G.pvp?.myTeam, me = (m.ids || []).includes(G.pvp?.me);
       G.pvpUI?.banner?.(mine ? 'Tree claimed' : 'Enemy claimed the Tree', mine ? (me ? `+${G.pvp?.claim?.ult ?? 1} ultimate charge` : 'Your team got there first') : 'They got there first');
+      Vo.tree();
       if (me) G.audio?.play('chargeReady', null, 0.8, 0.8); return;
     }
     if (m.a === 'tide') { G.pvpUI?.banner?.('Karma Tide', m.full ? `The whole arena floods in ${m.in} s: only the Tree holds` : `The safe ring shrinks in ${m.in} s`); G.audio?.play('rumble', null, 0.6); return; }
