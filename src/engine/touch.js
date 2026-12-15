@@ -1,0 +1,163 @@
+// Touch controls for phones and tablets (Poki needs mobile play). Off on desktop: it switches on only on a
+// touch-only device (coarse pointer, no hover) or with ?touch=1. Everything feeds the same Input state the
+// keyboard and mouse use, so game code needs no touch branches except the analog stick (Input.moveX/moveZ).
+//
+// Layout contract for the UI thread (restyle freely in CSS, keep the data-act names):
+//   #touchUI                       full-screen layer, class "on" while play has control, data-mode="play"|"cine"
+//   #touchUI .tc-stick / .tc-knob  floating left stick, appears where the left thumb lands (left 45% of screen)
+//   #touchUI .tc-btn[data-act=X]   X = fire (LMB, hold) · aim (RMB, hold) · q · f · jump (Space; also holds to
+//                                  skip cinematics) · use (E, hold for bond/revive) · pause
+//   Right half: drag anywhere that is not a button to look. Dragging from the fire button also looks.
+//   Sensitivity: G.settings.touchSens (0.3..3, default 1). Touch.layout() re-reads safe areas after resize.
+import { Input } from './input.js';
+import { G } from '../game/ctx.js';
+
+const BTNS = [
+  // act, label, right/bottom offsets in vmin from the safe-area corner, size in vmin
+  ['fire', 'FIRE', 7, 14, 19],
+  ['aim', 'RMB', 27, 7, 12],
+  ['jump', 'JUMP', 4, 36, 12],
+  ['q', 'Q', 22, 27, 11],
+  ['f', 'F', 36, 20, 11],
+  ['use', 'E', 4, 52, 10],
+  ['serum', 'G', 18, 44, 10], // Last Dose serum (hidden outside it)
+  ['pause', 'II', 3, 0, 8],
+];
+const KEY = { jump: 'Space', q: 'KeyQ', f: 'KeyF', use: 'KeyE', serum: 'KeyG' };
+
+// hint text written for keyboard + mouse, said the touch way (only on touch devices)
+const WORDS = [
+  [/WASD move/g, 'Left thumb move'], [/Mouse aim/g, 'drag to look'], [/Shift sprint/g, 'stick to the rim sprints'],
+  [/Space jump/g, 'JUMP button'], [/Left Mouse/g, 'FIRE'], [/Right Mouse/g, 'AIM'],
+  [/press C to copy the invite link/g, 'share the room code with your squad'],
+];
+export function touchText(s) { if (!Input.touch || typeof s !== 'string') return s; for (const [a, b] of WORDS) s = s.replace(a, b); return s; }
+
+export const Touch = {
+  on: false, el: null, stick: null, knob: null, touches: new Map(), btn: {},
+  onPause: null,
+  detect() {
+    const q = new URLSearchParams(location.search).get('touch');
+    if (q === '0') return false;
+    if (q === '1') return true;
+    const mm = (s) => window.matchMedia?.(s).matches;
+    return (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && mm('(pointer: coarse)') && !mm('(any-hover: hover)');
+  },
+  init() {
+    this.on = this.detect();
+    Input.touch = this.on;
+    if (!this.on) {
+      // a laptop with a touchscreen: switch on at the first real touch on the game
+      window.addEventListener('touchstart', (e) => { if (!this.on && e.target?.tagName === 'CANVAS' && new URLSearchParams(location.search).get('touch') !== '0') this.enable(); }, { passive: true });
+      return;
+    }
+    this.enable();
+  },
+  enable() {
+    if (this.el) return;
+    this.on = Input.touch = true;
+    document.body.classList.add('touch');
+    const st = document.createElement('style');
+    st.textContent = `
+#touchUI{position:fixed;inset:0;z-index:40;display:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#touchUI.on{display:block}
+#touchUI .tc-btn{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 calc(var(--s)*0.26)/1 Rajdhani,sans-serif;color:#eef6ff;background:rgba(12,18,26,.42);border:2px solid rgba(220,240,255,.45);box-sizing:border-box;width:var(--s);height:var(--s)}
+#touchUI .tc-btn.down{background:rgba(120,200,255,.35);border-color:#bfe6ff}
+#touchUI .tc-btn[data-act=fire]{border-color:rgba(255,190,150,.7)}
+#touchUI[data-mode=cine] .tc-btn:not([data-act=jump]):not([data-act=pause]),#touchUI[data-mode=cine] .tc-stick{display:none}
+#touchUI .tc-stick{position:absolute;width:30vmin;height:30vmin;margin:-15vmin 0 0 -15vmin;border-radius:50%;border:2px solid rgba(220,240,255,.35);background:rgba(12,18,26,.25);display:none;pointer-events:none}
+#touchUI .tc-stick.on{display:block}
+#touchUI .tc-knob{position:absolute;left:50%;top:50%;width:12vmin;height:12vmin;margin:-6vmin 0 0 -6vmin;border-radius:50%;background:rgba(220,240,255,.55)}
+#touchUI .tc-stick.sprint .tc-knob{background:rgba(255,210,140,.8)}`;
+    document.head.appendChild(st);
+    const el = this.el = document.createElement('div'); el.id = 'touchUI'; el.dataset.mode = 'play';
+    el.innerHTML = '<div class="tc-stick"><div class="tc-knob"></div></div>' + BTNS.map(([a, l]) => `<div class="tc-btn" data-act="${a}">${l}</div>`).join('');
+    document.body.appendChild(el);
+    this.stick = el.querySelector('.tc-stick'); this.knob = el.querySelector('.tc-knob');
+    for (const b of el.querySelectorAll('.tc-btn')) this.btn[b.dataset.act] = b;
+    this.layout();
+    window.addEventListener('resize', () => this.layout());
+    const opt = { passive: false };
+    el.addEventListener('touchstart', (e) => this.start(e), opt);
+    el.addEventListener('touchmove', (e) => this.move(e), opt);
+    el.addEventListener('touchend', (e) => this.end(e), opt);
+    el.addEventListener('touchcancel', (e) => this.end(e), opt);
+  },
+  // positions in vmin from the bottom-right safe corner (pause sits top-right)
+  layout() {
+    if (!this.el) return;
+    for (const [a, , r, b, s] of BTNS) {
+      const n = this.btn[a]; n.style.setProperty('--s', s + 'vmin');
+      n.style.right = `calc(env(safe-area-inset-right, 0px) + ${r}vmin)`;
+      if (a === 'pause') { n.style.top = `calc(env(safe-area-inset-top, 0px) + 3vmin)`; }
+      else n.style.bottom = `calc(env(safe-area-inset-bottom, 0px) + ${b}vmin)`;
+    }
+  },
+  start(e) {
+    e.preventDefault(); // no emulated mouse events (they would fire the left button / ask for pointer lock)
+    for (const t of e.changedTouches) {
+      const b = t.target.closest?.('.tc-btn'), act = b?.dataset.act;
+      const rec = { x: t.clientX, y: t.clientY, x0: t.clientX, y0: t.clientY, act: act || null, kind: act ? 'btn' : t.clientX < window.innerWidth * 0.45 ? 'stick' : 'look' };
+      if (rec.kind === 'stick') { if ([...this.touches.values()].some((r) => r.kind === 'stick')) rec.kind = 'look'; else { this.stick.style.left = t.clientX + 'px'; this.stick.style.top = t.clientY + 'px'; this.stick.classList.add('on'); } }
+      this.touches.set(t.identifier, rec);
+      if (act) this.press(act, true);
+    }
+  },
+  move(e) {
+    e.preventDefault();
+    const k = 1.6 * (G.settings.touchSens ?? 1);
+    for (const t of e.changedTouches) {
+      const r = this.touches.get(t.identifier); if (!r) continue;
+      const dx = t.clientX - r.x, dy = t.clientY - r.y; r.x = t.clientX; r.y = t.clientY;
+      if (r.kind === 'look' || r.act === 'fire') { if (Input.enabled) { Input.dx += dx * k; Input.dy += dy * k; } }
+      else if (r.kind === 'stick') this.setStick(r);
+    }
+  },
+  end(e) {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      const r = this.touches.get(t.identifier); if (!r) continue;
+      this.touches.delete(t.identifier);
+      if (r.act) this.press(r.act, false);
+      if (r.kind === 'stick') { Input.moveX = Input.moveZ = 0; Input.sprint = false; this.stick.classList.remove('on', 'sprint'); this.knob.style.transform = ''; }
+    }
+  },
+  setStick(r) {
+    const R = Math.min(window.innerWidth, window.innerHeight) * 0.15;
+    let dx = r.x - r.x0, dy = r.y - r.y0; const d = Math.hypot(dx, dy);
+    if (d > R) { dx *= R / d; dy *= R / d; }
+    const m = Math.min(1, d / R), dead = 0.12; // small dead zone, then linear to full speed at the rim
+    Input.moveX = m < dead ? 0 : (dx / (d || 1)) * (m - dead) / (1 - dead);
+    Input.moveZ = m < dead ? 0 : (dy / (d || 1)) * (m - dead) / (1 - dead);
+    // push the stick to the rim, mostly forward: sprint
+    Input.sprint = d > R * 0.95 && dy < -0.6 * d;
+    this.stick.classList.toggle('sprint', Input.sprint);
+    this.knob.style.transform = `translate(${dx}px,${dy}px)`;
+  },
+  press(act, down) {
+    this.btn[act]?.classList.toggle('down', down);
+    if (act === 'pause') { if (down) this.onPause?.(); return; }
+    if (act === 'fire') { if (down) { Input.left = true; Input.leftPressed = true; } else { if (Input.left) Input.leftReleased = true; Input.left = false; } return; }
+    if (act === 'aim') { if (down) { Input.right = true; Input.rightPressed = true; } else { if (Input.right) Input.rightReleased = true; Input.right = false; } return; }
+    const code = KEY[act];
+    if (down) { if (!Input.keys.has(code)) Input.pressed.add(code); Input.keys.add(code); } else Input.keys.delete(code);
+  },
+  // per frame: show the layer only while the player has control
+  update() {
+    if (!this.el) return;
+    const st = G.game?.state, cine = !!(G.cine?.active || st === 'memory');
+    const show = (st === 'playing' && !G.pvpUI?.wantsCursor && (Input.enabled || cine)) || st === 'memory';
+    if (show !== this.el.classList.contains('on')) {
+      this.el.classList.toggle('on', show);
+      if (!show) this.release();
+    }
+    const mode = cine ? 'cine' : 'play';
+    if (this.el.dataset.mode !== mode) this.el.dataset.mode = mode;
+  },
+  release() {
+    for (const [, r] of this.touches) if (r.act) this.press(r.act, false);
+    this.touches.clear();
+    Input.moveX = Input.moveZ = 0; Input.sprint = false;
+    this.stick?.classList.remove('on', 'sprint');
+  },
+};

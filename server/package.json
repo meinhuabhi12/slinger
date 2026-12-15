@@ -1,0 +1,9 @@
+{
+  "name": "slinger-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Slinger co-op room server: serves the game and relays players over WebSocket",
+  "main": "index.js",
+  "scripts": { "start": "node index.js", "report": "node index.js --report" },
+  "dependencies": { "ws": "^8.18.0" }
+}

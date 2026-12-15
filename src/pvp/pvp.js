@@ -1,0 +1,408 @@
+// PvP client: mirrors the server's match into G.pvp (the contract in PVP_UI.md, rendered by src/ui/pvp.js),
+// runs the PvP weapons (first-shot accuracy, moving/air inaccuracy, spray bloom) and the Q/F skills, sends every
+// shot and skill to the server, and only shows hits, damage and kills when the server confirms them.
+//
+// G.pvp (PVP_UI.md) = { mode, phase: 'pick'|'live'|'round'|'match', map, round, target, timeLeft, pickTime, score:{A,B},
+//   myTeam, me (my id), players: [{ id, name, team, theme, locked, alive, k, d, a, hp }],
+//   feed: [{ id, killer, victim, theme, slot, head }], roundWinner, roundReason: 'elim'|'time'|'forfeit', winner,
+//   onPick, onLock, onRematch, onLeave }
+// Extras: on, freeze (s of pre-round lock while phase is 'live'), roundTime, ult, ultMax, qCd, qMax, revealed: [ids],
+//   swapped, mySide, lastHit: { dmg, part, kill, at }.
+import * as THREE from 'three';
+import { G } from '../game/ctx.js';
+import { Input } from '../engine/input.js';
+import { THEMES } from '../player/themes.js';
+import { ELEMENTS, elook, SKIN } from '../player/elements.js';
+import TUNE from '../../server/pvp-tuning.json';
+import { ARENAS } from '../levels/arenas.js';
+import { LastDose } from './lastdose.js';
+import { Locker, titleName } from './progress.js';
+import { Spectate } from './spectate.js';
+import { PvpSounds, TELL, TELL_RANGE } from './sounds.js';
+import { Ring } from './ring.js';
+
+const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
+let tracerGeo = null;
+const PHASE = { pick: 'pick', freeze: 'live', live: 'live', end: 'round', over: 'match' };
+const round3 = (v) => [v.x, v.y, v.z].map((n) => +n.toFixed(3));
+
+export const Pvp = {
+  spread: 0, cd: 0, cd2: 0, qLocal: 0, tracers: [], fields: [], trails: [], spawnAt: null, feedId: 0, lockAt: 0,
+
+  begin(net, mapId) {
+    const mode = net.pvp;
+    G.pvp = {
+      on: true, mode, phase: 'pick', map: ARENAS[mapId]?.title || 'The Crucible', mapId: mapId || 'crucible', round: 1, target: TUNE.rounds[mode] || 5,
+      timeLeft: TUNE.pickS, pickTime: TUNE.pickS, roundTime: TUNE.roundS, freeze: 0, score: { A: 0, B: 0 },
+      myTeam: net.team, mySide: net.team, me: net.id, players: [], feed: [], roundWinner: null, roundReason: null, winner: null,
+      swapped: false, ult: 0, ultMax: TUNE.ult.cost[mode] || 5, qCd: 0, qMax: 0, revealed: [], lastHit: null,
+      onPick: (th) => this.preview(th),
+      onLock: (th) => this.pick(th),
+      onRematch: () => G.net.send({ t: 'rematch' }),
+      onLeave: () => this.leave(),
+      // gameplay 58: "Back to queue" on the match card (only online, only once the match is over)
+      onQueue: net.online && !net.local ? () => this.requeue() : null,
+      queue: null, benched: !!net.bench?.includes(net.id), duelrot: net.rules === 'duelrot', bench: [], winnerId: null, duelWins: null,
+      onInject: () => this.inject(), // Last Dose: touch serum button (desktop: G)
+      rules: mode === '1v1' ? 'duel' : 'lastdose',
+    };
+    LastDose.clear(); Ring.clear(); Spectate.reset();
+    this.fields = []; this.trails = []; this.spawnAt = null;
+    // 'start' can arrive while the game is still initialising; wait until it can load a level
+    // a spawn that lands while the arena is still loading (a rejoin mid-round) is applied once it has loaded
+    this.entering = true; this.pendingSpawn = null;
+    const entered = () => { this.entering = false; const m = this.pendingSpawn; this.pendingSpawn = null; if (m) this.onSpawn(m); };
+    const go = () => { if (G.game?.state && G.game.state !== 'loading' && G.enemies && G.fx) Promise.resolve(G.game.enterPvp?.(G.pvp?.mapId)).then(entered, entered); else setTimeout(go, 100); };
+    go();
+  },
+  leave() {
+    G.net.leave?.(); G.pvp = null; LastDose.clear(); Ring.clear();
+    G.spells.clearSkills?.();
+    G.game.quitToMenu();
+  },
+  requeue() {
+    if (G.pvp && G.pvp.phase !== 'match') return false;
+    G.net.sendWs({ t: 'requeue' }); G.net.leave({ silent: true }); G.pvp = null; LastDose.clear(); Ring.clear();
+    G.spells.clearSkills?.();
+    G.game.quitToMenu();
+    return true;
+  },
+  // gameplay 58: sitting out a round (rotation): watch as a ghost; back in at the next round
+  onBench(on) {
+    const P = G.pvp; if (!P) return;
+    const was = P.benched; P.benched = !!on;
+    if (on) { G.player.alive = false; G.player.health = 0; if (!was) G.pvpUI?.banner?.('You sit out this round', 'You rotate in next round'); }
+    else if (was) G.pvpUI?.banner?.('You are in', 'Your turn: this round you play');
+  },
+  meRow() { return G.pvp?.players.find((p) => p.id === G.pvp.me); },
+  preview() {},
+  // lock a role (UI's onLock, or keys 1-4); the server checks the team limit and overwrites if it refused
+  pick(id) {
+    const P = G.pvp;
+    if (!P?.on || P.phase !== 'pick' || !THEMES[id]) return false;
+    const m = this.meRow(); if (m) { m.theme = id; m.locked = true; }
+    this.lockAt = performance.now();
+    G.net.send({ t: 'pick', theme: id });
+    return true;
+  },
+  onState(s) {
+    const P = G.pvp; if (!P) return;
+    const was = this.srvPhase, wasSwap = P.swapped;
+    this.srvPhase = s.phase;
+    const mine = this.meRow();
+    P.phase = PHASE[s.phase] || 'pick';
+    P.freeze = s.phase === 'freeze' ? s.t : 0;
+    P.timeLeft = s.phase === 'freeze' ? TUNE.roundS : s.t;
+    if (s.hpMax) P.hpMax = s.hpMax;
+    P.ring = s.ring || null; // gameplay 66: Duel closing ring { r, in, end, r1 }
+    Object.assign(P, { mode: s.mode, map: s.map, round: Math.max(1, s.round), target: s.win, score: s.score, swapped: s.swapped, winner: s.winner, revealed: s.revealed || [] });
+    P.roundWinner = s.lastRound?.team || null; P.roundReason = s.lastRound?.why || null; // 'elim' | 'time' | 'draw' | 'forfeit'
+    if (s.me) { P.ult = s.me.ult; P.ultMax = s.ultCost; P.prot = s.me.prot || 0; } // prot: my spawn protection seconds left (gameplay 59)
+    // gameplay 60: level + title for the scoreboard (mine from the Locker, others from their state)
+    P.players = s.players.map((p) => { const ps = p.id === P.me ? Locker.netProfile() : G.net.peers.get(p.id)?.s; return { ...p, lvl: ps?.xl > 0 ? Math.min(40, ps.xl | 0) : null, title: ps ? titleName(ps.ti) : null }; });
+    // gameplay 58: rotation can move me to the other team between rounds; the bench sits out (duel rotation: winner stays)
+    const row = this.meRow();
+    if (row?.team && row.team !== P.myTeam) { P.myTeam = row.team; G.net.team = row.team; }
+    P.bench = s.bench || []; P.duelrot = !!s.duelrot; P.winnerId = s.winnerId || null; P.duelWins = s.duelWins || null;
+    if (P.bench.some((b) => b.id === P.me) !== !!P.benched) this.onBench(!P.benched);
+    // Last Dose (gameplay 49): my Karma/serums/immunity, the Tide, the sapling, vials and the round stats
+    P.rules = s.rules || 'duel';
+    if (P.rules === 'lastdose') {
+      const wasTurned = P.turned;
+      for (const k of ['karma', 'karmaRate', 'serums', 'serumMax', 'immuneT', 'immuneMax', 'injectT', 'injectMax', 'inTide', 'turned', 'tide', 'tree', 'vials', 'claim', 'stats', 'mvp', 'roundTime']) if (s[k] !== undefined) P[k] = s[k];
+      if (P.turned && !wasTurned) this.onTurned();
+    }
+    // keep my optimistic lock until the server has had time to answer it
+    const now = this.meRow();
+    if (mine?.locked && now && !now.locked && performance.now() - this.lockAt < 800) { now.locked = true; now.theme = mine.theme; }
+    P.mySide = s.swapped ? (P.myTeam === 'A' ? 'B' : 'A') : P.myTeam;
+    if (s.swapped && !wasSwap) G.pvpUI?.banner('Sides swap', 'You defend the other end now');
+    if (was !== s.phase) this.onPhase(s.phase, was);
+  },
+  onPhase(ph) {
+    if (ph === 'live') G.audio?.play('objective', null, 0.7);
+    if (ph === 'pick' && G.spells) { G.spells.theme = null; G.spells.bound = false; }
+  },
+  onSpawn(m) {
+    if (this.entering) { this.pendingSpawn = m; return; }
+    const P = G.player;
+    if (G.pvp) G.pvp.recap = null; this.camTo = null; Spectate.reset();
+    P.maxHealth = m.max || G.pvp?.hpMax || TUNE.hp; P.spawn(m.x, m.z, m.yaw); // Last Dose may have more Life (gameplay 59b)
+    if (m.rejoin && m.hp != null) P.health = m.hp; // back from a dropped connection: same body, same wounds
+    this.spawnAt = { x: m.x, z: m.z };
+    const th = m.theme || this.meRow()?.theme || 'vanguard';
+    if (G.spells.theme?.id !== th) G.spells.applyTheme(th);
+    G.spells.bound = true; G.hands?.setGauntlets(true);
+    G.spells.clearSkills?.(); this.clearFx();
+    Locker.apply(); const bl = Locker.bloomHdr(); if (bl) G.fx.ring(_a.set(m.x, (P.pos?.y ?? 0) + 0.1, m.z), 0.3, 2.4, 0.7, new THREE.Color(...bl), 0.9); // gameplay 60: my spawn bloom colour
+    this.spread = 0; this.cd = 0; this.cd2 = 0; this.qLocal = 0; P.slowT = 0; P.mana = P.maxMana ?? 100;
+  },
+  // gameplay 59: death recap (server 'pvrecap'): G.pvp.recap = { cause: 'kill'|'self'|'karma', killer: { id, name, theme,
+  // hp, max, alive, dist }, slot, part, karma, serums, log: [{ id, name, theme, dmg, hits, heads, slot }], at }. While
+  // dead the camera turns to the killer (kill cam lite). Cleared at the next spawn.
+  // gameplay 60: end-of-match summary -> local XP, levels, challenges (G.pvp.xp for the match card)
+  onSum(m) { if (!G.pvp || G.range) return; this.sum = m; Locker.award(m); },
+  onRecap(m) {
+    const pv = G.pvp; if (!pv) return;
+    pv.recap = { ...m, at: performance.now() }; delete pv.recap.t;
+    this.camTo = m.killer?.id ?? null;
+  },
+  onHit(m) {
+    const P = G.player, pv = G.pvp;
+    if (m.prot) { // gameplay 59: the target is spawn-protected: no damage (the UI can show a shield marker)
+      if (m.from === pv.me) { pv.lastHit = { dmg: 0, part: m.part, kill: false, prot: true, at: performance.now() }; G.pvpUI?.hit?.({ dmg: 0, head: false, kill: false, prot: true }); }
+      return;
+    }
+    if (m.from === pv.me && m.to !== pv.me) {
+      G.pvpUI?.hit({ dmg: m.dmg, head: !!m.head, kill: !!m.kill });
+      pv.lastHit = { dmg: m.dmg, part: m.part, kill: m.kill, at: performance.now() };
+    }
+    if (m.to === pv.me) {
+      P.health = m.hp; P.hurtT = 0.4; P.addTrauma(Math.min(0.5, 0.12 + m.dmg / 60));
+      const src = G.net.peers.get(m.from); if (src && m.from !== pv.me) G.hud?.damageFrom({ x: src.x, z: src.z });
+      G.audio?.play('hurt', null, 0.8);
+      if (m.kill) { P.alive = false; P.health = 0; G.audio?.play('death'); }
+    }
+    if (m.kill) pv.feed.push({ id: ++this.feedId, killer: m.slot === 'ring' ? null : m.from, victim: m.to, theme: m.theme, slot: m.slot || 'lmb', head: !!m.head, ...(m.slot === 'ring' ? { cause: 'ring' } : {}) }); // gameplay 66: no killer for ring deaths
+    const pl = pv.players.find((p) => p.id === m.to); if (pl) { pl.hp = m.hp; if (m.kill) pl.alive = false; }
+  },
+  onHp(m) {
+    const pl = G.pvp?.players.find((p) => p.id === m.id); if (pl) pl.hp = m.hp;
+    if (m.id === G.pvp?.me && G.player.alive) { if (m.hp > G.player.health) G.fx.ring(_a.set(G.player.pos.x, G.player.pos.y + 0.1, G.player.pos.z), 0.3, 1.6, 0.4, new THREE.Color(0.4, 2, 1.6), 0.6); G.player.health = m.hp; }
+  },
+  onSlow(m) { G.player.slowT = Math.max(G.player.slowT, m.s); },
+  onFix(m) { const P = G.player; P.pos.set(m.x, m.y, m.z); P.vel.set(0, 0, 0); },
+  // effects from the server: other players' shots/blasts, and every skill that must look the same for all
+  onFx(m) {
+    if (m.a === 'ring') { Ring.onFx(m); return; } // gameplay 66
+    if (m.a === 'claim') { // gameplay 67: early Tree claim (+1 ult point to the claimers, once per team per round)
+      const mine = m.team === G.pvp?.myTeam, me = (m.ids || []).includes(G.pvp?.me);
+      G.pvpUI?.banner?.(mine ? 'Tree claimed' : 'Enemy claimed the Tree', mine ? (me ? `+${G.pvp?.claim?.ult ?? 1} ultimate charge` : 'Your team got there first') : 'They got there first');
+      if (me) G.audio?.play('chargeReady', null, 0.8, 0.8); return;
+    }
+    if (m.a === 'tide') { G.pvpUI?.banner?.('Karma Tide', m.full ? `The whole arena floods in ${m.in} s: only the Tree holds` : `The safe ring shrinks in ${m.in} s`); G.audio?.play('rumble', null, 0.6); return; }
+    const self = m.from === G.pvp?.me;
+    if (m.a === 'vial') { if (self) { G.audio?.play('pickup', null, 0.8); G.hud?.toast('Serum taken'); } return; }
+    const peer = self ? null : G.net.peers.get(m.from);
+    if (!self && !peer) return;
+    const th = THEMES[m.theme || peer?.s.theme] || THEMES.vanguard, el = th.element;
+    const at = self ? G.player.pos : _v.set(peer.x, peer.y, peer.z);
+    const o = _a.set(at.x, at.y + 1.35, at.z);
+    if (m.a === 'inject') { G.audio?.play('inject', o, 0.9, 1, { maxD: 40, occ: true }); return; } // gameplay 65: both teams hear a serum go in
+    // gameplay 65: every RMB blast / Q / F also plays its element's tell at the caster, heard ~25 m (muffled through walls)
+    if (!self && (m.a === 'blast' || m.a === 'q' || m.a === 'f')) G.audio?.play(TELL[el] || 'tellEmber', o, m.a === 'f' ? 1 : 0.8, 1, { maxD: m.a === 'f' ? TELL_RANGE + 10 : TELL_RANGE, occ: true });
+    if (m.a === 'shot') {
+      const d = _d.set(...m.d), hit = G.world.raycast(m.o[0], m.o[1], m.o[2], d.x, d.y, d.z, 70);
+      const end = _b.set(m.o[0], m.o[1], m.o[2]).addScaledVector(d, hit ? hit.t : 70);
+      this.tracer(o, end, el, !!hit);
+      G.audio?.play(el === 'storm' ? 'storm' : el === 'frost' || el === 'tide' ? 'frost' : 'ember', o, 0.5, 1, { occ: true }); // gameplay 65: was 'arc', which doesn't exist (Storm shots were silent)
+    } else if (m.a === 'blast') { const c = _b.set(...m.p); G.fx.explosion(c, TUNE.rmb.radius, el === 'ember' ? 'fire' : el); G.audio?.play('explosion', c, 0.8); }
+    else if (m.a === 'q') {
+      if (m.theme === 'conductor') { const c = new THREE.Vector3(...m.p); G.spells.spawnBeacon(c, m.s); G.audio?.play('thunderclap', c, 0.6, 1.5); }
+      else if (m.theme === 'warden') { const c = new THREE.Vector3(...m.p); G.spells.spawnIceWall(c, m.yaw, m.s); G.audio?.play('lance', c, 0.8, 0.7); }
+      else if (m.theme === 'vanguard') { this.trails.push({ peer, t: 0.35 }); G.audio?.play('dash', o, 0.7); }
+      else if (m.theme === 'mender') { G.fx.ring(_b.set(at.x, at.y + 0.1, at.z), 0.5, TUNE.q.mender.r, 0.7, new THREE.Color(0.4, 2, 1.5), 0.8); G.audio?.play('chime', o, 0.6, 1.2); }
+    } else if (m.a === 'f') {
+      if (m.theme === 'vanguard') { G.fx.explosion(_b.set(at.x, at.y + 1, at.z), TUNE.f.vanguard.r, 'fire'); G.audio?.play('wrath', o, 1); }
+      else if (m.theme === 'warden') { G.fx.ring(_b.set(at.x, at.y + 0.15, at.z), 1, TUNE.f.warden.r, 0.8, new THREE.Color(1.5, 4, 5), 1); G.audio?.play('lance', o, 1, 0.5); }
+      else if (m.theme === 'conductor') this.addField('tempest', new THREE.Vector3(...m.p), m.s);
+      else if (m.theme === 'mender') this.addField('rain', new THREE.Vector3(...m.p), m.s);
+    }
+  },
+  addField(kind, c, secs) {
+    const F = TUNE.f[kind === 'tempest' ? 'conductor' : 'mender'];
+    if (kind === 'tempest') { G.fx.explosion(_a.copy(c).setY(c.y + 1), 4, 'storm'); G.audio?.play('thunder', c, 1, 1); }
+    else G.audio?.play('splash', c, 1, 0.8);
+    this.fields.push({ kind, c, r: F.r, t: secs, tick: 0 });
+  },
+  clearFx() { this.fields = []; this.trails = []; },
+  updateFx(dt) {
+    for (let i = this.fields.length - 1; i >= 0; i--) {
+      const f = this.fields[i]; f.t -= dt; f.tick -= dt;
+      if (f.tick <= 0) {
+        f.tick = 0.5;
+        if (f.kind === 'tempest') {
+          G.fx.ring(_b.copy(f.c).setY(f.c.y + 0.1), f.r - 0.5, f.r, 0.5, new THREE.Color(0.5, 0.8, 2), 0.6);
+          const x = f.c.x + (Math.random() - 0.5) * f.r * 1.6, z = f.c.z + (Math.random() - 0.5) * f.r * 1.6, pts = [];
+          for (let k = 0; k <= 7; k++) pts.push(new THREE.Vector3(x + (Math.random() - 0.5) * (1 - k / 7) * 2, f.c.y + 14 * (1 - k / 7), z + (Math.random() - 0.5) * (1 - k / 7) * 2));
+          G.fx.lightning(pts, [2.5, 4, 10], 0.06, 0.15);
+          if (Math.random() < 0.4) G.audio?.play('thunder', f.c, 0.4, 1.4);
+        } else {
+          G.fx.ring(_b.copy(f.c).setY(f.c.y + 0.1), f.r - 0.5, f.r, 0.5, new THREE.Color(0.4, 2, 1.6), 0.5);
+          for (let k = 0; k < 24; k++) G.fx.add.emit(f.c.x + (Math.random() - 0.5) * f.r * 2, f.c.y + 7, f.c.z + (Math.random() - 0.5) * f.r * 2, 0, -14, 0, 0.6, 0.05, 0.02, [1, 4, 3.5], [0.2, 0.6, 0.6], 0.8, 0, 0);
+        }
+      }
+      if (f.t <= 0) this.fields.splice(i, 1);
+    }
+    // other Vanguards' Flame Dash trails (drawn by spells' trail loop)
+    for (let i = this.trails.length - 1; i >= 0; i--) {
+      const t = this.trails[i]; t.t -= dt;
+      const p = t.peer, tr = G.spells.trail, last = tr[tr.length - 1];
+      if (p && (!last || (last.x - p.x) ** 2 + (last.z - p.z) ** 2 > 1.4)) tr.push({ x: p.x, y: p.y, z: p.z, t: TUNE.q.vanguard.trailS, tick: 0 });
+      if (t.t <= 0) this.trails.splice(i, 1);
+    }
+  },
+
+  // ---- my weapon and skills ----
+  update(dt) {
+    const P = G.player, pv = G.pvp, S = G.spells;
+    this.updateTracers(dt); this.updateFx(dt);
+    // kill cam lite: while dead, turn to face whoever killed me
+    if (this.camTo != null && !P.alive) {
+      const k = G.net.peers.get(this.camTo);
+      if (k) { const want = Math.atan2(-(k.x - P.pos.x), -(k.z - P.pos.z)); let d = want - P.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; P.yaw += d * Math.min(1, dt * 4); P.yaw = Math.atan2(Math.sin(P.yaw), Math.cos(P.yaw)); P.pitch *= Math.pow(0.9, dt * 60); }
+    }
+    Ring.update(dt); // gameplay 66: Duel ring wall, edge glow, hum
+    PvpSounds.update(dt, this.srvPhase); // gameplay 65: footsteps, Tree cues, low-Life heartbeat
+    Spectate.update(dt, this.srvPhase); // gameplay 61: follow cam (dead / bench), bench free cam
+    if (pv.prot > 0) pv.prot = Math.max(0, pv.prot - dt);
+    S._updateSkills(dt);
+    this.cd -= dt; this.cd2 -= dt; this.qLocal -= dt;
+    const sp = TUNE.spread;
+    this.spread = Math.max(0, this.spread - dt * (sp.maxShot / sp.recover));
+    if (this.srvPhase === 'pick' && !this.meRow()?.locked) {
+      for (const [k, id] of [['Digit1', 'vanguard'], ['Digit2', 'conductor'], ['Digit3', 'warden'], ['Digit4', 'mender']]) if (Input.hit(k) && !G.pvpUI) this.pick(id);
+    }
+    // HUD meters: Q cooldown and ult charge (the story HUD reads spells.qCd and player.wrath)
+    const th = S.theme?.id;
+    pv.qMax = th ? TUNE.q[th].cd : 0; pv.qCd = Math.max(0, this.qLocal);
+    S.qCd = pv.qCd; P.wrath = Math.min(100, (pv.ult / Math.max(1, pv.ultMax)) * 100);
+    // frozen at the spawn until the round goes live
+    if (this.srvPhase === 'freeze' && this.spawnAt) { P.pos.x = this.spawnAt.x; P.pos.z = this.spawnAt.z; P.vel.x = 0; P.vel.z = 0; }
+    if (pv.rules === 'lastdose') {
+      LastDose.update(dt);
+      pv.injectT = Math.max(0, (pv.injectT || 0) - dt); pv.immuneT = Math.max(0, (pv.immuneT || 0) - dt);
+      if (pv.karma != null && !pv.turned) pv.karma = Math.max(0, Math.min(100, pv.karma + (pv.karmaRate || 0) * dt * (pv.tide?.speed || 1))); // smooth between snapshots
+      if (this.srvPhase === 'live' && P.alive && Input.hit('KeyG')) this.inject();
+      const tb = typeof document !== 'undefined' && document.querySelector('.tc-btn[data-act=serum]'); if (tb) tb.style.display = '';
+    } else { const tb = typeof document !== 'undefined' && document.querySelector('.tc-btn[data-act=serum]'); if (tb) tb.style.display = 'none'; }
+    if (this.srvPhase !== 'live' || !P.alive || !th) return;
+    if (pv.injectT > 0) return; // hands busy with the serum
+    const w = TUNE.lmb[th];
+    if (!Input.left) this.cd = Math.max(this.cd, 0);
+    if (Input.left && this.cd <= 0) { this.cd += w.rate; this.shoot(th, w); } // carried cooldown: same rate at any Hz
+    if (Input.rightPressed) {
+      if (this.cd2 > 0) G.audio?.play('empty');
+      else if (P.mana < TUNE.rmb.mana) { G.audio?.play('empty'); G.hud?.flashMana?.(); }
+      else { P.mana -= TUNE.rmb.mana; this.cd2 = TUNE.rmb.cd; this.blast(); }
+    }
+    if (Input.hit('KeyQ')) {
+      if (this.qLocal > 0) { G.audio?.play('empty'); G.hud?.toast(`${THEMES[th].name} skill ready in ${Math.ceil(this.qLocal)}s`); }
+      else this.castQ(th);
+    }
+    if (Input.hit('KeyF')) {
+      if (pv.ult < pv.ultMax) { G.audio?.play('empty'); G.hud?.toast(`Ultimate ${pv.ult}/${pv.ultMax}: charge it with kills and rounds`); }
+      else this.castF(th);
+    }
+  },
+  // Last Dose: inject a serum (1.2 s, hands busy, slowed); the server lowers Karma when it finishes
+  inject() {
+    const pv = G.pvp;
+    if (!pv || pv.rules !== 'lastdose' || this.srvPhase !== 'live' || !G.player.alive || pv.injectT > 0) return;
+    if (!(pv.serums > 0)) { G.audio?.play('empty'); G.hud?.toast('No serums left: take one from a fallen player'); return; }
+    pv.injectT = pv.injectMax || 1.2; G.player.slowT = Math.max(G.player.slowT || 0, pv.injectT);
+    G.net.send({ t: 'inject' });
+    G.hands?.castBoth(0.6); G.audio?.play('inject', null, 0.6);
+  },
+  onTurned() {
+    const P = G.player; if (!P) return;
+    P.alive = false; P.health = 0;
+    LastDose.turnFx(P.pos);
+    G.pvpUI?.turn?.();
+  },
+  onTurn(m) {
+    const pv = G.pvp; if (!pv) return;
+    pv.feed.push({ id: ++this.feedId, killer: null, victim: m.id, cause: 'turned', theme: null, slot: null, head: false });
+    const pl = pv.players.find((p) => p.id === m.id); if (pl) { pl.alive = false; pl.turned = true; }
+    if (m.id === pv.me) { if (!pv.turned) { pv.turned = true; this.onTurned(); } }
+    else { const peer = G.net.peers.get(m.id); if (peer) LastDose.turnFx({ x: peer.x, y: peer.y, z: peer.z }); }
+  },
+  skillMsg(slot) {
+    const { o, d } = this.aimRay(0);
+    return { t: 'skill', slot, at: this.viewTime(), o: round3(o), d: [d.x, d.y, d.z].map((v) => +v.toFixed(4)), yaw: +G.player.yaw.toFixed(4) };
+  },
+  castQ(th) {
+    this.qLocal = TUNE.q[th].cd;
+    G.net.send(this.skillMsg('q'));
+    const S = G.spells, P = G.player;
+    if (th === 'vanguard') { P.dashReq = true; S.trailT = 0.22; G.audio.play('fireball', null, 0.5, 1.4); }
+    else if (th === 'mender') {
+      G.fx.ring(_a.set(P.pos.x, P.pos.y + 0.1, P.pos.z), 0.5, TUNE.q.mender.r, 0.7, new THREE.Color(0.4, 2, 1.5), 0.8);
+      G.audio.play('chime', null, 0.7, 1.2); G.hands.castBoth(1);
+    } else G.hands.castBoth(1); // beacon / wall arrive from the server so everyone sees the same spot
+  },
+  castF(th) {
+    G.net.send(this.skillMsg('f'));
+    G.pvp.ult = 0;
+    const P = G.player, S = G.spells;
+    S._ultStart(elook(THEMES[th].element).color);
+    if (th === 'vanguard') G.fx.explosion(_a.set(P.pos.x, P.pos.y + 1, P.pos.z), TUNE.f.vanguard.r, 'fire');
+    else if (th === 'warden') {
+      const pos = _a.set(P.pos.x, P.pos.y + 0.15, P.pos.z);
+      G.fx.ring(pos, 1, TUNE.f.warden.r, 0.8, new THREE.Color(1.5, 4, 5), 1);
+      G.fx.add.burst(pos, 160, { speed: 14, life: [0.5, 1.3], size: [0.3, 0.06], c0: [2.5, 6, 8], c1: [0.6, 1, 1.2], drag: 2.2, radius: 2 });
+      G.audio.play('lance', null, 1, 0.5);
+    } else if (th === 'mender') this.addField('rain', new THREE.Vector3(P.pos.x, P.pos.y, P.pos.z), TUNE.f.mender.s);
+    // conductor's Tempest lands where the server puts it
+  },
+  // current inaccuracy in radians: pinpoint when still and rested, wider when moving, airborne or spraying
+  inaccuracy() {
+    const P = G.player, sp = TUNE.spread;
+    const move = Math.min(1, Math.hypot(P.vel.x, P.vel.z) / 6);
+    return move * sp.moving + (P.onGround ? 0 : sp.air) + this.spread;
+  },
+  aimRay(spread) {
+    const cam = G.camera, o = cam.getWorldPosition(new THREE.Vector3()), d = cam.getWorldDirection(new THREE.Vector3());
+    if (spread > 0) {
+      const r = spread * Math.sqrt(Math.random()), a = Math.random() * Math.PI * 2;
+      const right = _v.set(1, 0, 0).applyQuaternion(cam.quaternion), up = _b.set(0, 1, 0).applyQuaternion(cam.quaternion);
+      d.addScaledVector(right, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r).normalize();
+    }
+    return { o, d };
+  },
+  viewTime() { return Math.round(Date.now() + (G.net.clockOff || 0) - (G.net.INTERP_MS ?? 100)); }, // gameplay 65b: exactly the time remote players are drawn at
+  shoot(id, w) {
+    const P = G.player, { o, d } = this.aimRay(this.inaccuracy());
+    this.spread = Math.min(TUNE.spread.maxShot, this.spread + TUNE.spread.perShot);
+    G.net.send({ t: 'shot', at: this.viewTime(), o: round3(o), d: [d.x, d.y, d.z].map((v) => +v.toFixed(4)) });
+    // instant local tracer from the casting palm (the server decides what it hit)
+    const el = THEMES[id].element, side = (this.hand = -(this.hand || 1));
+    const hit = G.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, w.range);
+    const end = o.clone().addScaledVector(d, hit ? hit.t : w.range);
+    const from = G.hands.palmWorld(side, new THREE.Vector3());
+    G.hands.cast(side, 1);
+    this.tracer(from, end, el, !!hit, true);
+    G.audio?.play(el === 'storm' ? 'storm' : el === 'frost' || el === 'tide' ? 'frost' : 'ember', null, 0.55, 0.9 + Math.random() * 0.2);
+    P.recoil += el === 'frost' ? 1.4 : 0.7;
+    G.renderer.U.uFlash.value = Math.max(G.renderer.U.uFlash.value, 0.04); G.renderer.U.uFlashColor.value.setRGB(...elook(el).color);
+  },
+  blast() {
+    const { o, d } = this.aimRay(0), el = G.spells.theme.element;
+    G.net.send({ t: 'blast', at: this.viewTime(), o: round3(o), d: [d.x, d.y, d.z].map((v) => +v.toFixed(4)) });
+    const hit = G.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, TUNE.rmb.range);
+    const c = o.clone().addScaledVector(d, hit ? hit.t : TUNE.rmb.range);
+    G.hands.castBoth(1.3);
+    G.fx.explosion(c, TUNE.rmb.radius, el === 'ember' ? 'fire' : el); G.audio?.play('explosion', c, 0.8);
+  },
+  tracer(a, b, el, impact, mine) { // mine: my own shot, drawn in my element skin (gameplay 60)
+    if (el === 'storm') { G.spells._bolt(a.clone(), b.clone(), mine && SKIN.storm ? SKIN.storm.hdr : null); if (impact) G.fx.impact(b.clone(), null, 'storm'); return; }
+    tracerGeo ??= (() => { const g = new THREE.CylinderGeometry(0.02, 0.02, 1, 5); g.rotateX(Math.PI / 2); g.translate(0, 0, 0.5); return g; })();
+    const c = (mine ? elook(el) : ELEMENTS[el]).hdr;
+    const m = new THREE.Mesh(tracerGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), transparent: true, opacity: 0.9 }));
+    const len = a.distanceTo(b);
+    m.position.copy(a); m.lookAt(b); m.scale.set(1, 1, Math.min(len, 6));
+    G.levelRoot.add(m);
+    this.tracers.push({ m, a: a.clone(), b: b.clone(), len, s: 0, impact, el });
+  },
+  updateTracers(dt) {
+    for (let i = this.tracers.length - 1; i >= 0; i--) {
+      const t = this.tracers[i];
+      t.s += dt * 160;
+      const k = Math.min(1, t.s / t.len);
+      t.m.position.lerpVectors(t.a, t.b, k);
+      t.m.scale.z = Math.max(0.01, Math.min(6, t.len * (1 - k)));
+      if (k >= 1) { t.m.parent?.remove(t.m); t.m.material.dispose(); this.tracers.splice(i, 1); if (t.impact) G.fx.impact(t.b, null, t.el); }
+    }
+  },
+};
+Locker.init();

@@ -1,0 +1,170 @@
+{
+ "ttk": [
+  0.992,
+  0,
+  0,
+  0.596,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "matches": 2,
+ "rounds": [
+  {
+   "t0": 1797268687897,
+   "kills": 4,
+   "turns": 0,
+   "firstKill": 46.996,
+   "tree": {
+    "A": 0,
+    "B": 13,
+    "contested": 0
+   },
+   "map": "rime",
+   "ults": 0,
+   "injects": 0,
+   "tideIn": false,
+   "swapped": false,
+   "arr": {
+    "B": 75.232
+   },
+   "contact": {
+    "t": 4.746,
+    "x": 0,
+    "z": 0,
+    "side": "B"
+   },
+   "dur": 102.252,
+   "why": "elim",
+   "winner": "B",
+   "winSide": "B",
+   "tide": 102.3
+  },
+  {
+   "t0": 1797268687956,
+   "kills": 3,
+   "turns": 0,
+   "firstKill": 26.149,
+   "tree": {
+    "A": 0,
+    "B": 17.5,
+    "contested": 0
+   },
+   "map": "glasswater",
+   "ults": 0,
+   "injects": 0,
+   "tideIn": false,
+   "swapped": false,
+   "arr": {
+    "B": 73.467
+   },
+   "contact": {
+    "t": 2.652,
+    "x": 0.674330815030558,
+    "z": 6.867527413454036,
+    "side": "B"
+   },
+   "dur": 102.938,
+   "why": "elim",
+   "winner": "B",
+   "winSide": "B",
+   "tide": 102.9
+  },
+  {
+   "t0": 1797268797906,
+   "kills": 4,
+   "turns": 0,
+   "firstKill": 24.823,
+   "tree": {
+    "A": 4,
+    "B": 10,
+    "contested": 0
+   },
+   "map": "glasswater",
+   "ults": 0,
+   "injects": 0,
+   "tideIn": false,
+   "swapped": false,
+   "arr": {
+    "A": 21.584,
+    "B": 83.813
+   },
+   "contact": {
+    "t": 3.576,
+    "x": 1.2992511949038796,
+    "z": -2.690493858016576,
+    "side": "A"
+   },
+   "dur": 103.732,
+   "why": "elim",
+   "winner": "B",
+   "winSide": "B",
+   "tide": 103.7
+  }
+ ],
+ "themes": {
+  "warden": {
+   "picks": 2,
+   "k": 0,
+   "d": 0,
+   "dmg": 0,
+   "wins": 0,
+   "rounds": 3,
+   "ults": 0,
+   "headK": 0
+  },
+  "mender": {
+   "picks": 4,
+   "k": 0,
+   "d": 0,
+   "dmg": 0,
+   "wins": 3,
+   "rounds": 6,
+   "ults": 0,
+   "headK": 0
+  },
+  "vanguard": {
+   "picks": 4,
+   "k": 0,
+   "d": 0,
+   "dmg": 0,
+   "wins": 3,
+   "rounds": 6,
+   "ults": 0,
+   "headK": 0
+  },
+  "conductor": {
+   "picks": 2,
+   "k": 0,
+   "d": 0,
+   "dmg": 0,
+   "wins": 3,
+   "rounds": 3,
+   "ults": 1,
+   "headK": 1
+  }
+ },
+ "ults": {
+  "used": 1,
+  "byTheme": {
+   "conductor": 1
+  },
+  "chargedAtEnd": [],
+  "charged": 2
+ },
+ "injects": 2,
+ "vialsTaken": 0,
+ "firstKill": [],
+ "start": 1797268683277,
+ "mode": "3v3",
+ "rooms": 2,
+ "aim": 0.05
+}

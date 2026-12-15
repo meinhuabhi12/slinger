@@ -1,0 +1,245 @@
+{
+ "ttk": [
+  2.811,
+  2.561,
+  4.821,
+  2.808,
+  3.77,
+  5.327,
+  0
+ ],
+ "matches": 3,
+ "rounds": [
+  {
+   "t0": 1797268687897,
+   "kills": 1,
+   "turns": 0,
+   "firstKill": 88.087,
+   "tree": {
+    "A": 0,
+    "B": 0,
+    "contested": 0
+   },
+   "map": "cistern",
+   "ults": 0,
+   "injects": 0,
+   "tideIn": false,
+   "swapped": false,
+   "arr": {},
+   "contact": {
+    "t": 3.501,
+    "x": 0,
+    "z": 0,
+    "side": "B"
+   },
+   "dur": 88.088,
+   "why": "elim",
+   "winner": "A",
+   "winSide": "A",
+   "tide": null
+  },
+  {
+   "t0": 1797268687948,
+   "kills": 1,
+   "turns": 0,
+   "firstKill": 88.038,
+   "tree": {
+    "A": 0,
+    "B": 0,
+    "contested": 0
+   },
+   "map": "crucible",
+   "ults": 0,
+   "injects": 0,
+   "tideIn": false,
+   "swapped": false,
+   "arr": {},
+   "contact": {
+    "t": 4.643,
+    "x": 0.14934809430672402,
+    "z": 2.4920994655158353,
+    "side": "B"
+   },
+   "dur": 88.038,
+   "why": "elim",
+   "winner": "A",
+   "winSide": "A",
+   "tide": null
+  },
+  {
+   "t0": 1797268687897,
+   "kills": 1,
+   "turns": 0,
+   "firstKill": 90.046,
+   "tree": {
+    "A": 0,
+    "B": 0,
+    "contested": 0
+   },
+   "map": "crucible",
+   "ults": 0,
+   "injects": 0,
+   "tideIn": false,
+   "swapped": false,
+   "arr": {},
+   "contact": {
+    "t": 2.421,
+    "x": -0.17299474288877814,
+    "z": -3.8275853674063534,
+    "side": "A"
+   },
+   "dur": 90.046,
+   "why": "elim",
+   "winner": "B",
+   "winSide": "B",
+   "tide": null
+  },
+  {
+   "t0": 1797268783018,
+   "kills": 1,
+   "turns": 0,
+   "firstKill": 85.059,
+   "tree": {
+    "A": 0,
+    "B": 0,
+    "contested": 0
+   },
+   "map": "cistern",
+   "ults": 0,
+   "injects": 0,
+   "tideIn": false,
+   "swapped": false,
+   "arr": {},
+   "contact": {
+    "t": 54.563,
+    "x": 0,
+    "z": 0,
+    "side": "B"
+   },
+   "dur": 85.059,
+   "why": "elim",
+   "winner": "A",
+   "winSide": "A",
+   "tide": null
+  },
+  {
+   "t0": 1797268783018,
+   "kills": 1,
+   "turns": 0,
+   "firstKill": 90.586,
+   "tree": {
+    "A": 0,
+    "B": 0,
+    "contested": 0
+   },
+   "map": "crucible",
+   "ults": 0,
+   "injects": 0,
+   "tideIn": false,
+   "swapped": false,
+   "arr": {},
+   "contact": {
+    "t": 86.815,
+    "x": -1.7679416104760302,
+    "z": 3.500000000738496,
+    "side": "A"
+   },
+   "dur": 90.586,
+   "why": "elim",
+   "winner": "A",
+   "winSide": "A",
+   "tide": null
+  },
+  {
+   "t0": 1797268784974,
+   "kills": 1,
+   "turns": 0,
+   "firstKill": 90.387,
+   "tree": {
+    "A": 0,
+    "B": 0,
+    "contested": 0
+   },
+   "map": "crucible",
+   "ults": 0,
+   "injects": 0,
+   "tideIn": false,
+   "swapped": false,
+   "arr": {},
+   "contact": {
+    "t": 4.718,
+    "x": -0.3567453152121951,
+    "z": -2.4635259974851067,
+    "side": "A"
+   },
+   "dur": 90.388,
+   "why": "elim",
+   "winner": "B",
+   "winSide": "B",
+   "tide": null
+  },
+  {
+   "t0": 1797268875110,
+   "kills": 1,
+   "turns": 0,
+   "firstKill": 12.066,
+   "tree": {
+    "A": 0,
+    "B": 0,
+    "contested": 0
+   },
+   "map": "cistern",
+   "ults": 0,
+   "injects": 0,
+   "tideIn": false,
+   "swapped": false,
+   "arr": {},
+   "contact": {
+    "t": 1.937,
+    "x": -0.2491205798223981,
+    "z": -2.182525694999603,
+    "side": "B"
+   },
+   "dur": 12.066,
+   "why": "elim",
+   "winner": "A",
+   "winSide": "A",
+   "tide": null
+  }
+ ],
+ "themes": {
+  "mender": {
+   "picks": 3,
+   "k": 0,
+   "d": 0,
+   "dmg": 0,
+   "wins": 5,
+   "rounds": 7,
+   "ults": 0,
+   "headK": 0
+  },
+  "vanguard": {
+   "picks": 3,
+   "k": 0,
+   "d": 0,
+   "dmg": 0,
+   "wins": 2,
+   "rounds": 7,
+   "ults": 0,
+   "headK": 0
+  }
+ },
+ "ults": {
+  "used": 0,
+  "byTheme": {},
+  "chargedAtEnd": [],
+  "charged": 1
+ },
+ "injects": 0,
+ "vialsTaken": 0,
+ "firstKill": [],
+ "start": 1797268683276,
+ "mode": "1v1",
+ "rooms": 3,
+ "aim": 0.05
+}

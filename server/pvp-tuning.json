@@ -1,0 +1,166 @@
+{
+ "hp": 100,
+ "rewindCapMs": 350,
+ "parts": {
+  "head": 2.0,
+  "body": 1.0,
+  "legs": 0.75
+ },
+ "lmb": {
+  "vanguard": {
+   "dmg": 22,
+   "rate": 0.16,
+   "range": 60
+  },
+  "conductor": {
+   "dmg": 25,
+   "rate": 0.2,
+   "range": 45
+  },
+  "warden": {
+   "dmg": 34,
+   "rate": 0.32,
+   "range": 70
+  },
+  "mender": {
+   "dmg": 18,
+   "rate": 0.13,
+   "range": 50
+  }
+ },
+ "rmb": {
+  "dmg": 50,
+  "minDmg": 15,
+  "radius": 3.5,
+  "cd": 3.0,
+  "mana": 40,
+  "range": 30
+ },
+ "spread": {
+  "moving": 0.035,
+  "air": 0.08,
+  "perShot": 0.012,
+  "maxShot": 0.045,
+  "recover": 0.4
+ },
+ "rounds": {
+  "1v1": 5,
+  "3v3": 3,
+  "5v5": 3,
+  "2v2": 3
+ },
+ "pickS": 15,
+ "freezeS": 3,
+ "spawnProtS": 2,
+ "roundS": 100,
+ "duelRing": { "startS": 55, "endS": 88, "r1": 4.5, "r1Map": { "crucible": 3 }, "dps0": 5, "dps1": 25, "telegraphS": 5, "tickS": 0.25 },
+ "endS": 4,
+ "themeLimit": {
+  "1v1": 99,
+  "3v3": 1,
+  "5v5": 2,
+  "2v2": 1
+ },
+ "q": {
+  "vanguard": {
+   "cd": 8,
+   "trailS": 3,
+   "tick": 0.4,
+   "r": 1.4,
+   "dmg": 6,
+   "dashS": 1.5
+  },
+  "conductor": {
+   "cd": 25,
+   "range": 28,
+   "s": 8,
+   "r": 14,
+   "mark": 1.15
+  },
+  "warden": {
+   "cd": 20,
+   "range": 16,
+   "s": 6,
+   "len": 7,
+   "h": 3.2,
+   "th": 0.7
+  },
+  "mender": {
+   "cd": 20,
+   "heal": 35,
+   "r": 10
+  }
+ },
+ "f": {
+  "vanguard": {
+   "r": 7,
+   "dmg": 90,
+   "minDmg": 35
+  },
+  "conductor": {
+   "range": 30,
+   "r": 7,
+   "s": 5,
+   "tick": 0.5,
+   "dmg": 8,
+   "slowS": 0.7
+  },
+  "warden": {
+   "r": 10,
+   "dmg": 45,
+   "slowS": 2.5
+  },
+  "mender": {
+   "r": 14,
+   "heal": 60,
+   "s": 6,
+   "tick": 0.5,
+   "regen": 3,
+   "slowS": 0.7
+  }
+ },
+ "ult": {
+  "cost": {
+   "1v1": 4,
+   "3v3": 4,
+   "5v5": 5,
+   "2v2": 4
+  },
+  "perKill": 1,
+  "perRound": 1
+ },
+ "move": {
+  "maxSpeed": 9.2,
+  "slack": 1.3,
+  "dash": 5.5,
+  "maxY": 6,
+  "freezeR": 1.2
+ },
+ "lastdose": {
+  "_doc": "Last Dose (3v3/5v5, brainstorm/pvp-karma-mode.md v2). Karma 0-100, turn at 100.",
+  "karmaRate": 0.5,
+  "tideRate": 5,
+  "serumStart": 2,
+  "serumMax": 3,
+  "serumHeal": 45,
+  "injectS": 1.2,
+  "injectSlow": 0.5,
+  "killImmunityS": 6,
+  "tideStartS": 120,
+  "tideEndS": 240,
+  "fullTideS": 300,
+  "tideSteps": 4,
+  "telegraphS": 10,
+  "shrinkS": 8,
+  "treeR": 6,
+  "claimS": 30, "claimUlt": 1,
+  "treeCleanse": 3,
+  "treeHeal": 4,
+  "roundS": 330,
+  "vialR": 1.3,
+  "tide2v2": 0.8,
+  "hp": 150,
+  "serumLife": 30
+ },
+ "duelrotWins": 5
+}

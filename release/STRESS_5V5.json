@@ -1,0 +1,177 @@
+{
+ "map": "cinderworks",
+ "secs": 15,
+ "res": [
+  {
+   "q": "medium",
+   "render": {
+    "calls": 227,
+    "tris": 76926,
+    "avatars": 9,
+    "peers": 9,
+    "parts": null
+   },
+   "frame": {
+    "loop": {
+     "n": 441,
+     "avg": 3.74,
+     "p95": 5.8,
+     "max": 14.1
+    },
+    "update": {
+     "n": 441,
+     "avg": 0.77,
+     "p95": 1.3,
+     "max": 7.6
+    },
+    "avatars": {
+     "n": 441,
+     "avg": 0.03,
+     "p95": 0.1,
+     "max": 0.6
+    },
+    "pvp": {
+     "n": 441,
+     "avg": 0.14,
+     "p95": 0.5,
+     "max": 1.9
+    },
+    "fx": {
+     "n": 441,
+     "avg": 0.06,
+     "p95": 0.2,
+     "max": 1.5
+    },
+    "render": {
+     "avg": 2.97
+    },
+    "livePct": 100,
+    "heapMB": 38
+   },
+   "net": {
+    "cpuPct": 3.3,
+    "downKBs": 23.1,
+    "maxDownKBs": 23.1,
+    "totalDownKBs": 226.4,
+    "byType": {
+     "snap": {
+      "Bps": 10401,
+      "perSec": 15.8,
+      "avgB": 660
+     },
+     "pvp": {
+      "Bps": 6936,
+      "perSec": 2.4,
+      "avgB": 2927
+     },
+     "pvfx": {
+      "Bps": 4803,
+      "perSec": 32.8,
+      "avgB": 146
+     },
+     "pvh": {
+      "Bps": 1433,
+      "perSec": 12.1,
+      "avgB": 118
+     },
+     "qinfo": {
+      "Bps": 79,
+      "perSec": 0.5,
+      "avgB": 155
+     },
+     "pvhp": {
+      "Bps": 13,
+      "perSec": 0.4,
+      "avgB": 30
+     }
+    }
+   }
+  },
+  {
+   "q": "low",
+   "render": {
+    "calls": 123,
+    "tris": 48871,
+    "avatars": 9,
+    "peers": 9,
+    "parts": null
+   },
+   "frame": {
+    "loop": {
+     "n": 775,
+     "avg": 2.76,
+     "p95": 3.9,
+     "max": 10.6
+    },
+    "update": {
+     "n": 775,
+     "avg": 0.49,
+     "p95": 0.9,
+     "max": 2.2
+    },
+    "avatars": {
+     "n": 775,
+     "avg": 0.03,
+     "p95": 0.1,
+     "max": 0.2
+    },
+    "pvp": {
+     "n": 775,
+     "avg": 0.08,
+     "p95": 0.2,
+     "max": 1.5
+    },
+    "fx": {
+     "n": 775,
+     "avg": 0.04,
+     "p95": 0.1,
+     "max": 0.6
+    },
+    "render": {
+     "avg": 2.27
+    },
+    "livePct": 100,
+    "heapMB": 40
+   },
+   "net": {
+    "cpuPct": 2.3,
+    "downKBs": 22.2,
+    "maxDownKBs": 22.2,
+    "totalDownKBs": 216.9,
+    "byType": {
+     "pvfx": {
+      "Bps": 4823,
+      "perSec": 33,
+      "avgB": 146
+     },
+     "pvh": {
+      "Bps": 1349,
+      "perSec": 11.4,
+      "avgB": 118
+     },
+     "snap": {
+      "Bps": 10378,
+      "perSec": 15.9,
+      "avgB": 653
+     },
+     "pvp": {
+      "Bps": 6056,
+      "perSec": 2.1,
+      "avgB": 2940
+     },
+     "pvhp": {
+      "Bps": 6,
+      "perSec": 0.2,
+      "avgB": 30
+     },
+     "qinfo": {
+      "Bps": 80,
+      "perSec": 0.5,
+      "avgB": 155
+     }
+    }
+   }
+  }
+ ],
+ "errs": []
+}

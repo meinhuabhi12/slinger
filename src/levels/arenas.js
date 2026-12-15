@@ -1,0 +1,145 @@
+// PvP arenas. Each map's geometry, spawns and lights come from server/maps/<id>.json (made by tools/maps/gen.py),
+// so the server's hit tests see exactly the same walls; this file only dresses them per theme.
+//   crucible: stone arena (1v1/3v3) · vault: Lab 7 white vault (3v3/5v5) · foundry: iron works (3v3/5v5) · cistern: flooded undercroft (1v1/3v3)
+import * as THREE from 'three';
+import { G } from '../game/ctx.js';
+import { M, T as TX, glowMat } from '../engine/materials.js';
+import { cylGeo, mat4 } from '../world/builder.js';
+import CRUCIBLE from '../../server/maps/crucible.json';
+import VAULT from '../../server/maps/vault.json';
+import FOUNDRY from '../../server/maps/foundry.json';
+import CISTERN from '../../server/maps/cistern.json';
+import CINDERWORKS from '../../server/maps/cinderworks.json';
+import GLASSWATER from '../../server/maps/glasswater.json';
+import RIME from '../../server/maps/rime.json';
+
+const THEMES = {
+  stone: {
+    mats: () => ({ floor: M.flag, wall: M.blocks, cover: M.stoneDark, pillar: M.stoneDark, low: M.flagDark, crate: M.woodDark, platform: M.stoneDark, step: M.flagDark, trim: M.bronze }),
+    env: {
+      sky: { top: 0x0a0c18, horizon: 0x6a3a40, bottom: 0x141018, sun: 0xffb070, clouds: 0.5, cloudColor: 0x2a2030, stars: 0.5 },
+      fog: { color: 0x2a2028, density: 0.0008 }, sun: { color: 0xffd0a0, intensity: 2.2, dir: [-0.4, 0.75, 0.3] },
+      hemi: { sky: 0x8a90b0, ground: 0x4a3c34, intensity: 1.5 }, exposure: 1.2, tint: [1.02, 1, 0.98], sat: 1.0, ambient: 'wind', reverb: 0.3, envIntensity: 0.6,
+    },
+  },
+  lab: {
+    mats: () => {
+      // clean white panels with cyan trim, like Lab 7
+      const panel = new THREE.MeshStandardMaterial({ color: 0xe4eaf0, roughness: 0.45, metalness: 0.05 });
+      const steel = new THREE.MeshStandardMaterial({ color: 0x9aa6b2, roughness: 0.35, metalness: 0.6 });
+      const cyan = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.2, 2.8) });
+      return { floor: M.flag, wall: panel, cover: steel, pillar: panel, low: steel, crate: steel, platform: steel, step: steel, trim: cyan };
+    },
+    env: {
+      sky: { top: 0x0c1420, horizon: 0x40607a, bottom: 0x101820, sun: 0xd0f0ff, clouds: 0.2, cloudColor: 0x203040, stars: 0.8 },
+      fog: { color: 0x26323c, density: 0.0008 }, sun: { color: 0xe8f4ff, intensity: 2.0, dir: [0.3, 0.8, -0.3] },
+      hemi: { sky: 0xc0d8f0, ground: 0x506070, intensity: 1.5 }, exposure: 1.15, tint: [0.98, 1, 1.03], sat: 0.95, ambient: 'hum', reverb: 0.45, envIntensity: 0.7, bloom: [0.6, 0.9],
+    },
+  },
+  forge: {
+    // dim ember trim: full-strength coals on every wall top bloomed into an orange haze that hid players (#36)
+    mats: () => ({ floor: M.flag, wall: M.iron, cover: M.charred, pillar: M.iron, low: M.charred, crate: M.woodDark, platform: M.iron, step: M.iron, trim: glowMat(1.5, 0.5, 0.12) }),
+    env: {
+      sky: { top: 0x141010, horizon: 0x5a3426, bottom: 0x180a06, sun: 0xff9050, clouds: 0.7, cloudColor: 0x301810, stars: 0.1 },
+      fog: { color: 0x3a2a22, density: 0.0008 }, sun: { color: 0xffb070, intensity: 1.8, dir: [-0.5, 0.7, 0.2] },
+      hemi: { sky: 0xd8c8b8, ground: 0x605048, intensity: 1.7 }, exposure: 1.3, tint: [1.05, 0.98, 0.92], sat: 1.05, ambient: 'fire', reverb: 0.35, envIntensity: 0.5,
+    },
+  },
+  cistern: {
+    mats: () => ({ floor: M.flag, wall: M.blocks, cover: M.moss, pillar: M.stoneDark, low: M.moss, crate: M.wood, platform: M.stoneDark, step: M.stoneDark, trim: M.bronze, water: M.waterRiver }),
+    env: {
+      sky: { top: 0x081014, horizon: 0x2a4a50, bottom: 0x0a1214, sun: 0xb0e0e0, clouds: 0.4, cloudColor: 0x1a2a2c, stars: 0.6 },
+      fog: { color: 0x2a3a3c, density: 0.0008 }, sun: { color: 0xc8e8e0, intensity: 1.7, dir: [0.4, 0.75, 0.4] },
+      hemi: { sky: 0xb0d0d8, ground: 0x4a5a50, intensity: 1.7 }, exposure: 1.35, tint: [0.97, 1.02, 1.02], sat: 0.95, ambient: 'drip', reverb: 0.6, envIntensity: 0.6,
+    },
+  },
+};
+
+// NINJA's Forge pack maps keep their own palette and sky (map JSON: palette, sky, props). PvP readability rules
+// still apply: near-zero fog, flat bright light, glow kept dim so it never blooms into haze.
+function forgeTheme(MAP) {
+  const p = MAP.palette, [top, horizon, bottom, sun] = MAP.sky;
+  const tex = { stone: 'rock', floor: 'flagstone', trim: 'metal', accent: 'ossuary' };
+  return {
+    mats: () => {
+      const m = {};
+      for (const [k, color] of Object.entries(p)) {
+        const t = TX[tex[k]];
+        m[k] = k === 'glow' ? new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, roughness: 0.45 })
+          : new THREE.MeshStandardMaterial({ map: t?.map || null, normalMap: t?.normal || null, color, roughness: k === 'water' ? 0.26 : 0.77, metalness: k === 'trim' ? 0.23 : 0 });
+      }
+      return { ...m, wall: m.stone, cover: m.stone, pillar: m.stone, low: m.trim, crate: m.trim, platform: m.stone, step: m.trim, trimTop: null };
+    },
+    env: {
+      sky: { top, horizon, bottom, sun, clouds: 0.5, cloudColor: bottom, stars: 0.2 },
+      fog: { color: bottom, density: 0.0008 }, sun: { color: sun, intensity: 2.1, dir: [-0.53, 0.62, 0.58] },
+      hemi: { sky: horizon, ground: bottom, intensity: 1.55 }, exposure: 1.2, tint: [1, 1, 1], sat: 1.0, ambient: 'wind', reverb: 0.3, envIntensity: 0.55,
+    },
+  };
+}
+
+// enemy outline colour per map where the team red sits on the palette (#42): white-hot yellow on Cinderworks' red-orange
+// stone, a brighter coral on Rime Signal's dark walls. Default (unset) is the Valorant red in net.js.
+const FOE_OUTLINE = { cinderworks: 0xfff1a0, rime: 0xff7060 };
+// gameplay 64: the spawns sit at -x (side A) and +x (side B). A sun with an x component lit one side's enemies from the
+// front and backlit the other's (enemy contrast differed up to 3x between sides). Turn it round the vertical axis so it
+// shines across the spawn axis (from +/-z); same height, colour and strength, so each map keeps its look.
+// Not on the Cistern: its enemy contrast was already even (ratio 0.99) and the turned sun made side A's 3x worse.
+// gameplay 64b: on Foundry a side-on sun still left side A's enemy at half side B's contrast (0.62). The sun's shadows
+// are the one thing a point-symmetric map can't mirror, so Foundry's sun stands higher (52 deg -> 69 deg elevation): same colour
+// and strength, shorter shadows. Side contrast 0.62 -> 0.88, and side A's enemy contrast 9.8 -> 15.4.
+const SUN_FLAT = { foundry: 0.5 };
+function fairEnv(env, id) {
+  if (id === 'cistern') return env;
+  const [x, y, z] = env.sun.dir, h = Math.hypot(x, z) * (SUN_FLAT[id] ?? 1);
+  return { ...env, sun: { ...env.sun, dir: [0, y, (z < 0 ? -1 : 1) * h] } };
+}
+function arena(MAP) {
+  const T = MAP.theme === 'forgepack' ? forgeTheme(MAP) : THEMES[MAP.theme] || THEMES.stone, [W, D] = MAP.size;
+  return {
+    id: MAP.id, num: 0, label: 'PvP', title: MAP.name, place: MAP.name,
+    pvp: true, intro: [], team: [], elements: ['ember'], drones: [],
+    bounds: { minX: -W / 2 - 4, maxX: W / 2 + 4, minZ: -D / 2 - 4, maxZ: D / 2 + 4 },
+    heightFn: () => 0,
+    env: fairEnv(FOE_OUTLINE[MAP.id] ? { ...T.env, foeOutline: FOE_OUTLINE[MAP.id] } : T.env, MAP.id),
+    build(L) {
+      const { W: world, B } = L, mats = T.mats();
+      B.box(mats.floor, 0, -0.25, 0, W + 2, 0.5, D + 2, 0, 6);
+      world.addBox(-W / 2 - 1, -1, -D / 2 - 1, W / 2 + 1, 0, D / 2 + 1);
+      if (mats.water) { // shallow standing water across the middle (looks only)
+        const w = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.55, D * 0.55), mats.water); w.rotation.x = -Math.PI / 2; w.position.y = 0.03; L.root.add(w);
+      }
+      for (const [x0, y0, z0, x1, y1, z1, kind] of MAP.boxes) {
+        if (kind === 'ghost') { world.addBox(x0, y0, z0, x1, y1, z1); continue; } // collides; drawn by its prop
+        B.box(mats[kind] || mats.wall, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, 0, 2);
+        world.addBox(x0, y0, z0, x1, y1, z1);
+        if ((kind === 'wall' || kind === 'pillar' || kind === 'platform') && mats.trimTop !== null) B.box(mats.trim, (x0 + x1) / 2, y1 + 0.05, (z0 + z1) / 2, x1 - x0 + 0.1, 0.1, z1 - z0 + 0.1, 0, 1);
+      }
+      // Forge pack decor: boxes, cylinders, cones and rocks in the map's palette (merged by material in B)
+      for (const [kind, k, x, y, z, w, h, d, ry] of MAP.props || []) {
+        const m = mats[k] || mats.stone;
+        if (!kind) B.box(m, x, y, z, w, h, d, ry, 2);
+        else { const g = cylGeo(kind === 1 ? w / 2 : kind === 2 ? w * 0.06 : w * 0.28, w / 2, h, kind === 1 ? 12 : kind === 2 ? 6 : 5, 1); B.add(g, m, mat4(x, y, z, 0, ry)); g.dispose(); }
+      }
+      // team colours at each end so you always know which side is which
+      for (const [x, c] of [[-W / 2 + 0.8, 0x4aa8ff], [W / 2 - 0.8, 0xff6a3a]]) {
+        L.lights.addStatic(x, 4.5, 0, c, 30, 18);
+        B.box(new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2.5) }), x, 3.2, 0, 0.2, 0.25, 8, 0, 1);
+      }
+      for (const [x, y, z, c, i, r] of MAP.lights || []) L.lights.addStatic(x, y, z, c, i, r);
+      const s = MAP.spawns.A[0];
+      return { spawn: { x: s[0], z: s[1], yaw: s[2] } };
+    },
+    steps: [{
+      text: () => {
+        const P = G.pvp; if (!P) return 'PvP';
+        return `${P.map} · ${P.score.A} : ${P.score.B} (first to ${P.target})`;
+      },
+      marker: null,
+      update() { return false; },
+    }],
+  };
+}
+
+export const ARENAS = Object.fromEntries([CRUCIBLE, VAULT, FOUNDRY, CISTERN, CINDERWORKS, GLASSWATER, RIME].map((m) => [m.id, arena(m)]));
+export const ARENA_MAPS = { crucible: CRUCIBLE, vault: VAULT, foundry: FOUNDRY, cistern: CISTERN, cinderworks: CINDERWORKS, glasswater: GLASSWATER, rime: RIME };
