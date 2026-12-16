@@ -45,10 +45,11 @@ export class Menus {
     partyUI.init(this); // UI 30: party bar + panel
     click('btnLocker', () => { this.show('locker'); lockerUI.open(); });
     click('btnSettings', () => { this.back = 'menu'; this.renderSettings(); this.show('settings'); });
-    click('btnControls', () => { this.settingsBack = this.back; this.back = 'settings'; this.show('controls'); });
-    document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); G.audio.play('ui'); const wasCtl = this.current === 'controls'; this.show(this.back); if (wasCtl) this.back = this.settingsBack || 'menu'; }));
+    click('btnControls', () => { this.back = 'menu'; this.show('controls'); });
+    document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); G.audio.play('ui'); this.show(this.back); }));
     click('btnResume', () => this.game.resume());
     click('btnPauseSettings', () => { this.back = 'pause'; this.renderSettings(); this.show('settings'); });
+    click('btnPauseControls', () => { this.back = 'pause'; this.show('controls'); });
     click('btnQuit', () => this.game.quitToMenu());
     click('lockhint', () => { this.lockFallback(false); });
   }
