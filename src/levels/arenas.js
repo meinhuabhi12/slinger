@@ -118,20 +118,70 @@ function runeTexture() {
   for (let i = 0; i < 48; i++) { const a = i * Math.PI / 24, r2 = i % 3 ? 207 : 228; g.beginPath(); g.moveTo(m + Math.cos(a) * 190, m + Math.sin(a) * 190); g.lineTo(m + Math.cos(a) * r2, m + Math.sin(a) * r2); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+// Crucible materials (spec from NINJA): small canvas textures, no files. rng is seeded so every client draws the same stone.
+function canvasTex(size, draw, srgb = true) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); let sd = 7;
+  const rnd = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+  draw(g, size, rnd);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const blotch = (g, n, S, rnd, col, r0, r1) => { for (let i = 0; i < n; i++) { g.fillStyle = col(rnd()); g.beginPath(); g.arc(rnd() * S, rnd() * S, r0 + rnd() * (r1 - r0), 0, 6.2832); g.fill(); } };
+function basaltTex(base, soot) { // heat-pitted basalt blocks: charcoal masonry, chipped joints, soot streaks
+  return canvasTex(256, (g, S, rnd) => {
+    g.fillStyle = base; g.fillRect(0, 0, S, S);
+    blotch(g, 900, S, rnd, (k) => `rgba(${k < 0.5 ? '0,0,0' : '70,66,74'},${0.06 + rnd() * 0.12})`, 1, 5);
+    g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = 2;
+    for (let y = 0; y <= S; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(S, y); g.stroke(); for (let x = (y / 64) % 2 ? 32 : 0; x < S; x += 64) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 64); g.stroke(); } }
+    for (let i = 0; i < 70; i++) { g.fillStyle = 'rgba(0,0,0,0.9)'; g.beginPath(); g.arc(rnd() * S, rnd() * S, 0.8 + rnd() * 1.8, 0, 6.2832); g.fill(); } // pits
+    for (let i = 0; i < soot; i++) { const x = rnd() * S, h = 30 + rnd() * 90; g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x, rnd() * (S - h), 3 + rnd() * 9, h); }
+  });
+}
+function ironTex() { // soot-blackened forged plate, rivets, worn edges
+  return canvasTex(128, (g, S, rnd) => {
+    g.fillStyle = '#18181a'; g.fillRect(0, 0, S, S);
+    blotch(g, 500, S, rnd, () => `rgba(${rnd() < 0.5 ? '0,0,0' : '60,50,44'},${0.1 + rnd() * 0.15})`, 1, 4);
+    g.strokeStyle = '#34322f'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, S - 3, S - 3); // worn edge highlight
+    for (const [x, y] of [[14, 14], [S - 14, 14], [14, S - 14], [S - 14, S - 14], [S / 2, 14], [S / 2, S - 14]]) { g.fillStyle = '#2c2a28'; g.beginPath(); g.arc(x, y, 4, 0, 6.2832); g.fill(); g.fillStyle = '#0b0b0b'; g.beginPath(); g.arc(x + 1, y + 1, 2, 0, 6.2832); g.fill(); }
+  });
+}
+function lavaTex() { // incandescent #ffaa00 -> crimson #991100 with dark floating crust plates
+  return canvasTex(256, (g, S, rnd) => {
+    const gr = g.createLinearGradient(0, 0, S, S); gr.addColorStop(0, '#ff7a10'); gr.addColorStop(0.5, '#cc2a05'); gr.addColorStop(1, '#ff9a10'); g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    blotch(g, 260, S, rnd, () => (rnd() < 0.5 ? '#ffaa00' : '#991100'), 4, 22);
+    for (let i = 0; i < 46; i++) { // crust
+      const x = rnd() * S, y = rnd() * S, r = 8 + rnd() * 22; g.fillStyle = 'rgba(18,10,8,0.92)'; g.beginPath();
+      for (let k = 0; k < 7; k++) { const a = k * 0.898, rr = r * (0.6 + rnd() * 0.5); g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,120,20,0.55)'; g.lineWidth = 1.5; g.stroke();
+    }
+  });
+}
+function ivoryTex() { return canvasTex(64, (g, S, rnd) => { g.fillStyle = '#d8ccb0'; g.fillRect(0, 0, S, S); blotch(g, 120, S, rnd, () => `rgba(60,50,40,${0.08 + rnd() * 0.12})`, 1, 3); }); }
+function crucibleMats() {
+  const std = (o) => new THREE.MeshStandardMaterial(o), bas = basaltTex('#1f1d22', 5), bas2 = basaltTex('#161519', 22), lava = lavaTex();
+  const iron = ironTex();
+  const lavaM = new THREE.MeshBasicMaterial({ map: lava, color: new THREE.Color(1.5, 1.5, 1.5) });
+  const plasma = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.9), transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+  return {
+    stone: std({ map: bas, bumpMap: bas, bumpScale: 1.5, roughness: 0.9 }),
+    stone_dark: std({ map: bas2, bumpMap: bas2, bumpScale: 1.5, roughness: 0.9 }),
+    trim: std({ map: ivoryTex(), roughness: 0.8 }),
+    iron: std({ map: iron, bumpMap: iron, bumpScale: 1, metalness: 0.85, roughness: 0.55 }),
+    void: new THREE.MeshBasicMaterial({ color: 0x050405 }),
+    lava: lavaM, portal_blue: plasma(0x00a9ff), portal_orange: plasma(0xff7700), flame: glowMat(2.6, 1.4, 0.3),
+  };
+}
 // The Blender model (tools/blender/crucible2.py) carries every visual of the map; collision stays in the map JSON.
 // Materials are swapped by name for the game's own (textured stone, glowing lava) so it matches the other arenas.
 function loadGlb(L, MAP) {
   const rune = new THREE.Mesh(new THREE.PlaneGeometry(16.2, 16.2), new THREE.MeshBasicMaterial({ map: runeTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   rune.rotation.x = -Math.PI / 2; rune.position.y = 0.04; L.root.add(rune);
-  const glow = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2.2) });
-  const SWAP = { stone: M.blocks, stone_dark: M.flag, trim: M.flag, iron: M.iron, void: new THREE.MeshBasicMaterial({ color: 0x050405 }),
-    lava: glowMat(0.85, 0.17, 0.02), portal_blue: glow(0x4aa8ff), portal_orange: glow(0xff6a3a), flame: glowMat(2.6, 1.4, 0.3) };
+  const SWAP = crucibleMats();
   const bin = atob(MAP.glb), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
   new GLTFLoader().parse(buf.buffer, '', (g) => {
     g.scene.traverse((o) => {
       if (!o.isMesh) return;
       const m = SWAP[o.material.name]; if (m) o.material = m;
-      o.castShadow = o.material === M.blocks || o.material === M.flag; o.receiveShadow = true; o.matrixAutoUpdate = false; o.updateMatrix();
+      o.castShadow = o.material === SWAP.stone || o.material === SWAP.stone_dark; o.receiveShadow = true; o.matrixAutoUpdate = false; o.updateMatrix();
     });
     L.root.add(g.scene);
   }, (e) => console.warn('crucible2 model failed', e));
