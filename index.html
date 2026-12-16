@@ -80,10 +80,25 @@ button{font:inherit;color:inherit}
 .foot{margin-top:28px;color:rgba(243,236,224,.4);font-size:14px}
 
 
-/* title art rotator (src/ui/menuart.js): native 16:9 art behind the real HTML menu */
+/* title art rotator (src/ui/menuart.js): painted art IS the menu; hotspots forward to the real buttons */
 #menuArt{position:absolute;inset:0;z-index:0;background:#07050a;overflow:hidden}
-.mart-layer{position:absolute;inset:0 0 0 8%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%);mask-image:linear-gradient(90deg,transparent,#000 14%);opacity:0;transition:opacity 1.2s ease;background-size:cover;background-position:center}.mart-layer.on{opacity:1}
-#menu>.title-col{position:relative;z-index:2}
+.mart-layer{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease}.mart-layer.on{opacity:1}
+.mart-bg{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:blur(28px) brightness(.55)}
+.mart-img{position:absolute;max-width:none;object-fit:cover;user-select:none;pointer-events:none}
+#menuHot,#menuArtNote{display:none}
+#menu.art{background:none;padding:0}
+#menu.art:not(.art-lite) #menuHot{display:block}
+#menu.art .title-col{position:absolute;left:0;right:0;bottom:2.5vh;margin:0;width:auto;display:flex;justify-content:center;z-index:2}
+#menu.art:not(.art-lite) .title-col .logo,#menu.art:not(.art-lite) .tag,#menu.art:not(.art-lite) .foot,#menu.art:not(.art-lite) #btnPlay,#menu.art:not(.art-lite) #btnRange,#menu.art:not(.art-lite) #btnLocker,#menu.art:not(.art-lite) #btnSettings{display:none !important}
+#menu.art:not(.art-lite) .menu-btns{display:flex;flex-direction:column;align-items:center;width:auto;gap:8px;padding:8px 14px;background:rgba(6,4,8,.62);border:1px solid var(--line)}
+#menu.art:not(.art-lite) #modeRow{justify-content:center}
+#menu.art.art-lite #menuArt .mart-layer{filter:brightness(.45) saturate(.9)}
+#menu.art.art-lite{background:linear-gradient(90deg,rgba(6,4,6,.8),rgba(6,4,6,.2) 70%)}
+#menu.art.art-lite .title-col{position:relative;left:auto;right:auto;bottom:auto;display:block;width:min(620px,92vw);z-index:2}
+.mart-hot{position:absolute;z-index:3;background:transparent;border:0;border-radius:0;cursor:pointer;padding:0;transition:box-shadow .15s,background .15s}
+.mart-hot:hover,.mart-hot:focus-visible{background:rgba(255,190,110,.2);box-shadow:inset 0 0 0 2px var(--el),inset 0 0 22px rgba(255,122,42,.55);outline:none}
+#menuArtNote{position:absolute;z-index:4;left:50%;top:6vh;transform:translateX(-50%);padding:8px 16px;background:rgba(6,4,8,.85);border:1px solid var(--line);color:var(--bone);opacity:0;transition:opacity .25s;pointer-events:none}
+#menu.art:not(.art-lite) #menuArtNote{display:block}#menuArtNote.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.mart-layer{transition:none}}
 
 .chap-num{color:var(--el);font-weight:700;font-size:15px}
