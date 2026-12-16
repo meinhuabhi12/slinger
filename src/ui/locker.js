@@ -144,7 +144,7 @@ export class LockerUI {
     const p = L.max ? 1 : Math.min(1, L.xp / Math.max(1, L.need)), nx = this.next(C, L.level);
     const tabDot = (t) => t.kinds.some((k) => [...fr].some((f) => f.startsWith(k + ':')));
     const tabs = TABS.map((t) => `<button data-tab="${t.id}" class="${t.id === this.tab ? 'on' : ''}">${t.label}${tabDot(t) ? '<i class="nd"></i>' : ''}</button>`).join('');
-    box.innerHTML = `<div class="lkHead">
+    box.innerHTML = `<button class="bk" data-lkback aria-label="Back" title="Back">&#9003;</button><div class="lkHead">
         <div class="lkLvl" style="--p:${(p * 100).toFixed(1)}%"><b>${L.level}</b><small>LEVEL</small></div>
         <div class="lkWho"><h2>Locker</h2><div class="ttl ${gold ? 'gold' : ''}">${esc(L.title)}</div>
           <div class="lkBar"><i style="width:${(p * 100).toFixed(1)}%"></i></div>
@@ -153,7 +153,7 @@ export class LockerUI {
       </div>
       <div class="lkTabs" role="tablist">${tabs}</div>
       <div class="lkBody" id="lkPane"><p class="lkNote">${NOTE[this.tab]}</p>${this.pane(C, fr, L)}</div>
-      <div class="lkFoot"><button class="back" data-lkback>Back</button><span class="msg" id="lkMsg">${esc(this.msg || '')}</span></div>`;
+      <div class="lkFoot"><span class="msg" id="lkMsg">${esc(this.msg || '')}</span></div>`;
     if (keep) $('lkPane').scrollTop = keep;
     this.ver = L.version;
     // this tab's new dots have now been shown once: mark them seen (they stay on screen until the next rebuild)
