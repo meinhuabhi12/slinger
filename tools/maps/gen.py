@@ -43,6 +43,7 @@ class Map:
         s.d['lights'].append([x, y, z, color, inten, rng])
         if mirror and (x or z): s.d['lights'].append([-x, y, -z, color, inten, rng])
     def aim_spawns(s, need=18.0):
+        if getattr(s, 'noaim', False): return   # screened alcoves face straight out (+x for A, -x for B) at the spawn screen
         # face each spawn down an open lane toward the enemy: the yaw nearest straight ahead (within 70 deg) whose
         # eye-level ray runs at least `need` metres before hitting anything; B mirrors A
         def free(x, z, yaw, maxT=60):
@@ -81,7 +82,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 import crucible2_layout as C2
 def crucible2():
     m = Map('crucible2', 'The Crucible (Lava)', C2.SIZE, 16, 'crucible', ['1v1'])
-    m.d.update(void=True, lavaY=C2.LAVA_KILL, floorY=C2.BOT, glb='crucible2')
+    m.d.update(void=True, lavaY=C2.LAVA_KILL, floorY=C2.BOT, glb='crucible2', screened=True, rangeView=[-19.0, 0, YA])   # rangeView: where the practice range stands you (outside the screen, facing the arena)
+    m.noaim = True
     for b in C2.collision_boxes(): m.box(*b, mirror=False)
     m.spawns(C2.SPAWNS_A)
     for x, y, z, c, i, r, mir in C2.LIGHTS: m.light(x, y, z, c, i, r, mirror=mir)

@@ -80,7 +80,8 @@ def check(path):
             for b in boxes:
                 h = ray_box(o, d, b, tt)
                 if h is not None and h < tt: tt = h
-            if tt < 15: bad.append(f'spawn {t} {sp[:2]} looks at a wall {tt:.1f} m away')
+            need = 5 if m.get('screened') else 15   # a screened alcove faces its own spawn screen (5 m+); the exit is round the side of it
+            if tt < need: bad.append(f'spawn {t} {sp[:2]} looks at a wall {tt:.1f} m away')
     # symmetry: every box has its point mirror
     key = lambda b: tuple(round(v, 2) for v in b[:6])
     S = {key(b) for b in boxes}
