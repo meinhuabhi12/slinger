@@ -13,6 +13,8 @@ import CINDERWORKS from '../../server/maps/cinderworks.json';
 import GLASSWATER from '../../server/maps/glasswater.json';
 import RIME from '../../server/maps/rime.json';
 import CRUCIBLE2 from '../../server/maps/crucible2.json';
+import CRUCIBLE2_GLB from './crucible2-glb.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const THEMES = {
   stone: {
@@ -116,21 +118,23 @@ function runeTexture() {
   for (let i = 0; i < 48; i++) { const a = i * Math.PI / 24, r2 = i % 3 ? 207 : 228; g.beginPath(); g.moveTo(m + Math.cos(a) * 190, m + Math.sin(a) * 190); g.lineTo(m + Math.cos(a) * r2, m + Math.sin(a) * r2); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-function crucibleDecor(L, B, W, D) {
-  const rune = new THREE.Mesh(new THREE.PlaneGeometry(15.6, 15.6), new THREE.MeshBasicMaterial({ map: runeTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+// The Blender model (tools/blender/crucible2.py) carries every visual of the map; collision stays in the map JSON.
+// Materials are swapped by name for the game's own (textured stone, glowing lava) so it matches the other arenas.
+function loadGlb(L, MAP) {
+  const rune = new THREE.Mesh(new THREE.PlaneGeometry(16.2, 16.2), new THREE.MeshBasicMaterial({ map: runeTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   rune.rotation.x = -Math.PI / 2; rune.position.y = 0.04; L.root.add(rune);
-  const lava = glowMat(1.1, 0.28, 0.05), flame = glowMat(2.6, 1.4, 0.3);
-  // the lava pit floor, 6 m down; its glow lights the cliffs above it
-  const pit = new THREE.Mesh(new THREE.PlaneGeometry(W + 4, D + 4), lava); pit.rotation.x = -Math.PI / 2; pit.position.y = -6; L.root.add(pit);
-  for (const [x, z] of [[-16, -1], [16, -1], [-16, 1], [16, 1]]) { // lava falls down the outer walls (4 spots, point-symmetric)
-    const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 11), lava); f.position.set(x, 0.5, z * (D / 2 - 0.04)); f.rotation.y = z < 0 ? 0 : Math.PI; L.root.add(f);
-  }
-  for (const [x, z] of [[-3.2, -22], [3.2, -22], [-3.2, 22], [3.2, 22]]) { B.box(M.stoneDark, x, 0.4, z, 0.9, 0.8, 0.9, 0, 1); B.box(flame, x, 1.1, z, 0.5, 0.8, 0.5, 0.6, 1); } // braziers
-  for (const s of [-1, 1]) { // spawn portal slabs and lintels on each end wall
-    const px = s * (W / 2 - 0.3), c = s < 0 ? 0x4aa8ff : 0xff6a3a, gm = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2.2) });
-    B.box(gm, px, 2.4, 0, 0.12, 4.4, 4, 0, 1);
-    B.box(M.stoneDark, px, 5.0, 0, 0.5, 0.8, 5.4, 0, 1);
-  }
+  const glow = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2.2) });
+  const SWAP = { stone: M.blocks, stone_dark: M.flag, trim: M.flag, iron: M.iron, void: new THREE.MeshBasicMaterial({ color: 0x050405 }),
+    lava: glowMat(0.85, 0.17, 0.02), portal_blue: glow(0x4aa8ff), portal_orange: glow(0xff6a3a), flame: glowMat(2.6, 1.4, 0.3) };
+  const bin = atob(MAP.glb), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  new GLTFLoader().parse(buf.buffer, '', (g) => {
+    g.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const m = SWAP[o.material.name]; if (m) o.material = m;
+      o.castShadow = o.material === M.blocks || o.material === M.flag; o.receiveShadow = true; o.matrixAutoUpdate = false; o.updateMatrix();
+    });
+    L.root.add(g.scene);
+  }, (e) => console.warn('crucible2 model failed', e));
 }
 function arena(MAP) {
   const T = MAP.theme === 'forgepack' ? forgeTheme(MAP) : THEMES[MAP.theme] || THEMES.stone, [W, D] = MAP.size;
@@ -138,7 +142,7 @@ function arena(MAP) {
     id: MAP.id, num: 0, label: 'PvP', title: MAP.name, place: MAP.name,
     pvp: true, intro: [], team: [], elements: ['ember'], drones: [],
     bounds: { minX: -W / 2 - 4, maxX: W / 2 + 4, minZ: -D / 2 - 4, maxZ: D / 2 + 4 },
-    menuCam: MAP.void ? { r: 24, h: 14, ly: -2 } : undefined, // title orbit: high enough to see into the pit
+    menuCam: MAP.void ? { r: 19, h: 10, ly: -1.5 } : undefined, // title orbit: high enough to see into the pit
     heightFn: MAP.void ? () => -50 : () => 0, // chasm maps: no ground outside the boxes
     env: fairEnv(FOE_OUTLINE[MAP.id] ? { ...T.env, foeOutline: FOE_OUTLINE[MAP.id] } : T.env, MAP.id),
     build(L) {
@@ -149,9 +153,9 @@ function arena(MAP) {
       }
       for (const [x0, y0, z0, x1, y1, z1, kind] of MAP.boxes) {
         if (kind === 'ghost') { world.addBox(x0, y0, z0, x1, y1, z1); continue; } // collides; drawn by its prop
-        B.box(mats[kind] || mats.wall, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, 0, 2);
+        if (!MAP.glb) B.box(mats[kind] || mats.wall, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, 0, 2);
         world.addBox(x0, y0, z0, x1, y1, z1);
-        if ((kind === 'wall' || kind === 'pillar' || kind === 'platform') && mats.trimTop !== null) B.box(mats.trim, (x0 + x1) / 2, y1 + 0.05, (z0 + z1) / 2, x1 - x0 + 0.1, 0.1, z1 - z0 + 0.1, 0, 1);
+        if (!MAP.glb && (kind === 'wall' || kind === 'pillar' || kind === 'platform') && mats.trimTop !== null) B.box(mats.trim, (x0 + x1) / 2, y1 + 0.05, (z0 + z1) / 2, x1 - x0 + 0.1, 0.1, z1 - z0 + 0.1, 0, 1);
       }
       // Forge pack decor: boxes, cylinders, cones and rocks in the map's palette (merged by material in B)
       for (const [kind, k, x, y, z, w, h, d, ry] of MAP.props || []) {
@@ -160,7 +164,7 @@ function arena(MAP) {
         else { const g = cylGeo(kind === 1 ? w / 2 : kind === 2 ? w * 0.06 : w * 0.28, w / 2, h, kind === 1 ? 12 : kind === 2 ? 6 : 5, 1); B.add(g, m, mat4(x, y, z, 0, ry)); g.dispose(); }
       }
       // team colours at each end so you always know which side is which
-      if (MAP.id === 'crucible2') crucibleDecor(L, B, W, D);
+      if (MAP.glb) loadGlb(L, { glb: CRUCIBLE2_GLB });
       for (const [x, c] of [[-W / 2 + 0.8, 0x4aa8ff], [W / 2 - 0.8, 0xff6a3a]]) {
         L.lights.addStatic(x, 4.5, 0, c, 30, 18);
         B.box(new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2.5) }), x, 3.2, 0, 0.2, 0.25, 8, 0, 1);
