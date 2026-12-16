@@ -74,14 +74,6 @@ cyl('stone', 0, 0, CH, C.BOT, 0, 64, inward=True, cap=False)
 cyl('stone', 0, 0, DR, C.BOT, 0, 48, cap=False)
 cyl('trim', 0, 0, DR + 0.15, -0.35, 0.05, 48, cap=False)       # rim band round the pit top
 face('stone_dark', [(DR * math.cos(2 * math.pi * i / 48), 0.0, DR * math.sin(2 * math.pi * i / 48)) for i in range(48)], (0, 1, 0))   # pit top
-# kerb ring round the chasm lip (0.45 m, walk-through: below the 0.6 m step)
-for i in range(N):
-    t0, t1 = 2 * math.pi * i / N, 2 * math.pi * (i + 1) / N
-    for (ra, rb, y) in ((CH, CH + 0.45, 0.45),):
-        a0, a1 = (ra * math.cos(t0), ra * math.sin(t0)), (ra * math.cos(t1), ra * math.sin(t1)); b0, b1 = (rb * math.cos(t0), rb * math.sin(t0)), (rb * math.cos(t1), rb * math.sin(t1))
-        face('trim', [(a0[0], y, a0[1]), (b0[0], y, b0[1]), (b1[0], y, b1[1]), (a1[0], y, a1[1])], (0, 1, 0))
-        face('trim', [(b0[0], 0, b0[1]), (b1[0], 0, b1[1]), (b1[0], y, b1[1]), (b0[0], y, b0[1])], (b0[0], 0, b0[1]))
-        face('trim', [(a0[0], y, a0[1]), (a1[0], y, a1[1]), (a1[0], 0, a1[1]), (a0[0], 0, a0[1])], (-a0[0], 0, -a0[1]))
 # lava
 face('lava', [(CH * math.cos(2 * math.pi * i / 64) * 1.01, C.BOT + 0.02, CH * math.sin(2 * math.pi * i / 64) * 1.01) for i in range(64)], (0, 1, 0))
 # ---------------------------------------------------------------- bridges, piers, columns in the pit
@@ -137,7 +129,7 @@ for f in range(8):
         u = -HW + b * bw
         if alc and abs(u) < C.ALC_HW + 0.2 and 0 < b < bays: continue
         if f in (2, 6) and b == 2: continue   # the gate stands here
-        obox('trim', 0, 0, 0, C.WH - 1.3, ang, u - 0.32, u + 0.32, A - 0.55, A)
+        obox('trim', 0, 0, 0, C.WH - 1.3, ang, u - 0.32, u + 0.32, A - 0.15, A)
     for b in range(bays):
         u0 = -HW + b * bw; um = u0 + bw / 2
         if alc and abs(um) < C.ALC_HW: continue
@@ -175,14 +167,13 @@ for s, pm in ((-1, 'portal_blue'), (1, 'portal_orange')):
     face(pm, [(xin - s * 0.02, y, u) for u, y in arch_poly(-1.9, 1.9, 0.0, 5.5)], (-s, 0, 0))
     for z in (-2.6, 2.6): box('trim', min(xe, xe - s * 0.9), 0, z - 0.5, max(xe, xe - s * 0.9), 6.2, z + 0.5)
     box('trim', min(xe, xe - s * 0.9), 5.6, -3.1, max(xe, xe - s * 0.9), 6.7, 3.1)
-    cyl('stone_dark', s * 27.0, 0, 2.9, 0.0, 0.12, 20)                                # spawn pad
-# braziers on the ring beside the north and south bridges
-for (bx, bz) in ((-3.2, -19.5), (3.2, -19.5), (-3.2, 19.5), (3.2, 19.5)):
-    cyl('iron', bx, bz, 0.5, 0, 0.9, 8); cyl('iron', bx, bz, 0.7, 0.9, 1.0, 8)
-    box('flame', bx - 0.25, 1.0, bz - 0.25, bx + 0.25, 1.9, bz + 0.25)
+    cyl('stone_dark', s * 27.0, 0, 2.9, 0.0, 0.02, 20)                                # spawn pad
+# braziers: iron stands with a flame (solid, same footprint as the collision box)
+for (bx, bz, bh) in C.BRAZIERS:
+    cyl('iron', bx, bz, 0.48, 0, bh, 8); box('flame', bx - 0.25, bh, bz - 0.25, bx + 0.25, bh + 0.8, bz + 0.25)
 # spawn screens and ring pillars (the same boxes as the collision)
 for b in C.collision_boxes():
-    if b[6] == 'cover': box('stone', *b[:3], *b[3:6]); box('trim', b[0] - 0.08, b[4], b[2] - 0.08, b[3] + 0.08, b[4] + 0.12, b[5] + 0.08)
+    if b[6] == 'cover' and b[4] == 3.2: box('stone', *b[:3], *b[3:6]); box('trim', b[0] - 0.08, b[4], b[2] - 0.08, b[3] + 0.08, b[4] + 0.12, b[5] + 0.08)   # spawn screens
     if b[6] == 'pillar': box('stone', *b[:3], *b[3:6]); box('trim', b[0] - 0.15, b[4], b[2] - 0.15, b[3] + 0.15, b[4] + 0.2, b[5] + 0.15)
 # ---------------------------------------------------------------- chains: four catenaries from the wall balconies to the pit rim
 def chain(p0, p1, sag, r=0.14, seg=22, sides=6):
@@ -205,20 +196,17 @@ for k in range(4):   # four chains from the wall tops down to iron anchors on th
     th = math.radians(45 + 90 * k); c, s = math.cos(th), math.sin(th)
     ra = DR - 0.45
     chain((A * 0.98 * c, 12.5, A * 0.98 * s), (ra * c, 0.32, ra * s), 1.0, r=0.17, seg=30)
-    obox('iron', 0, 0, 0, 0.1, th, -0.7, 0.7, ra - 0.7, ra + 0.7); obox('iron', 0, 0, 0.1, 0.32, th, -0.3, 0.3, ra - 0.3, ra + 0.3)   # anchor plate + boss
+    obox('iron', 0, 0, 0, 0.03, th, -0.7, 0.7, ra - 0.7, ra + 0.7)   # anchor plate (flat, walk-over)
     obox('iron', 0, 0, 11.8, 13.2, th, -0.35, 0.35, A * 0.98 - 0.1, A * 0.98 + 0.2)   # wall bracket
 # ---------------------------------------------------------------- render pass: railings, gate, ring wall, lava falls, portal doors, top chains
-# chasm-lip balustrade (visual only, gaps at the four bridge mouths and the lava drains: the pit stays a threat)
-NS = 48
-for i in range(NS):
-    th = 2 * math.pi * (i + 0.5) / NS
-    k = (th % (math.pi / 2)); k = min(k, math.pi / 2 - k)
-    if k < 0.27: continue                      # bridge mouth
-    if abs(k - math.pi / 4) < 0.1: continue    # drain at the diagonal
-    hl = CH * math.tan(math.pi / NS) * 0.98
-    balustrade(th, -hl, hl, CH + 0.1, CH + 0.3, 0.45, 1.25, 1.4, ends=False)
+# chasm-lip balustrade: a solid ring (collision in crucible2_layout), open at the four bridge mouths
+for i in range(C.RAIL_NS):
+    if i % 12 in (0, 11): continue             # the two segments either side of a bridge axis
+    th = 2 * math.pi * (i + 0.5) / C.RAIL_NS
+    hl = C.RAIL_R0 * math.tan(math.pi / C.RAIL_NS) * 1.01
+    balustrade(th, -hl, hl, C.RAIL_R0, C.RAIL_R1, 0.0, C.RAIL_H, 1.4, ends=False)
     if i % 4 == 1:
-        obox('stone', 0, 0, 0.45, 1.55, th, -hl - 0.12, -hl + 0.2, CH + 0.02, CH + 0.4); obox('trim', 0, 0, 1.55, 1.7, th, -hl - 0.16, -hl + 0.24, CH - 0.02, CH + 0.44)
+        obox('stone', 0, 0, 0, C.RAIL_H + 0.2, th, -hl - 0.1, -hl + 0.12, C.RAIL_R0 - 0.02, C.RAIL_R1 + 0.02)
 # bridge balustrades (replace the plain kerb posts)
 for ang in (0, 90, 180, 270):
     a = math.radians(ang)
@@ -234,17 +222,15 @@ for k in range(16):
 # the carved gate / monolith on the north and south walls, flanked by braziers
 for f in (2, 6):
     ang = f * math.pi / 4
-    obox('stone_dark', 0, 0, 0, 14.0, ang, -3.0, 3.0, A - 0.3, A)
-    obox('stone', 0, 0, 0, 14.6, ang, -3.0, -2.5, A - 0.5, A); obox('stone', 0, 0, 0, 14.6, ang, 2.5, 3.0, A - 0.5, A)
-    obox('trim', 0, 0, 14.0, 14.7, ang, -3.3, 3.3, A - 0.6, A)
-    obox('iron', 0, 0, 0, 8.4, ang, -1.9, 1.9, A - 0.55, A - 0.3)                       # doors
-    obox('void', 0, 0, 0, 8.4, ang, -0.05, 0.05, A - 0.6, A - 0.55)                      # seam
-    for u in (-1.35, 1.35): obox('flame', 0, 0, 0.8, 7.4, ang, u - 0.05, u + 0.05, A - 0.62, A - 0.56)   # glowing slits
+    D = C.GATE_D
+    obox('stone_dark', 0, 0, 0, 14.0, ang, -3.0, 3.0, A - D, A)
+    obox('stone', 0, 0, 0, 14.6, ang, -3.0, -2.5, A - D, A); obox('stone', 0, 0, 0, 14.6, ang, 2.5, 3.0, A - D, A)
+    obox('trim', 0, 0, 14.0, 14.7, ang, -3.3, 3.3, A - D - 0.05, A)
+    obox('iron', 0, 0, 0, 8.4, ang, -1.9, 1.9, A - D + 0.05, A - 0.2)                      # doors, 5 cm inside the slab front
+    obox('void', 0, 0, 0, 8.4, ang, -0.05, 0.05, A - D + 0.03, A - D + 0.06)               # seam
+    for u in (-1.35, 1.35): obox('flame', 0, 0, 0.8, 7.4, ang, u - 0.05, u + 0.05, A - D + 0.02, A - D + 0.08)   # glowing slits
     for (u0, u1, y0, y1) in ((-1.9, -0.3, 8.4, 8.7), (0.3, 1.9, 8.4, 8.7), (-0.6, 0.6, 10.0, 12.6), (-2.4, -2.1, 8.8, 13.4), (2.1, 2.4, 8.8, 13.4)):
-        obox('trim', 0, 0, y0, y1, ang, u0, u1, A - 0.45, A - 0.3)                        # inlays / chevron lines
-    for sg in (-1, 1):                                                                       # brazier stands flank the gate
-        cx, cz = (A - 1.6) * math.cos(ang) + sg * 5.0 * -math.sin(ang), (A - 1.6) * math.sin(ang) + sg * 5.0 * math.cos(ang)
-        cyl('iron', cx, cz, 0.18, 0, 1.4, 6); cyl('iron', cx, cz, 0.55, 1.4, 1.7, 8); box('flame', cx - 0.25, 1.7, cz - 0.25, cx + 0.25, 2.4, cz + 0.25)
+        obox('trim', 0, 0, y0, y1, ang, u0, u1, A - D + 0.02, A - D + 0.1)                 # inlays / chevron lines
 # lava falls pouring from the arches (upper arch down to the balcony, lower arch down to the floor)
 for f in (1, 2, 3, 5, 6, 7):
     ang = f * math.pi / 4; nx, nz = math.cos(ang), math.sin(ang); ux, uz = -nz, nx
@@ -256,7 +242,7 @@ for f in (1, 2, 3, 5, 6, 7):
 # portal doors: iron jambs, lintel and a glow strip over the arch
 for s, pm in ((-1, 'portal_blue'), (1, 'portal_orange')):
     xe = s * C.ALC_X1; xa, xb = sorted((xe, xe - s * 0.35))
-    for z in (-2.25, 2.25): box('iron', xa, 0, z - 0.3, xb, 5.5, z + 0.3)
+    for z in (-2.4, 2.4): box('iron', xa, 0, z - 0.3, xb, 5.5, z + 0.3)
     box('iron', xa, 5.5, -2.55, xb, 6.0, 2.55)
     xa, xb = sorted((xe - s * 0.35, xe - s * 0.45)); box(pm, xa, 6.1, -1.4, xb, 6.4, 1.4)
 # ---------------------------------------------------------------- planar UVs, objects, export
