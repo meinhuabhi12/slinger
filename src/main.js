@@ -22,6 +22,7 @@ import { HUD } from './ui/hud.js';
 import { loadLevel } from './levels/common.js';
 import { ARENAS } from './levels/arenas.js';
 import { Menus } from './ui/menus.js';
+import { MapPreview } from './ui/mappreview.js';
 import { Net } from './net/net.js';
 import { Pvp } from './pvp/pvp.js';
 import { Range } from './pvp/range.js';
@@ -82,7 +83,8 @@ const game = {
     this.menus.loading(0.92, 'Lighting the arena…');
     await nextFrame();
     _pm('sys1');
-    this.loadBackdrop();
+    const prevId = new URLSearchParams(location.search).get('preview');
+    this.loadBackdrop(prevId && ARENAS[prevId] ? prevId : undefined);
     _pm('backdrop1');
     fillTexturesIn(G.scene); // only the textures the arena backdrop uses; the rest fill in the background
     _pm('tex1');
@@ -96,6 +98,8 @@ const game = {
     _pm('warm1');
     this.state = 'menu';
     this.menus.showMenu();
+    MapPreview.init();
+    if (prevId && ARENAS[prevId]) { this.menus.hideAll(); MapPreview.open(prevId); } // ?preview=<mapId>: map preview screen
     requestAnimationFrame((t) => this.loop(t));
     // after the title is up: remaining textures + the rest of the arena's and the hands' programs, a little per frame
     fillAllTextures(); R.warmBloom().then(() => { Warm.run([G.scene]); if (G.hands?.scene) Warm.run([G.hands.scene], G.hands.scene); });

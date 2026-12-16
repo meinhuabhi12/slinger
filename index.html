@@ -80,6 +80,17 @@ button{font:inherit;color:inherit}
 
 /* title art rotator (src/ui/menuart.js): painted art IS the menu; hotspots forward to the real buttons */
 .set-h{font:700 20px Cinzel,serif;letter-spacing:.08em;margin:22px 0 4px;color:var(--bone)}
+#mapPrev{z-index:40;align-items:stretch;justify-content:space-between;padding:0;background:linear-gradient(90deg,rgba(8,12,18,.94),rgba(8,12,18,.7) 34%,rgba(8,12,18,.1) 62%,rgba(8,12,18,.3))}
+#mapPrev .mp-l{width:min(380px,92vw);padding:56px 0 0 36px;display:flex;flex-direction:column}
+#mapPrev .mp-top{font:700 14px Rajdhani,sans-serif;letter-spacing:.2em;color:var(--el,#ff7a2a)}
+#mapPrev h1{font:700 40px Cinzel,serif;color:var(--bone,#e8dcc0);margin:4px 0;letter-spacing:.06em}
+#mapPrev .mp-sub{font:600 14px Rajdhani,sans-serif;letter-spacing:.12em;color:#c8d2dc;margin-bottom:16px}
+#mapPrev .mp-card{background:rgba(13,21,29,.82);border:1px solid rgba(160,195,220,.22);padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+#mapPrev .mp-row{font:500 13px Rajdhani,sans-serif;color:#dce4ec;line-height:1.35}#mapPrev .mp-row b{display:block;color:#fff;font-weight:700;letter-spacing:.08em}
+#mapPrev .mp-r{margin:auto 28px 28px auto;align-self:flex-end;display:flex;gap:12px}
+#mapPrev button{background:rgba(24,18,16,.78);border:1px solid rgba(255,138,66,.55);color:#fff6ec;font:700 18px Rajdhani,sans-serif;letter-spacing:.12em;padding:12px 24px;cursor:pointer}
+#mapPrev button:hover{background:rgba(255,115,36,.25)}
+#mapPrev .mp-bot{position:absolute;left:0;right:0;bottom:0;padding:8px 32px;background:rgba(11,16,22,.9);font:600 14px Rajdhani,sans-serif;letter-spacing:.12em;color:#c8d2dc}
 #modes{background:radial-gradient(120% 90% at 50% 0,#1b1816,#0b0a0c 70%);padding:0;align-items:stretch;justify-content:flex-start;overflow:auto}
 .md-wrap{display:flex;flex-direction:column;width:100%;min-height:100%}
 .md-nav{display:flex;align-items:center;gap:4px;padding:0 20px;height:56px;border-bottom:1px solid var(--line);background:rgba(8,7,9,.8);flex:none}
@@ -508,6 +519,11 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
     <p class="foot">Mouse and keyboard or touch · headphones recommended</p>
   </div>
 </div>
+
+<div id="mapPrev" class="screen hidden"><div class="mp-l"><div class="mp-top" id="mpMode"></div><h1 id="mpName"></h1><div class="mp-sub" id="mpSub"></div>
+  <div class="mp-card"><div id="mpSpecs" style="display:flex;flex-direction:column;gap:12px"></div><div id="mpMap"></div></div></div>
+  <div class="mp-r"><button id="mpBack">BACK</button><button id="mpLaunch">[ LAUNCH PRACTICE ]</button></div>
+  <div class="mp-bot" id="mpCount"></div></div>
 
 <div id="modes" class="screen hidden"><div class="md-wrap">
   <nav class="md-nav"><b class="md-logo">SLINGER</b><button data-a="home">HOME</button><button class="on">PLAY</button><button data-a="locker">LOCKER</button><button data-a="settings">SETTINGS</button><span class="md-sp"></span><button class="md-chip" id="mdParty" data-a="party">Party [1/5]</button><span class="md-chip" id="mdPlayer"></span></nav>
