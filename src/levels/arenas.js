@@ -48,7 +48,7 @@ const THEMES = {
   },
   crucible: {
     // basalt + ember trim, lava glow (props added in crucibleDecor); same layout and collision as the old stone Crucible
-    mats: () => ({ floor: M.flagDark, wall: M.blocks, cover: M.charred, pillar: M.charred, low: M.flagDark, crate: M.woodDark, platform: M.stoneDark, step: M.flagDark, trim: glowMat(1.5, 0.5, 0.12) }),
+    mats: () => ({ floor: M.flagDark, wall: M.blocks, cover: M.charred, pillar: M.charred, low: M.flagDark, crate: M.woodDark, platform: M.stoneDark, step: M.flagDark, trim: glowMat(1.5, 0.5, 0.12), trimTop: null }),
     env: {
       sky: { top: 0x120a0c, horizon: 0x7a3418, bottom: 0x1c0a06, sun: 0xff9050, clouds: 0.6, cloudColor: 0x301810, stars: 0.2 },
       fog: { color: 0x3a2018, density: 0.0008 }, sun: { color: 0xffc090, intensity: 2.0, dir: [-0.4, 0.75, 0.3] },
@@ -117,17 +117,19 @@ function runeTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function crucibleDecor(L, B, W, D) {
-  const rune = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ map: runeTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const rune = new THREE.Mesh(new THREE.PlaneGeometry(15.6, 15.6), new THREE.MeshBasicMaterial({ map: runeTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   rune.rotation.x = -Math.PI / 2; rune.position.y = 0.04; L.root.add(rune);
-  const lava = glowMat(2.4, 0.8, 0.12), flame = glowMat(2.6, 1.4, 0.3);
-  for (const s of [-1, 1]) {
-    // lava fall down the inside face of each long wall (x offset mirrored with the wall)
-    const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 5.2), lava); f.position.set(s * -11, 3, s * (D / 2 - 0.04)); f.rotation.y = s > 0 ? Math.PI : 0; L.root.add(f);
-    // braziers on the spawn-axis flanks, clear of every collision box
-    for (const [x, z] of [[s * 14, s * 1.5], [s * -7.5, s * -8.2]]) { B.box(M.stoneDark, x, 0.4, z, 0.9, 0.8, 0.9, 0, 1); B.box(flame, x, 1.1, z, 0.5, 0.8, 0.5, 0.6, 1); }
-    // spawn portal frame behind each team's end wall face
+  const lava = glowMat(1.1, 0.28, 0.05), flame = glowMat(2.6, 1.4, 0.3);
+  // the lava pit floor, 6 m down; its glow lights the cliffs above it
+  const pit = new THREE.Mesh(new THREE.PlaneGeometry(W + 4, D + 4), lava); pit.rotation.x = -Math.PI / 2; pit.position.y = -6; L.root.add(pit);
+  for (const [x, z] of [[-16, -1], [16, -1], [-16, 1], [16, 1]]) { // lava falls down the outer walls (4 spots, point-symmetric)
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 11), lava); f.position.set(x, 0.5, z * (D / 2 - 0.04)); f.rotation.y = z < 0 ? 0 : Math.PI; L.root.add(f);
+  }
+  for (const [x, z] of [[-3.2, -22], [3.2, -22], [-3.2, 22], [3.2, 22]]) { B.box(M.stoneDark, x, 0.4, z, 0.9, 0.8, 0.9, 0, 1); B.box(flame, x, 1.1, z, 0.5, 0.8, 0.5, 0.6, 1); } // braziers
+  for (const s of [-1, 1]) { // spawn portal slabs and lintels on each end wall
     const px = s * (W / 2 - 0.3), c = s < 0 ? 0x4aa8ff : 0xff6a3a, gm = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2.2) });
-    B.box(gm, px, 2.2, 0, 0.12, 3.8, 3, 0, 1);
+    B.box(gm, px, 2.4, 0, 0.12, 4.4, 4, 0, 1);
+    B.box(M.stoneDark, px, 5.0, 0, 0.5, 0.8, 5.4, 0, 1);
   }
 }
 function arena(MAP) {
@@ -136,12 +138,12 @@ function arena(MAP) {
     id: MAP.id, num: 0, label: 'PvP', title: MAP.name, place: MAP.name,
     pvp: true, intro: [], team: [], elements: ['ember'], drones: [],
     bounds: { minX: -W / 2 - 4, maxX: W / 2 + 4, minZ: -D / 2 - 4, maxZ: D / 2 + 4 },
-    heightFn: () => 0,
+    menuCam: MAP.void ? { r: 24, h: 14, ly: -2 } : undefined, // title orbit: high enough to see into the pit
+    heightFn: MAP.void ? () => -50 : () => 0, // chasm maps: no ground outside the boxes
     env: fairEnv(FOE_OUTLINE[MAP.id] ? { ...T.env, foeOutline: FOE_OUTLINE[MAP.id] } : T.env, MAP.id),
     build(L) {
       const { W: world, B } = L, mats = T.mats();
-      B.box(mats.floor, 0, -0.25, 0, W + 2, 0.5, D + 2, 0, 6);
-      world.addBox(-W / 2 - 1, -1, -D / 2 - 1, W / 2 + 1, 0, D / 2 + 1);
+      if (!MAP.void) { B.box(mats.floor, 0, -0.25, 0, W + 2, 0.5, D + 2, 0, 6); world.addBox(-W / 2 - 1, -1, -D / 2 - 1, W / 2 + 1, 0, D / 2 + 1); } // chasm maps are all boxes
       if (mats.water) { // shallow standing water across the middle (looks only)
         const w = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.55, D * 0.55), mats.water); w.rotation.x = -Math.PI / 2; w.position.y = 0.03; L.root.add(w);
       }

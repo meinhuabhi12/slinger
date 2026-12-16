@@ -71,8 +71,42 @@ class Map:
 c = json.load(open(os.path.join(OUT, 'crucible.json')))
 c.update(id='crucible', theme='stone', modes=['1v1', '3v3'], lights=[[-8, 5.5, -9, 0xffe0b8, 16, 16], [8, 5.5, 9, 0xffe0b8, 16, 16], [0, 5.5, 0, 0xffe0b8, 16, 16], [-15, 5.5, 9, 0xffe0b8, 16, 16], [15, 5.5, -9, 0xffe0b8, 16, 16]])
 cm = Map.__new__(Map); cm.d = c; cm.save()
-# separate preview map: same layout, lava/basalt look (theme 'crucible' in src/levels/arenas.js)
-c2 = dict(c, id='crucible2', name='The Crucible (Lava)', theme='crucible'); cm2 = Map.__new__(Map); cm2.d = c2; cm2.save()
+# (the lava Crucible, crucible2, is built in section 1b below)
+
+# ---- 1b. The Crucible (Lava): crucible2. A square plaza with a round lava chasm cut out of it, a raised rune pit in the
+# middle (r 8) and four bridges to it. Falling below lavaY is instant elimination (server/pvp.js onState); floorY is the lava
+# surface, so shots into the pit don't hit an invisible floor. 1v1 only. Everything is point-symmetric.
+def crucible2():
+    W = D = 52; RC, RD, TOP, BOT = 17.5, 8.0, 0.0, -6.0
+    m = Map('crucible2', 'The Crucible (Lava)', (W, D), 12, 'crucible', ['1v1'])
+    m.d.update(void=True, lavaY=-4.5, floorY=BOT)
+    n = 40; st = W / n   # plaza strips along z; each is a left and a right slab around the chasm
+    rows = []
+    for k in range(n):
+        z0 = -D / 2 + k * st; z1 = z0 + st; zm = max(abs(z0), abs(z1))
+        rows.append((z0, z1, 0.0 if zm >= RC else round(math.sqrt(RC * RC - zm * zm), 3)))
+    k = 0
+    while k < n:   # merge neighbouring strips that share the same hole width
+        j = k
+        while j + 1 < n and rows[j + 1][2] == rows[k][2]: j += 1
+        z0, z1, h = rows[k][0], rows[j][1], rows[k][2]
+        if h == 0: m.box(-W / 2, BOT, z0, W / 2, TOP, z1, 'low', mirror=False)
+        else:
+            m.box(-W / 2, BOT, z0, -h, TOP, z1, 'low', mirror=False); m.box(h, BOT, z0, W / 2, TOP, z1, 'low', mirror=False)
+        k = j + 1
+    for i in range(16):   # central rune pit, 1 m strips
+        z0 = -RD + i; zm = z0 + 0.5; h = round(math.sqrt(RD * RD - zm * zm), 3)
+        m.box(-h, BOT, z0, h, TOP, z0 + 1, 'low', mirror=False)
+    bw = 2.3   # four bridges, 4.6 m wide
+    m.box(RD - 0.2, -1, -bw, RC + 0.5, TOP, bw, 'step', mirror=True)           # +x (and -x)
+    m.box(-bw, -1, RD - 0.2, bw, TOP, RC + 0.5, 'step', mirror=True)           # +z (and -z)
+    m.box(-20, TOP, -3.5, -19, 3.2, 3.5, 'cover')                               # spawn screens: no spawn-to-spawn sight
+    for sx, sz in ((15.5, 15.5), (15.5, -15.5)): m.box(sx - 0.8, TOP, sz - 0.8, sx + 0.8, 3.4, sz + 0.8, 'pillar')
+    m.spawns([(-22, 0), (-22, 2.8), (-22, -2.8), (-23.4, 1.4), (-23.4, -1.4)])
+    m.light(0, -2.5, 0, 0xff6a20, 26, 30, mirror=False); m.light(0, 7, 0, 0xffd0a0, 16, 26, mirror=False)
+    m.light(-14, 6, 14, 0xffc890, 16, 24); m.light(14, 6, 14, 0xffc890, 16, 24)
+    m.save()
+crucible2()
 
 # ---- 2. The Vault: Lab 7's white vault. Two flanking corridors with a centre doorway, an open mid hall with a
 # raised platform per side and a core in the middle. 3v3 / 5v5.

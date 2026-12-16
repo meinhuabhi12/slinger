@@ -73,7 +73,8 @@ function rayOBox(o, d, w, maxT) {
 }
 function rayWorld(o, d, maxT, walls, MAP = MAPS.crucible) {
   let t = maxT;
-  if (d[1] < -1e-6) t = Math.min(t, (0 - o[1]) / d[1]); // floor
+  const fy = MAP.floorY ?? 0; // floor (the lava surface on a chasm map)
+  if (d[1] < -1e-6) t = Math.min(t, (fy - o[1]) / d[1]);
   for (const b of MAP.boxes) { const h = rayBox(o, d, b, t); if (h != null && h < t) t = h; }
   if (walls) for (const w of walls) { const h = rayOBox(o, d, w, t); if (h != null && h < t) t = h; }
   return t;
@@ -154,7 +155,7 @@ class Match {
   onState(p, s) {
     if (!s || typeof s.x !== 'number' || !p.pv) return s;
     const now = Date.now(), M = TUNE.move, pv = p.pv, g = pv.good;
-    let bad = !Number.isFinite(s.x) || !Number.isFinite(s.z) || !Number.isFinite(s.y) || s.y > M.maxY || s.y < -2 || Math.abs(s.x) > this.map.size[0] / 2 + 1 || Math.abs(s.z) > this.map.size[1] / 2 + 1;
+    let bad = !Number.isFinite(s.x) || !Number.isFinite(s.z) || !Number.isFinite(s.y) || s.y > M.maxY || s.y < (this.map.floorY ?? 0) - 2 || Math.abs(s.x) > this.map.size[0] / 2 + 1 || Math.abs(s.z) > this.map.size[1] / 2 + 1;
     if (process.env.PVP_NO_MOVECHECK) bad = false; // tests only: lets scripts place players
     else if (!bad && g) {
       const dt = Math.min(1, (now - g.t) / 1000), dash = now - pv.dashAt < TUNE.q.vanguard.dashS * 1000 ? M.dash : 0;
@@ -168,6 +169,8 @@ class Match {
       return { ...s, x: g.x, y: g.y, z: g.z };
     }
     pv.good = { t: now, x: s.x, y: s.y, z: s.z };
+    // The Crucible (Lava): falling into the pit is instant elimination (self-inflicted, shown like the ring: no killer)
+    if (this.map.lavaY != null && s.y < this.map.lavaY && pv.alive && this.phase === 'live') this.damage(p, p, 9999, 'body', 'ring');
     const h = this.hist.get(p.id) || [];
     h.push({ t: now, x: s.x, y: s.y, z: s.z });
     while (h.length && h[0].t < now - HIST_MS) h.shift();
