@@ -98,8 +98,8 @@ const game = {
     _pm('warm1');
     this.state = 'menu';
     this.menus.showMenu();
-    MapPreview.init();
-    if (prevId && ARENAS[prevId]) { this.menus.hideAll(); MapPreview.open(prevId); } // ?preview=<mapId>: map preview screen
+    MapPreview.init(prevId && ARENAS[prevId] ? prevId : null);
+    if (prevId && ARENAS[prevId]) { this.menus.hideAll(); MapPreview.open(prevId, false); } // ?preview=<mapId>: map preview screen
     requestAnimationFrame((t) => this.loop(t));
     // after the title is up: remaining textures + the rest of the arena's and the hands' programs, a little per frame
     fillAllTextures(); R.warmBloom().then(() => { Warm.run([G.scene]); if (G.hands?.scene) Warm.run([G.hands.scene], G.hands.scene); });
