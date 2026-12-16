@@ -34,20 +34,21 @@ export const modesUI = {
   open() { this.m.show('modes'); this.render(true); },
   find() {
     const L = lobbyUI.L(); if (L?.state === 'queue') { lobbyUI.cancel(); return; }
+    if (lobbyUI.isOffline()) { lobbyUI.startRange(); return; }
     if (partyUI.blockPlay()) return;
     lobbyUI.quick(LD.includes(this.m.onMode) || this.m.onMode === '1v1' ? this.m.onMode : '3v3');
   },
   render(force) {
     const m = this.m, L = lobbyUI.L(), mode = LD.includes(m.onMode) || m.onMode === '1v1' ? m.onMode : '3v3', q = L && L.state === 'queue';
     const pt = G.lobbyApi?.party, lv = G.locker?.level;
-    const k = [mode, q, q && Math.floor(L.queue?.elapsed || 0), pt?.members?.length, lv].join('|');
+    const off = lobbyUI.isOffline(), k = [off, mode, q, q && Math.floor(L.queue?.elapsed || 0), pt?.members?.length, lv].join('|');
     if (!force && k === this.k) return; this.k = k;
     const nm = (G.net?.savedName?.() || 'You');
     $('mdParty').textContent = `Party [${pt?.members?.length || 1}/5]`;
     $('mdPlayer').innerHTML = `<b>${nm.replace(/[<>&]/g, '')}</b>${lv ? ` <small>LVL ${lv}</small>` : ''}`;
     $('mdLD').classList.toggle('on', LD.includes(mode)); $('mdDuel').classList.toggle('on', mode === '1v1');
     document.querySelectorAll('#mdLD [data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
-    $('mdQMode').textContent = LABEL[mode]; $('mdQTime').textContent = q ? mmss(L.queue?.elapsed) : '--:--';
-    $('mdFind').textContent = q ? 'CANCEL SEARCH' : 'FIND MATCH (QUICK QUEUE)'; $('mdFind').classList.toggle('cancel', !!q);
+    $('mdQMode').textContent = off ? 'Server offline · solo practice' : LABEL[mode]; $('mdQTime').textContent = q ? mmss(L.queue?.elapsed) : '--:--';
+    $('mdFind').textContent = off ? 'ENTER PRACTICE RANGE' : q ? 'CANCEL SEARCH' : 'FIND MATCH (QUICK QUEUE)'; $('mdFind').classList.toggle('cancel', !!q);
   },
 };

@@ -79,6 +79,7 @@ button{font:inherit;color:inherit}
 
 
 /* title art rotator (src/ui/menuart.js): painted art IS the menu; hotspots forward to the real buttons */
+.set-h{font:700 20px Cinzel,serif;letter-spacing:.08em;margin:22px 0 4px;color:var(--bone)}
 #modes{background:radial-gradient(120% 90% at 50% 0,#1b1816,#0b0a0c 70%);padding:0;align-items:stretch;justify-content:flex-start;overflow:auto}
 .md-wrap{display:flex;flex-direction:column;width:100%;min-height:100%}
 .md-nav{display:flex;align-items:center;gap:4px;padding:0 20px;height:56px;border-bottom:1px solid var(--line);background:rgba(8,7,9,.8);flex:none}
@@ -113,7 +114,6 @@ button{font:inherit;color:inherit}
 #menu.art .title-col{position:absolute;left:0;right:0;bottom:2.5vh;margin:0;width:auto;display:flex;justify-content:center;z-index:2}
 #menu.art:not(.art-lite) .title-col .logo,#menu.art:not(.art-lite) .tag,#menu.art:not(.art-lite) .foot,#menu.art:not(.art-lite) #btnPlay,#menu.art:not(.art-lite) #btnRange,#menu.art:not(.art-lite) #btnLocker,#menu.art:not(.art-lite) #btnSettings{display:none !important}
 #menu.art:not(.art-lite) .menu-btns{display:flex;flex-direction:column;align-items:center;width:auto;gap:8px;padding:8px 14px;background:rgba(6,4,8,.62);border:1px solid var(--line)}
-#menu.art:not(.art-lite) #btnControls{width:auto;min-height:36px;padding:6px 16px;font-size:16px}
 #menu.art:not(.art-lite) #modeRow{justify-content:center}
 #menu.art.art-lite #menuArt .mart-layer{filter:brightness(.45) saturate(.9)}
 #menu.art.art-lite{background:linear-gradient(90deg,rgba(6,4,6,.8),rgba(6,4,6,.2) 70%)}
@@ -503,7 +503,6 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
       <button class="btn" id="btnRange"><span class="no">01</span>Practice range <small>warm up · solo</small></button>
       <button class="btn" id="btnLocker"><span class="no">02</span>Locker <small id="lkTag"></small></button>
       <button class="btn" id="btnSettings"><span class="no">03</span>Settings</button>
-      <button class="btn" id="btnControls"><span class="no">04</span>Controls</button>
       <div id="offline" style="display:none">Can't reach the Slinger server, so online matches are off for now. The practice range works offline.</div>
     </div>
     <p class="foot">Mouse and keyboard or touch · headphones recommended</p>
@@ -543,11 +542,7 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
 <div id="settings" class="screen dim hidden"><div class="card">
   <h2>Settings</h2><p class="sub">Saved in this browser.</p>
   <div id="settingsRows"></div>
-  <button class="back" data-back>Done</button>
-</div></div>
-
-<div id="controls" class="screen dim hidden"><div class="card">
-  <h2>Controls</h2><p class="sub">Your role decides what each button does. Pick it at the start of every match.</p>
+  <h3 class="set-h">Controls</h3><p class="sub">Your role decides what each button does. Pick it at the start of every match.</p>
   <div class="keys">
     <kbd>W A S D</kbd><div>Move</div>
     <kbd>Mouse</kbd><div>Aim</div>
@@ -569,7 +564,7 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
     <div style="--c:#8ef0ff"><b>Warden</b> (Frost): controls space with walls and freezes.</div>
     <div style="--c:#5ff0c4"><b>Mender</b> (Tide): heals, shields and revives the team.</div>
   </div>
-  <button class="back" data-back>Back</button>
+  <button class="back" data-back>Done</button>
 </div></div>
 
 <div id="pause" class="screen dim hidden"><div class="card">
@@ -578,7 +573,6 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
   <div class="menu-btns">
     <button class="btn primary" id="btnResume">Resume</button>
     <button class="btn" id="btnPauseSettings">Settings</button>
-    <button class="btn" id="btnPauseControls">Controls</button>
     <button class="btn" id="btnQuit">Quit to title</button>
   </div>
 </div></div>

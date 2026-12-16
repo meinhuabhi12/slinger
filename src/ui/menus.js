@@ -9,7 +9,7 @@ import { modesUI } from './modes.js';
 import { xhair, applyXhair, XH_DEFAULT, XH_COLORS } from './crosshair.js';
 
 const $ = (id) => document.getElementById(id);
-const PANELS = ['menu', 'modes', 'online', 'party', 'locker', 'settings', 'controls', 'pause'];
+const PANELS = ['menu', 'modes', 'online', 'party', 'locker', 'settings', 'pause'];
 const CAP = { '1v1': 2, '3v3': 6, '5v5': 10 };
 const MODES = ['quick', '1v1', '3v3', '5v5'];
 
@@ -24,7 +24,7 @@ export class Menus {
     const md = () => ({ mode: this.onMode === 'quick' ? '3v3' : this.onMode });
     const A = () => G.lobbyApi;
     // Title PLAY: one click into the queue (G.lobbyApi, gameplay 58), or a public room through G.net (main-063)
-    click('btnPlay', () => { if (!lobbyUI.isOffline() && partyUI.blockPlay()) return; if (lobbyUI.isOffline()) lobbyUI.startRange(); else modesUI.open(); });
+    click('btnPlay', () => modesUI.open());
     // mode chips: pick what PLAY queues for (click again for Quick match); Private opens the room panel
     document.querySelectorAll('#modeRow [data-mode]').forEach((b) => b.addEventListener('click', (e) => {
       e.preventDefault(); G.audio.init(); G.audio.play('ui');
@@ -47,11 +47,9 @@ export class Menus {
     modesUI.init(this); // Select Game Mode screen (PLAY)
     click('btnLocker', () => { this.show('locker'); lockerUI.open(); });
     click('btnSettings', () => { this.back = 'menu'; this.renderSettings(); this.show('settings'); });
-    click('btnControls', () => { this.back = 'menu'; this.show('controls'); });
     document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); G.audio.play('ui'); this.show(this.back); }));
     click('btnResume', () => this.game.resume());
     click('btnPauseSettings', () => { this.back = 'pause'; this.renderSettings(); this.show('settings'); });
-    click('btnPauseControls', () => { this.back = 'pause'; this.show('controls'); });
     click('btnQuit', () => this.game.quitToMenu());
     click('lockhint', () => { this.lockFallback(false); });
   }
