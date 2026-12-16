@@ -45,6 +45,15 @@ const THEMES = {
       hemi: { sky: 0xd8c8b8, ground: 0x605048, intensity: 1.7 }, exposure: 1.3, tint: [1.05, 0.98, 0.92], sat: 1.05, ambient: 'fire', reverb: 0.35, envIntensity: 0.5,
     },
   },
+  crucible: {
+    // basalt + ember trim, lava glow (props added in crucibleDecor); same layout and collision as the old stone Crucible
+    mats: () => ({ floor: M.flagDark, wall: M.blocks, cover: M.charred, pillar: M.charred, low: M.flagDark, crate: M.woodDark, platform: M.stoneDark, step: M.flagDark, trim: glowMat(1.5, 0.5, 0.12) }),
+    env: {
+      sky: { top: 0x120a0c, horizon: 0x7a3418, bottom: 0x1c0a06, sun: 0xff9050, clouds: 0.6, cloudColor: 0x301810, stars: 0.2 },
+      fog: { color: 0x3a2018, density: 0.0008 }, sun: { color: 0xffc090, intensity: 2.0, dir: [-0.4, 0.75, 0.3] },
+      hemi: { sky: 0xc8a898, ground: 0x5a3c30, intensity: 1.6 }, exposure: 1.25, tint: [1.04, 0.98, 0.94], sat: 1.05, ambient: 'fire', reverb: 0.35, envIntensity: 0.5,
+    },
+  },
   cistern: {
     mats: () => ({ floor: M.flag, wall: M.blocks, cover: M.moss, pillar: M.stoneDark, low: M.moss, crate: M.wood, platform: M.stoneDark, step: M.stoneDark, trim: M.bronze, water: M.waterRiver }),
     env: {
@@ -94,6 +103,32 @@ function fairEnv(env, id) {
   const [x, y, z] = env.sun.dir, h = Math.hypot(x, z) * (SUN_FLAT[id] ?? 1);
   return { ...env, sun: { ...env.sun, dir: [0, y, (z < 0 ? -1 : 1) * h] } };
 }
+// The Crucible's look: a runic duel circle, lava falls down the two long walls, braziers, and spawn portals.
+// Everything is point-symmetric ((x,z) <-> (-x,-z)), non-colliding (so the server map is unchanged) and merged
+// into a few meshes: one runic disc, two lava planes, boxes via the builder.
+function runeTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), m = 256;
+  g.strokeStyle = '#ffaa33'; g.shadowColor = '#ff6600'; g.shadowBlur = 9;
+  for (const r of [235, 215, 170, 150, 95]) { g.lineWidth = r === 215 ? 5 : 2.5; g.beginPath(); g.arc(m, m, r, 0, 6.2832); g.stroke(); }
+  g.lineWidth = 3;
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(m + Math.cos(a) * 55, m + Math.sin(a) * 55); g.lineTo(m + Math.cos(a) * 185, m + Math.sin(a) * 185); g.stroke(); }
+  for (let i = 0; i < 48; i++) { const a = i * Math.PI / 24, r2 = i % 3 ? 207 : 228; g.beginPath(); g.moveTo(m + Math.cos(a) * 190, m + Math.sin(a) * 190); g.lineTo(m + Math.cos(a) * r2, m + Math.sin(a) * r2); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function crucibleDecor(L, B, W, D) {
+  const rune = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ map: runeTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  rune.rotation.x = -Math.PI / 2; rune.position.y = 0.04; L.root.add(rune);
+  const lava = glowMat(2.4, 0.8, 0.12), flame = glowMat(2.6, 1.4, 0.3);
+  for (const s of [-1, 1]) {
+    // lava fall down the inside face of each long wall (x offset mirrored with the wall)
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 5.2), lava); f.position.set(s * -11, 3, s * (D / 2 - 0.04)); f.rotation.y = s > 0 ? Math.PI : 0; L.root.add(f);
+    // braziers on the spawn-axis flanks, clear of every collision box
+    for (const [x, z] of [[s * 14, s * 1.5], [s * -7.5, s * -8.2]]) { B.box(M.stoneDark, x, 0.4, z, 0.9, 0.8, 0.9, 0, 1); B.box(flame, x, 1.1, z, 0.5, 0.8, 0.5, 0.6, 1); }
+    // spawn portal frame behind each team's end wall face
+    const px = s * (W / 2 - 0.3), c = s < 0 ? 0x4aa8ff : 0xff6a3a, gm = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2.2) });
+    B.box(gm, px, 2.2, 0, 0.12, 3.8, 3, 0, 1);
+  }
+}
 function arena(MAP) {
   const T = MAP.theme === 'forgepack' ? forgeTheme(MAP) : THEMES[MAP.theme] || THEMES.stone, [W, D] = MAP.size;
   return {
@@ -122,6 +157,7 @@ function arena(MAP) {
         else { const g = cylGeo(kind === 1 ? w / 2 : kind === 2 ? w * 0.06 : w * 0.28, w / 2, h, kind === 1 ? 12 : kind === 2 ? 6 : 5, 1); B.add(g, m, mat4(x, y, z, 0, ry)); g.dispose(); }
       }
       // team colours at each end so you always know which side is which
+      if (MAP.id === 'crucible') crucibleDecor(L, B, W, D);
       for (const [x, c] of [[-W / 2 + 0.8, 0x4aa8ff], [W / 2 - 0.8, 0xff6a3a]]) {
         L.lights.addStatic(x, 4.5, 0, c, 30, 18);
         B.box(new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2.5) }), x, 3.2, 0, 0.2, 0.25, 8, 0, 1);

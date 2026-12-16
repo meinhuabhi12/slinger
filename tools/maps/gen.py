@@ -69,7 +69,7 @@ class Map:
 
 # ---- 1. The Crucible (kept as shipped in 27; regenerated with lights + theme) ----
 c = json.load(open(os.path.join(OUT, 'crucible.json')))
-c.update(id='crucible', theme='stone', modes=['1v1', '3v3'], lights=[[-8, 5.5, -9, 0xffe0b8, 16, 16], [8, 5.5, 9, 0xffe0b8, 16, 16], [0, 5.5, 0, 0xffe0b8, 16, 16], [-15, 5.5, 9, 0xffe0b8, 16, 16], [15, 5.5, -9, 0xffe0b8, 16, 16]])
+c.update(id='crucible', theme='crucible', modes=['1v1', '3v3'], lights=[[-8, 5.5, -9, 0xffe0b8, 16, 16], [8, 5.5, 9, 0xffe0b8, 16, 16], [0, 5.5, 0, 0xffe0b8, 16, 16], [-15, 5.5, 9, 0xffe0b8, 16, 16], [15, 5.5, -9, 0xffe0b8, 16, 16]])
 cm = Map.__new__(Map); cm.d = c; cm.save()
 
 # ---- 2. The Vault: Lab 7's white vault. Two flanking corridors with a centre doorway, an open mid hall with a
