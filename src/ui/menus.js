@@ -1,7 +1,6 @@
 // Menu screens: loading, title, Play (PvP quick match / private rooms), settings, controls, pause.
 import { G, saveData, loadData } from '../game/ctx.js';
 import { MenuFX } from './menufx.js';
-import { MenuArt } from './menuart.js';
 import { lobbyUI } from './lobby.js';
 import { lockerUI } from './locker.js';
 import { partyUI } from './party.js';
@@ -57,10 +56,10 @@ export class Menus {
     if (text) $('loadTip').textContent = text;
     if (p >= 1) setTimeout(() => $('loading').classList.add('hidden'), 200);
   }
-  hideAll() { PANELS.forEach((p) => $(p).classList.add('hidden')); this.current = null; MenuFX.stop(); MenuArt.stop(); }
+  hideAll() { PANELS.forEach((p) => $(p).classList.add('hidden')); this.current = null; MenuFX.stop(); }
   show(id) {
     this.hideAll(); $(id).classList.remove('hidden'); this.current = id;
-    if (id === 'menu') { MenuFX.start(); MenuArt.start(); lockerUI.title(); partyUI.refresh(); }
+    if (id === 'menu') { MenuFX.start(); lockerUI.title(); partyUI.refresh(); }
     if (id === 'menu') { // restart the staggered entrance
       let n = 0;
       document.querySelectorAll('#menu .btn').forEach((b) => { const vis = b.style.display !== 'none'; if (vis) n++; b.style.setProperty('--i', n); const no = b.querySelector('.no'); if (no) no.textContent = String(n).padStart(2, '0'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; });
