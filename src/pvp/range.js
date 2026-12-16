@@ -44,7 +44,7 @@ function layout(map) {
   const out = [];
   const add = (lane, p, o = {}) => { if (p) out.push({ lane, x: p[0], z: p[1], ...o }); };
   // static row: near (at most ~11 m out, so the first target is close on big maps) / mid / far
-  for (const k of [Math.min(0.22, 11 / L), 0.5, 0.9]) add('static', find(k, 0), { dist: Math.round(L * k) });
+  for (const k of [map.rangeView ? 0.3 : Math.min(0.22, 11 / L), 0.5, 0.9]) add('static', find(k, 0), { dist: Math.round(L * k) });
   // pack: 3 in a line 1.5 m apart (blasts and area skills)
   const pc = find(0.4, 5, (x, z) => free(x - fx * 1.5, z - fz * 1.5, 0.5) && free(x + fx * 1.5, z + fz * 1.5, 0.5));
   if (pc) for (const s of [-1.5, 0, 1.5]) add('pack', [pc[0] + fx * s, pc[1] + fz * s]);
@@ -70,6 +70,7 @@ function layout(map) {
     }
     if (view) break;
   }
+  if (map.rangeView) view = { x: map.rangeView[0], z: map.rangeView[1], yaw: map.rangeView[2], d: 0 }; // a map can name its own practice spot (The Crucible's spawn is boxed in by its screen)
   return { list: out, L, view };
 }
 // distance along a ray to the first map box (or maxT), same boxes as the server
