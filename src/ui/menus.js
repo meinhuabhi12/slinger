@@ -5,10 +5,11 @@ import { MenuArt } from './menuart.js';
 import { lobbyUI } from './lobby.js';
 import { lockerUI } from './locker.js';
 import { partyUI } from './party.js';
+import { modesUI } from './modes.js';
 import { xhair, applyXhair, XH_DEFAULT, XH_COLORS } from './crosshair.js';
 
 const $ = (id) => document.getElementById(id);
-const PANELS = ['menu', 'online', 'party', 'locker', 'settings', 'controls', 'pause'];
+const PANELS = ['menu', 'modes', 'online', 'party', 'locker', 'settings', 'controls', 'pause'];
 const CAP = { '1v1': 2, '3v3': 6, '5v5': 10 };
 const MODES = ['quick', '1v1', '3v3', '5v5'];
 
@@ -23,7 +24,7 @@ export class Menus {
     const md = () => ({ mode: this.onMode === 'quick' ? '3v3' : this.onMode });
     const A = () => G.lobbyApi;
     // Title PLAY: one click into the queue (G.lobbyApi, gameplay 58), or a public room through G.net (main-063)
-    click('btnPlay', () => { if (!lobbyUI.isOffline() && partyUI.blockPlay()) return; if (lobbyUI.isOffline()) lobbyUI.startRange(); else lobbyUI.quick(this.onMode === 'quick' ? undefined : this.onMode); });
+    click('btnPlay', () => { if (!lobbyUI.isOffline() && partyUI.blockPlay()) return; if (lobbyUI.isOffline()) lobbyUI.startRange(); else modesUI.open(); });
     // mode chips: pick what PLAY queues for (click again for Quick match); Private opens the room panel
     document.querySelectorAll('#modeRow [data-mode]').forEach((b) => b.addEventListener('click', (e) => {
       e.preventDefault(); G.audio.init(); G.audio.play('ui');
@@ -43,6 +44,7 @@ export class Menus {
     // UI 29: Locker (gameplay 60 cosmetics, levels, challenges)
     lockerUI.init(this);
     partyUI.init(this); // UI 30: party bar + panel
+    modesUI.init(this); // Select Game Mode screen (PLAY)
     click('btnLocker', () => { this.show('locker'); lockerUI.open(); });
     click('btnSettings', () => { this.back = 'menu'; this.renderSettings(); this.show('settings'); });
     click('btnControls', () => { this.back = 'menu'; this.show('controls'); });

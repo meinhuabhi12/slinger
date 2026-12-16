@@ -79,6 +79,30 @@ button{font:inherit;color:inherit}
 
 
 /* title art rotator (src/ui/menuart.js): painted art IS the menu; hotspots forward to the real buttons */
+#modes{background:radial-gradient(120% 90% at 50% 0,#1b1816,#0b0a0c 70%);padding:0;align-items:stretch;justify-content:flex-start;overflow:auto}
+.md-wrap{display:flex;flex-direction:column;width:100%;min-height:100%}
+.md-nav{display:flex;align-items:center;gap:4px;padding:0 20px;height:56px;border-bottom:1px solid var(--line);background:rgba(8,7,9,.8);flex:none}
+.md-nav button,.md-chip{font:600 17px Rajdhani,sans-serif;letter-spacing:.06em;color:var(--bone);background:none;border:0;border-bottom:3px solid transparent;padding:0 18px;height:100%;cursor:pointer}
+.md-nav button.on{color:#ff8a3a;border-color:#ff7a2a;background:rgba(255,122,42,.14)}.md-nav button:hover{color:#ffd88a}
+.md-logo{font:700 17px Cinzel,serif;letter-spacing:.14em;margin-right:14px;color:var(--bone)}.md-sp{flex:1}
+.md-nav .md-chip{height:36px;border:1px solid var(--line);margin-left:10px;display:inline-flex;align-items:center;gap:6px;font-size:15px}.md-chip small{color:var(--dim)}
+.md-main{flex:1;padding:4vh 5vw 2vh}.md-main h2{font:700 clamp(26px,4vw,42px) Rajdhani,sans-serif;letter-spacing:.04em;margin:0;color:var(--bone)}.md-main h2::after{content:'';display:block;width:90px;height:3px;background:#ff7a2a;margin-top:6px}
+.md-sub{color:var(--dim);margin:10px 0 3vh;font-size:17px}
+.md-cards{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:20px;align-items:stretch}
+.md-card{display:flex;flex-direction:column;background:#e8dcc0;color:#1a1510;border:1px solid transparent;padding:0 0 18px;min-height:380px}
+.md-card.ld{background:#16120f;color:var(--bone);border-color:#4a3320}.md-card.on{border-color:#ff7a2a;box-shadow:0 0 0 2px rgba(255,122,42,.5),0 0 30px rgba(255,122,42,.35)}
+.md-art{height:36%;min-height:110px;margin-bottom:14px;background:linear-gradient(160deg,#7a3f12,#d98a3a 55%,#3a2410)}
+.duel .md-art{background:linear-gradient(110deg,#c4601a 0 45%,#2a3a52 45% 55%,#4f8de0)}.range .md-art{background:linear-gradient(180deg,#6b6a62,#3b3a35 70%,#9a9588)}.priv .md-art{background:linear-gradient(160deg,#10151f,#2a1b10)}
+.md-card h3{font:700 28px Rajdhani,sans-serif;margin:0 18px 8px}.md-card p{margin:10px 18px;font-size:15px;line-height:1.35;flex:1}.md-card small{margin:0 18px 10px;opacity:.7;font-size:13px}
+.md-tags{display:flex;gap:6px;margin:0 18px;flex-wrap:wrap}.md-tags i,.md-tags button{font:700 12px Rajdhani,sans-serif;font-style:normal;letter-spacing:.06em;padding:3px 9px;background:rgba(0,0,0,.18);border:1px solid rgba(0,0,0,.25);color:inherit}
+.ld .md-tags i,.ld .md-tags button{background:rgba(255,122,42,.12);border-color:#7a4a25;color:#ffb070}.md-tags button{cursor:pointer}.md-tags button.on{background:#ff7a2a;color:#1a0e05}
+.md-go{margin:12px 18px 0;padding:12px;font:700 17px Rajdhani,sans-serif;letter-spacing:.06em;color:#fff;background:#1c2330;border:2px solid #3b4658;cursor:pointer}.ld .md-go{background:#3a1d0a;border-color:#ff7a2a;color:#ffd0a0}.md-go:hover{filter:brightness(1.25)}
+.md-bar{display:flex;align-items:center;gap:20px;padding:12px 20px;border-top:1px solid var(--line);background:rgba(8,7,9,.9);flex:none}
+.md-map{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--dim)}.md-map i{width:90px;height:50px;background:linear-gradient(120deg,#6a3a1a,#2a1a14);border:1px solid var(--line)}.md-map b{display:block;color:var(--bone);font-size:18px}
+.md-q{text-align:right;color:var(--dim)}.md-q b{display:block;font-size:24px;color:var(--bone)}
+.md-find{padding:16px 30px;font:700 24px Rajdhani,sans-serif;letter-spacing:.04em;color:#1a0e05;background:linear-gradient(#ff9a4a,#f07a22);border:0;cursor:pointer;box-shadow:0 0 24px rgba(255,122,42,.45)}.md-find.cancel{background:#3a2a2a;color:#ffd0c0}
+@media (max-width:900px){.md-cards{grid-template-columns:1fr 1fr}.md-card{min-height:300px}.md-logo{display:none}.md-nav button{padding:0 10px}}
+@media (max-width:560px){.md-cards{grid-template-columns:1fr}.md-bar{flex-wrap:wrap}.md-map{display:none}}
 #menuArt{position:absolute;inset:0;z-index:0;background:#07050a;overflow:hidden}
 .mart-layer{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease}.mart-layer.on{opacity:1}
 .mart-bg{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:blur(28px) brightness(.55)}
@@ -485,6 +509,18 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
     <p class="foot">Mouse and keyboard or touch · headphones recommended</p>
   </div>
 </div>
+
+<div id="modes" class="screen hidden"><div class="md-wrap">
+  <nav class="md-nav"><b class="md-logo">SLINGER</b><button data-a="home">HOME</button><button class="on">PLAY</button><button data-a="locker">LOCKER</button><button data-a="settings">SETTINGS</button><span class="md-sp"></span><button class="md-chip" id="mdParty" data-a="party">Party [1/5]</button><span class="md-chip" id="mdPlayer"></span></nav>
+  <div class="md-main"><h2>SELECT GAME MODE</h2><p class="md-sub">Round-based PvP. No guns. Raw elemental power.</p>
+    <div class="md-cards">
+      <div class="md-card ld" id="mdLD"><div class="md-art"></div><h3>LAST DOSE</h3><div class="md-tags"><i class="hot">MAIN PVP MODE</i><button data-a="ld" data-m="3v3">3v3</button><button data-a="ld" data-m="5v5">5v5</button></div><p>First team to 3 wins. Manage your Karma meter, inject Serums from fallen enemies, and hold the central Tree of Life. Beware the Karma Tide.</p><small>Karma Meter | Serum Vials | Tree Safe Zone | 2-5 Min Rounds</small><button class="md-go" data-a="ld" data-m="3v3">[ SELECT LAST DOSE ]</button></div>
+      <div class="md-card duel" id="mdDuel"><div class="md-art"></div><h3>DUEL (1v1)</h3><div class="md-tags"><i>ELIMINATION</i><i>1v1</i></div><p>Pure skill duel. First to 5 round wins. 3-player winner-stays rotation. No stuns, pure aim and positioning.</p><button class="md-go" data-a="duel">[ SELECT DUEL ]</button></div>
+      <div class="md-card range"><div class="md-art"></div><h3>PRACTICE RANGE</h3><div class="md-tags"><i>SOLO DRILLS</i></div><p>Test Ember, Storm, Frost, and Tide roles. Warm up against training dummies before entering matchmaking.</p><button class="md-go" data-a="range">[ ENTER RANGE ]</button></div>
+      <div class="md-card priv"><div class="md-art"></div><h3>PRIVATE ROOM</h3><div class="md-tags"><i>CUSTOM MATCH</i></div><p>Host private rooms, share party codes, pick maps, and tweak rules.</p><button class="md-go" data-a="private">[ CREATE ROOM ]</button></div>
+    </div></div>
+  <div class="md-bar"><div class="md-map"><i></i><span>CURRENT MAP:<b>Voted in the lobby</b></span></div><span class="md-sp"></span><div class="md-q"><b id="mdQTime">--:--</b><span id="mdQMode"></span></div><button id="mdFind" data-a="find" class="md-find">FIND MATCH (QUICK QUEUE)</button></div>
+</div></div>
 
 <div id="online" class="screen dim hidden"><div class="card">
   <h2>Private room</h2><p class="sub" id="onSub"></p>
