@@ -81,7 +81,7 @@ button{font:inherit;color:inherit}
 /* title art rotator (src/ui/menuart.js): painted art IS the menu; hotspots forward to the real buttons */
 .set-h{font:700 20px Cinzel,serif;letter-spacing:.08em;margin:22px 0 4px;color:var(--bone)}
 #mapPrev{z-index:40;align-items:stretch;justify-content:space-between;padding:0;background:linear-gradient(90deg,rgba(8,12,18,.94),rgba(8,12,18,.7) 34%,rgba(8,12,18,.1) 62%,rgba(8,12,18,.3))}
-#mapPrev .mp-l{width:min(380px,92vw);padding:56px 0 0 36px;display:flex;flex-direction:column}
+#mapPrev .mp-l{width:min(380px,92vw);padding:28px 0 52px 36px;display:flex;flex-direction:column;overflow-y:auto;max-height:100vh}
 #mapPrev .mp-top{font:700 14px Rajdhani,sans-serif;letter-spacing:.2em;color:var(--el,#ff7a2a)}
 #mapPrev h1{font:700 40px Cinzel,serif;color:var(--bone,#e8dcc0);margin:4px 0;letter-spacing:.06em}
 #mapPrev .mp-sub{font:600 14px Rajdhani,sans-serif;letter-spacing:.12em;color:#c8d2dc;margin-bottom:16px}
@@ -90,7 +90,7 @@ button{font:inherit;color:inherit}
 #mapPrev .mp-r{margin:auto 28px 28px auto;align-self:flex-end;display:flex;gap:12px}
 #mapPrev button{background:rgba(24,18,16,.78);border:1px solid rgba(255,138,66,.55);color:#fff6ec;font:700 18px Rajdhani,sans-serif;letter-spacing:.12em;padding:12px 24px;cursor:pointer}
 #mapPrev button:hover{background:rgba(255,115,36,.25)}
-#mapPrev .mp-list{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}#mapPrev .mp-list button{font-size:14px;padding:6px 12px}#mapPrev .mp-list button.on{background:rgba(255,115,36,.35);border-color:#ffb070}
+#mapPrev .mp-list{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}#mapPrev .mp-list button{font-size:13px;padding:4px 9px;letter-spacing:.06em}#mapPrev .mp-list button.on{background:rgba(255,115,36,.35);border-color:#ffb070}
 #mapPrev .mp-bot{position:absolute;left:0;right:0;bottom:0;padding:8px 32px;background:rgba(11,16,22,.9);font:600 14px Rajdhani,sans-serif;letter-spacing:.12em;color:#c8d2dc}
 #modes{background:radial-gradient(120% 90% at 50% 0,#1b1816,#0b0a0c 70%);padding:0;align-items:stretch;justify-content:flex-start;overflow:auto}
 .md-wrap{display:flex;flex-direction:column;width:100%;min-height:100%}

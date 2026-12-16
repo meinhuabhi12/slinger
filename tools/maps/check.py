@@ -25,7 +25,7 @@ def check(path):
     cx = lambda i: -W / 2 + (i + 0.5) * CELL
     cz = lambda j: -D / 2 + (j + 0.5) * CELL
     # surface height at each cell centre (tallest box covering it)
-    H = [[0.0] * nz for _ in range(nx)]
+    H = [[-9.0 if m.get('void') else 0.0] * nz for _ in range(nx)]
     for i in range(nx):
         for j in range(nz):
             x, z = cx(i), cz(j)
