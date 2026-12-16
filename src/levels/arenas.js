@@ -126,15 +126,26 @@ function canvasTex(size, draw, srgb = true) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const blotch = (g, n, S, rnd, col, r0, r1) => { for (let i = 0; i < n; i++) { g.fillStyle = col(rnd()); g.beginPath(); g.arc(rnd() * S, rnd() * S, r0 + rnd() * (r1 - r0), 0, 6.2832); g.fill(); } };
-function basaltTex(base, soot) { // heat-pitted basalt blocks: charcoal masonry, chipped joints, soot streaks
-  return canvasTex(256, (g, S, rnd) => {
-    g.fillStyle = base; g.fillRect(0, 0, S, S);
-    blotch(g, 900, S, rnd, (k) => `rgba(${k < 0.5 ? '0,0,0' : '70,66,74'},${0.06 + rnd() * 0.12})`, 1, 5);
-    g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = 2;
-    for (let y = 0; y <= S; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(S, y); g.stroke(); for (let x = (y / 64) % 2 ? 32 : 0; x < S; x += 64) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 64); g.stroke(); } }
-    for (let i = 0; i < 70; i++) { g.fillStyle = 'rgba(0,0,0,0.9)'; g.beginPath(); g.arc(rnd() * S, rnd() * S, 0.8 + rnd() * 1.8, 0, 6.2832); g.fill(); } // pits
-    for (let i = 0; i < soot; i++) { const x = rnd() * S, h = 30 + rnd() * 90; g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x, rnd() * (S - h), 3 + rnd() * 9, h); }
+function brickTex(kind, soot) { // cemented bricks: courses with pale mortar joints (kind 'wall' = running bond, 'floor' = square flags), soot, chips
+  const mk = (bump) => canvasTex(256, (g, S, rnd) => {
+    const wall = kind === 'wall', rows = wall ? 8 : 4, bh = S / rows, bw = wall ? 64 : 64, m = wall ? 4 : 5;
+    g.fillStyle = bump ? '#000' : '#6b655b'; g.fillRect(0, 0, S, S);                                   // mortar
+    for (let r = 0; r < rows; r++) {
+      const off = wall && r % 2 ? bw / 2 : 0;
+      for (let x = -bw; x < S + bw; x += bw) {
+        const x0 = x + off, y0 = r * bh, v = rnd();
+        if (bump) g.fillStyle = `rgb(${150 + v * 70 | 0},${150 + v * 70 | 0},${150 + v * 70 | 0})`;
+        else { const k = wall ? 0.75 + v * 0.5 : 0.8 + v * 0.35; g.fillStyle = wall ? `rgb(${58 * k | 0},${44 * k | 0},${40 * k | 0})` : `rgb(${44 * k | 0},${40 * k | 0},${40 * k | 0})`; }
+        g.fillRect(x0 + m / 2, y0 + m / 2, bw - m, bh - m);
+        if (!bump) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x0 + m / 2, y0 + bh - m / 2 - 3, bw - m, 3); g.fillStyle = 'rgba(255,230,200,0.07)'; g.fillRect(x0 + m / 2, y0 + m / 2, bw - m, 2); } // shade under, light edge on top
+      }
+    }
+    if (bump) return;
+    blotch(g, 500, S, rnd, (k) => `rgba(${k < 0.6 ? '0,0,0' : '90,80,72'},${0.05 + rnd() * 0.1})`, 1, 4);   // grain
+    for (let i = 0; i < 50; i++) { g.fillStyle = 'rgba(0,0,0,0.85)'; g.beginPath(); g.arc(rnd() * S, rnd() * S, 0.8 + rnd() * 1.6, 0, 6.2832); g.fill(); }   // pits
+    for (let i = 0; i < soot; i++) { const x = rnd() * S, h = 30 + rnd() * 90; g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, rnd() * (S - h), 3 + rnd() * 9, h); }   // soot streaks
   });
+  return [mk(false), mk(true)];
 }
 function ironTex() { // soot-blackened forged plate, rivets, worn edges
   return canvasTex(128, (g, S, rnd) => {
@@ -157,13 +168,13 @@ function lavaTex() { // incandescent #ffaa00 -> crimson #991100 with dark floati
 }
 function ivoryTex() { return canvasTex(64, (g, S, rnd) => { g.fillStyle = '#d8ccb0'; g.fillRect(0, 0, S, S); blotch(g, 120, S, rnd, () => `rgba(60,50,40,${0.08 + rnd() * 0.12})`, 1, 3); }); }
 function crucibleMats() {
-  const std = (o) => new THREE.MeshStandardMaterial(o), bas = basaltTex('#1f1d22', 5), bas2 = basaltTex('#161519', 22), lava = lavaTex();
+  const std = (o) => new THREE.MeshStandardMaterial(o), [bas, basB] = brickTex('wall', 6), [bas2, bas2B] = brickTex('floor', 20), lava = lavaTex();
   const iron = ironTex();
   const lavaM = new THREE.MeshBasicMaterial({ map: lava, color: new THREE.Color(1.5, 1.5, 1.5) });
   const plasma = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.9), transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
   return {
-    stone: std({ map: bas, bumpMap: bas, bumpScale: 1.5, roughness: 0.9 }),
-    stone_dark: std({ map: bas2, bumpMap: bas2, bumpScale: 1.5, roughness: 0.9 }),
+    stone: std({ map: bas, bumpMap: basB, bumpScale: 2.5, roughness: 0.9 }),
+    stone_dark: std({ map: bas2, bumpMap: bas2B, bumpScale: 2.5, roughness: 0.9 }),
     trim: std({ map: ivoryTex(), roughness: 0.8 }),
     iron: std({ map: iron, bumpMap: iron, bumpScale: 1, metalness: 0.85, roughness: 0.55 }),
     void: new THREE.MeshBasicMaterial({ color: 0x050405 }),
