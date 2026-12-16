@@ -21,6 +21,7 @@ export const MAP_INFO = {
   cistern: { line: 'Flooded cellars under the city. Fight in the echoes.' },
   cinderworks: { line: 'The smelting yards still burn. Cover melts, so keep moving.' },
   glasswater: { line: 'A drowned cloister. The water shows every footstep.' },
+  crucible2: { line: 'The Crucible over lava. Same pit, new fire.' },
   rime: { line: 'A frozen relay station. Ice walls, long cold lanes.' },
 };
 
@@ -348,7 +349,7 @@ class Lobby {
     const pips = $('rdyWho')?.children; if (pips) slots.forEach((s2, i) => pips[i]?.classList.toggle('ok', !!s2.ready));
   }
   patch(id, text) { const e = $(id); if (e && e.textContent !== text) e.textContent = text; }
-  mapName(id) { return { crucible: 'The Crucible', vault: 'The Vault', foundry: 'The Foundry', cistern: 'The Cistern', cinderworks: 'Cinderworks', glasswater: 'Glasswater Cloister', rime: 'Rime Signal' }[id] || id; }
+  mapName(id) { return { crucible: 'The Crucible', vault: 'The Vault', foundry: 'The Foundry', cistern: 'The Cistern', cinderworks: 'Cinderworks', glasswater: 'Glasswater Cloister', rime: 'Rime Signal', crucible2: 'The Crucible (Lava)' }[id] || id; }
   qr(url) { if (!url) return ''; if (this.qrFor !== url) { this.qrFor = url; try { this.qrS = qrSVG(url, 3); } catch { this.qrS = ''; } } return this.qrS; }
   // ---- first-time controls ----
   showCtl() {
