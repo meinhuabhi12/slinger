@@ -1,18 +1,17 @@
-// Title-screen art rotator: 4 painted menu images (logo + buttons are part of the art) crossfade every 60 s.
+// Title-screen art rotator: 2 painted menu images (logo + buttons are part of the art) crossfade every 60 s.
 // Invisible hotspots sit over the painted PLAY / PRACTICE / LOCKER / SETTINGS / QUIT buttons and forward to the real
 // menu buttons. When the painted buttons would be too small to tap (phones), the art is dimmed/blurred and the real
 // HTML menu is shown instead.
 import { MENU_ART } from './menuart-data.js';
 
 const INTERVAL = 60, FADE = 1.2, MIN_BTN_PX = 28;
-// Painted button boxes in source pixels: [x1, y1, x2, y2]
+// Painted buttons are slanted parallelograms. Polygons are [TLx,TLy, TRx,TRy, BRx,BRy, BLx,BLy] in a 2000x1125 frame
+// (both images are 16:9 and share this frame), measured from the art; hotspots clip to exactly that shape.
 const SLIDES = [
-  { w: 1672, h: 941, b: { play: [50, 403, 430, 476], range: [60, 493, 403, 553], locker: [62, 568, 390, 627], settings: [63, 642, 378, 698], quit: [64, 712, 368, 767] } },
-  { w: 1672, h: 483, b: { play: [236, 230, 460, 272], range: [238, 281, 443, 315], locker: [236, 324, 436, 358], settings: [234, 367, 430, 402], quit: [234, 410, 425, 445] } },
-  { w: 834, h: 454, b: { play: [348, 190, 511, 224], range: [348, 231, 503, 263], locker: [348, 271, 500, 301], settings: [348, 310, 502, 343], quit: [348, 349, 501, 382] } },
-  { w: 834, h: 454, b: { play: [275, 213, 443, 246], range: [277, 252, 425, 283], locker: [272, 290, 425, 317], settings: [272, 322, 425, 355], quit: [270, 358, 420, 388] } },
+  { w: 2000, h: 1125, b: { play: [97, 481, 515, 481, 490, 570, 60, 570], range: [125, 589, 483, 589, 455, 662, 72, 662], locker: [128, 679, 466, 679, 440, 750, 75, 750], settings: [128, 767, 452, 767, 428, 836, 77, 836], quit: [130, 850, 438, 850, 415, 917, 78, 917] } },
+  { w: 2000, h: 1125, b: { play: [140, 523, 538, 523, 507, 608, 105, 608], range: [140, 626, 505, 626, 480, 696, 113, 696], locker: [140, 714, 493, 714, 465, 784, 112, 784], settings: [138, 803, 485, 803, 460, 873, 108, 873], quit: [138, 893, 478, 893, 450, 963, 108, 963] } },
 ];
-const LABEL = { play: 'Play', range: 'Practice range', locker: 'Locker', settings: 'Settings', quit: 'Quit' };
+const LABEL = { play: 'Play', range: 'Practice range', locker: 'Slings', settings: 'Settings', quit: 'Quit' };
 const TARGET = { play: 'btnPlay', range: 'btnRange', locker: 'btnLocker', settings: 'btnSettings' };
 
 let root, menu, layers = [], hot, note, cur = 0, top = 0, acc = 0, timer = 0, last = 0, running = false, noteT = 0;
@@ -54,12 +53,14 @@ function build() {
 function say(t) { note.textContent = t; note.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => note.classList.remove('on'), 3500); }
 // position hotspots over the current art; switch to the plain HTML menu when they would be too small to tap
 function fit() {
-  const s = SLIDES[cur], r = rect(s), small = (s.b.play[3] - s.b.play[1]) * r.k < MIN_BTN_PX;
+  const s = SLIDES[cur], r = rect(s), small = (s.b.play[5] - s.b.play[1]) * r.k < MIN_BTN_PX;
   menu.classList.toggle('art-lite', small);
   menu.classList.add('art');
   for (const b of hot.children) {
-    const q = s.b[b.dataset.k];
-    Object.assign(b.style, { left: r.x + q[0] * r.k + 'px', top: r.y + q[1] * r.k + 'px', width: (q[2] - q[0]) * r.k + 'px', height: (q[3] - q[1]) * r.k + 'px' });
+    const q = s.b[b.dataset.k], xs = [q[0], q[2], q[4], q[6]], ys = [q[1], q[3], q[5], q[7]];
+    const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys), w = x2 - x1, h = y2 - y1;
+    const pts = [0, 2, 4, 6].map((n) => ((q[n] - x1) / w * 100).toFixed(2) + '% ' + ((q[n + 1] - y1) / h * 100).toFixed(2) + '%').join(',');
+    Object.assign(b.style, { left: r.x + x1 * r.k + 'px', top: r.y + y1 * r.k + 'px', width: w * r.k + 'px', height: h * r.k + 'px', clipPath: 'polygon(' + pts + ')' });
   }
 }
 function show(i, animate) {
