@@ -12,6 +12,7 @@ import CISTERN from '../../server/maps/cistern.json';
 import CINDERWORKS from '../../server/maps/cinderworks.json';
 import GLASSWATER from '../../server/maps/glasswater.json';
 import RIME from '../../server/maps/rime.json';
+import CRUCIBLE2 from '../../server/maps/crucible2.json';
 
 const THEMES = {
   stone: {
@@ -157,7 +158,7 @@ function arena(MAP) {
         else { const g = cylGeo(kind === 1 ? w / 2 : kind === 2 ? w * 0.06 : w * 0.28, w / 2, h, kind === 1 ? 12 : kind === 2 ? 6 : 5, 1); B.add(g, m, mat4(x, y, z, 0, ry)); g.dispose(); }
       }
       // team colours at each end so you always know which side is which
-      if (MAP.id === 'crucible') crucibleDecor(L, B, W, D);
+      if (MAP.id === 'crucible2') crucibleDecor(L, B, W, D);
       for (const [x, c] of [[-W / 2 + 0.8, 0x4aa8ff], [W / 2 - 0.8, 0xff6a3a]]) {
         L.lights.addStatic(x, 4.5, 0, c, 30, 18);
         B.box(new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2.5) }), x, 3.2, 0, 0.2, 0.25, 8, 0, 1);
@@ -177,5 +178,5 @@ function arena(MAP) {
   };
 }
 
-export const ARENAS = Object.fromEntries([CRUCIBLE, VAULT, FOUNDRY, CISTERN, CINDERWORKS, GLASSWATER, RIME].map((m) => [m.id, arena(m)]));
-export const ARENA_MAPS = { crucible: CRUCIBLE, vault: VAULT, foundry: FOUNDRY, cistern: CISTERN, cinderworks: CINDERWORKS, glasswater: GLASSWATER, rime: RIME };
+export const ARENAS = Object.fromEntries([CRUCIBLE, VAULT, FOUNDRY, CISTERN, CINDERWORKS, GLASSWATER, RIME, CRUCIBLE2].map((m) => [m.id, arena(m)]));
+export const ARENA_MAPS = { crucible: CRUCIBLE, vault: VAULT, foundry: FOUNDRY, cistern: CISTERN, cinderworks: CINDERWORKS, glasswater: GLASSWATER, rime: RIME, crucible2: CRUCIBLE2 };
