@@ -15,9 +15,12 @@ function minimap(M, S = 8) {
 }
 
 export const MapPreview = {
-  open(id) {
+  open(id, bd) {
     const M = ARENA_MAPS[id]; if (!M) return false;
     const root = $('mapPrev'); this.id = id;
+    if (bd !== false && this.bd !== id) { G.game.loadBackdrop(id); } // fly the title camera over the picked arena
+    this.bd = id;
+    $('mpList').innerHTML = Object.keys(ARENAS).map((k) => `<button data-id="${k}" class="${k === id ? 'on' : ''}">${ARENA_MAPS[k].name.replace(/^The /, '')}</button>`).join('');
     const first = M.modes.includes('1v1') ? '1v1' : M.modes[0];
     $('mpName').textContent = M.name.toUpperCase();
     $('mpMode').textContent = `MAP PREVIEW | ${first === '1v1' ? 'DUEL [1v1]' : M.modes.join(' / ')}`;
@@ -34,7 +37,9 @@ export const MapPreview = {
     return true;
   },
   close() { $('mapPrev').classList.add('hidden'); },
-  init() {
+  init(bd) {
+    this.bd = bd; // map id already loaded as the backdrop
+    $('mpList').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (!b) return; G.audio.init(); G.audio.play('ui'); this.open(b.dataset.id); });
     $('mpLaunch').addEventListener('click', () => { G.audio.init(); G.audio.play('ui'); this.close(); G.game.menus?.hideAll(); G.game.enterRange(this.id); });
     $('mpBack').addEventListener('click', () => { G.audio.init(); G.audio.play('ui'); this.close(); G.game.menus?.showMenu(); });
   },

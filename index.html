@@ -90,6 +90,7 @@ button{font:inherit;color:inherit}
 #mapPrev .mp-r{margin:auto 28px 28px auto;align-self:flex-end;display:flex;gap:12px}
 #mapPrev button{background:rgba(24,18,16,.78);border:1px solid rgba(255,138,66,.55);color:#fff6ec;font:700 18px Rajdhani,sans-serif;letter-spacing:.12em;padding:12px 24px;cursor:pointer}
 #mapPrev button:hover{background:rgba(255,115,36,.25)}
+#mapPrev .mp-list{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}#mapPrev .mp-list button{font-size:14px;padding:6px 12px}#mapPrev .mp-list button.on{background:rgba(255,115,36,.35);border-color:#ffb070}
 #mapPrev .mp-bot{position:absolute;left:0;right:0;bottom:0;padding:8px 32px;background:rgba(11,16,22,.9);font:600 14px Rajdhani,sans-serif;letter-spacing:.12em;color:#c8d2dc}
 #modes{background:radial-gradient(120% 90% at 50% 0,#1b1816,#0b0a0c 70%);padding:0;align-items:stretch;justify-content:flex-start;overflow:auto}
 .md-wrap{display:flex;flex-direction:column;width:100%;min-height:100%}
@@ -511,6 +512,7 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
       <button class="play-big" id="btnPlay"><span id="playLbl">Play</span><small id="playTag">Quick match</small></button>
       <div id="modeRow"><button data-mode="1v1">Duel<small>1v1</small></button><button data-mode="3v3">Team<small>3v3</small></button><button data-mode="5v5">Battle<small>5v5</small></button><button data-mode="private">Private<small>room code</small></button></div>
       <div id="partyBar" style="display:none"></div>
+      <button class="btn" id="btnMaps">Maps <small>see every arena</small></button>
       <button class="btn" id="btnRange"><span class="no">01</span>Practice range <small>warm up · solo</small></button>
       <button class="btn" id="btnLocker"><span class="no">02</span>Locker <small id="lkTag"></small></button>
       <button class="btn" id="btnSettings"><span class="no">03</span>Settings</button>
@@ -520,7 +522,7 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
   </div>
 </div>
 
-<div id="mapPrev" class="screen hidden"><div class="mp-l"><div class="mp-top" id="mpMode"></div><h1 id="mpName"></h1><div class="mp-sub" id="mpSub"></div>
+<div id="mapPrev" class="screen hidden"><div class="mp-l"><div class="mp-top" id="mpMode"></div><h1 id="mpName"></h1><div class="mp-sub" id="mpSub"></div><div class="mp-list" id="mpList"></div>
   <div class="mp-card"><div id="mpSpecs" style="display:flex;flex-direction:column;gap:12px"></div><div id="mpMap"></div></div></div>
   <div class="mp-r"><button id="mpBack">BACK</button><button id="mpLaunch">[ LAUNCH PRACTICE ]</button></div>
   <div class="mp-bot" id="mpCount"></div></div>

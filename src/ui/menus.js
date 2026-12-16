@@ -5,6 +5,7 @@ import { MenuArt } from './menuart.js';
 import { lobbyUI } from './lobby.js';
 import { lockerUI } from './locker.js';
 import { partyUI } from './party.js';
+import { MapPreview } from './mappreview.js';
 import { modesUI } from './modes.js';
 import { xhair, applyXhair, XH_DEFAULT, XH_COLORS } from './crosshair.js';
 
@@ -31,6 +32,7 @@ export class Menus {
       if (b.dataset.mode === 'private') { this.back = 'menu'; this.privMode = this.onMode === 'quick' ? '3v3' : this.onMode; this.renderOnline(); this.show('online'); return; }
       this.onMode = this.onMode === b.dataset.mode ? 'quick' : b.dataset.mode; saveData('pvpMode', this.onMode);
     }));
+    click('btnMaps', () => { this.hideAll(); MapPreview.open(MapPreview.id || 'crucible2'); });
     click('btnRange', () => lobbyUI.startRange());
     document.querySelectorAll('#onModes [data-mode]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); G.audio.play('ui'); this.privMode = b.dataset.mode; this.renderOnline(); }));
     const pm = () => this.privMode || '3v3';
