@@ -147,7 +147,7 @@ function ironTex() { // soot-blackened forged plate, rivets, worn edges
 function lavaTex() { // incandescent #ffaa00 -> crimson #991100 with dark floating crust plates
   return canvasTex(256, (g, S, rnd) => {
     const gr = g.createLinearGradient(0, 0, S, S); gr.addColorStop(0, '#ff7a10'); gr.addColorStop(0.5, '#cc2a05'); gr.addColorStop(1, '#ff9a10'); g.fillStyle = gr; g.fillRect(0, 0, S, S);
-    blotch(g, 260, S, rnd, () => (rnd() < 0.5 ? '#ffaa00' : '#991100'), 4, 22);
+    blotch(g, 70, S, rnd, () => (rnd() < 0.4 ? 'rgba(255,170,0,0.45)' : 'rgba(153,17,0,0.55)'), 12, 38);
     for (let i = 0; i < 46; i++) { // crust
       const x = rnd() * S, y = rnd() * S, r = 8 + rnd() * 22; g.fillStyle = 'rgba(18,10,8,0.92)'; g.beginPath();
       for (let k = 0; k < 7; k++) { const a = k * 0.898, rr = r * (0.6 + rnd() * 0.5); g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill();
