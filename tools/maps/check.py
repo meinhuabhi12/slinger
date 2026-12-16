@@ -34,7 +34,7 @@ def check(path):
     k = int(math.ceil(R / CELL))
     def stand(i, j):  # can a player stand here: everything within the radius is no higher than a step
         h = H[i][j]
-        if h > 5: return False
+        if h > 5 or h < -2: return False   # a wall top, or the lava pit / outside the map
         for di in range(-k, k + 1):
             for dj in range(-k, k + 1):
                 if di * di + dj * dj > k * k: continue

@@ -73,38 +73,18 @@ c.update(id='crucible', theme='stone', modes=['1v1', '3v3'], lights=[[-8, 5.5, -
 cm = Map.__new__(Map); cm.d = c; cm.save()
 # (the lava Crucible, crucible2, is built in section 1b below)
 
-# ---- 1b. The Crucible (Lava): crucible2. A square plaza with a round lava chasm cut out of it, a raised rune pit in the
-# middle (r 8) and four bridges to it. Falling below lavaY is instant elimination (server/pvp.js onState); floorY is the lava
-# surface, so shots into the pit don't hit an invisible floor. 1v1 only. Everything is point-symmetric.
+# ---- 1b. The Crucible (Lava): crucible2. Octagon arena, round lava chasm, raised duel pit, four bridges, spawn alcoves.
+# Layout lives in crucible2_layout.py (shared with the Blender model tools/blender/crucible2.py). Falling below lavaY is instant
+# elimination (server/pvp.js onState); floorY is the lava surface. 1v1 only. Point-symmetric.
+import sys
+sys.path.insert(0, os.path.dirname(__file__))
+import crucible2_layout as C2
 def crucible2():
-    W = D = 52; RC, RD, TOP, BOT = 17.5, 8.0, 0.0, -6.0
-    m = Map('crucible2', 'The Crucible (Lava)', (W, D), 12, 'crucible', ['1v1'])
-    m.d.update(void=True, lavaY=-4.5, floorY=BOT)
-    n = 40; st = W / n   # plaza strips along z; each is a left and a right slab around the chasm
-    rows = []
-    for k in range(n):
-        z0 = -D / 2 + k * st; z1 = z0 + st; zm = max(abs(z0), abs(z1))
-        rows.append((z0, z1, 0.0 if zm >= RC else round(math.sqrt(RC * RC - zm * zm), 3)))
-    k = 0
-    while k < n:   # merge neighbouring strips that share the same hole width
-        j = k
-        while j + 1 < n and rows[j + 1][2] == rows[k][2]: j += 1
-        z0, z1, h = rows[k][0], rows[j][1], rows[k][2]
-        if h == 0: m.box(-W / 2, BOT, z0, W / 2, TOP, z1, 'low', mirror=False)
-        else:
-            m.box(-W / 2, BOT, z0, -h, TOP, z1, 'low', mirror=False); m.box(h, BOT, z0, W / 2, TOP, z1, 'low', mirror=False)
-        k = j + 1
-    for i in range(16):   # central rune pit, 1 m strips
-        z0 = -RD + i; zm = z0 + 0.5; h = round(math.sqrt(RD * RD - zm * zm), 3)
-        m.box(-h, BOT, z0, h, TOP, z0 + 1, 'low', mirror=False)
-    bw = 2.3   # four bridges, 4.6 m wide
-    m.box(RD - 0.2, -1, -bw, RC + 0.5, TOP, bw, 'step', mirror=True)           # +x (and -x)
-    m.box(-bw, -1, RD - 0.2, bw, TOP, RC + 0.5, 'step', mirror=True)           # +z (and -z)
-    m.box(-20, TOP, -3.5, -19, 3.2, 3.5, 'cover')                               # spawn screens: no spawn-to-spawn sight
-    for sx, sz in ((15.5, 15.5), (15.5, -15.5)): m.box(sx - 0.8, TOP, sz - 0.8, sx + 0.8, 3.4, sz + 0.8, 'pillar')
-    m.spawns([(-22, 0), (-22, 2.8), (-22, -2.8), (-23.4, 1.4), (-23.4, -1.4)])
-    m.light(0, -2.5, 0, 0xff6a20, 26, 30, mirror=False); m.light(0, 7, 0, 0xffd0a0, 16, 26, mirror=False)
-    m.light(-14, 6, 14, 0xffc890, 16, 24); m.light(14, 6, 14, 0xffc890, 16, 24)
+    m = Map('crucible2', 'The Crucible (Lava)', C2.SIZE, 16, 'crucible', ['1v1'])
+    m.d.update(void=True, lavaY=C2.LAVA_KILL, floorY=C2.BOT, glb='crucible2')
+    for b in C2.collision_boxes(): m.box(*b, mirror=False)
+    m.spawns(C2.SPAWNS_A)
+    for x, y, z, c, i, r, mir in C2.LIGHTS: m.light(x, y, z, c, i, r, mirror=mir)
     m.save()
 crucible2()
 
