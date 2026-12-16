@@ -94,14 +94,14 @@ export class PartyUI {
   // ---- panel ----
   renderPanel() {
     const p = this.P(), me = this.meId(), body = $('partyBody'); if (!body) return;
-    if (!this.online()) { body.innerHTML = `<h2>Party</h2><p class="sub">Can't reach the Slinger server, so parties are off for now.</p><button class="back" data-pt="back">Back</button>`; this.formFor = null; return; }
+    if (!this.online()) { body.innerHTML = `<button class="bk" data-pt="back" aria-label="Back" title="Back">&#9003;</button><h2>Party</h2><p class="sub">Can't reach the Slinger server, so parties are off for now.</p>`; this.formFor = null; return; }
     if (!p) {
       if (this.formFor !== 'none') { // build the form once, so typing in the code box survives updates
         this.formFor = 'none';
-        body.innerHTML = `<h2>Party</h2><p class="sub">Up to ${MAX} friends who queue together and always play on the same team. The leader starts the search.</p>
+        body.innerHTML = `<button class="bk" data-pt="back" aria-label="Back" title="Back">&#9003;</button><h2>Party</h2><p class="sub">Up to ${MAX} friends who queue together and always play on the same team. The leader starts the search.</p>
           <div class="pRow"><button class="pb" data-pt="create">Make a party</button></div>
           <div class="pRow"><input id="ptCode" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Party code"><button class="pb ghost" data-pt="join">Join a party</button></div>
-          <div class="err" id="ptErr"></div><button class="back" data-pt="back">Back</button>`;
+          <div class="err" id="ptErr"></div>`;
       }
       $('ptErr').textContent = this.msg || '';
       return;
@@ -111,12 +111,12 @@ export class PartyUI {
     const rows = mem.map((m) => `<div><span>${m.id === p.leader ? '★ ' : ''}${esc(m.name)}${m.id === me ? ' <small style="opacity:.6">(you)</small>' : ''}</span><span class="st ${m.where === 'queue' ? 'q' : m.where === 'room' ? 'r' : ''}">${WHERE[m.where] || ''}</span></div>`).join('');
     const empty = mem.length < MAX ? `<div class="open">Open spot · share the code or link</div>` : '';
     let qr = ''; try { qr = p.link ? qrSVG(p.link, 3) : ''; } catch { qr = ''; }
-    body.innerHTML = `<h2>Party</h2><p class="sub">${lead ? 'You lead. Press PLAY on the title and the whole party queues with you.' : `${esc(this.leaderName())} leads. You queue when they press PLAY.`}</p>
+    body.innerHTML = `<button class="bk" data-pt="back" aria-label="Back" title="Back">&#9003;</button><h2>Party</h2><p class="sub">${lead ? 'You lead. Press PLAY on the title and the whole party queues with you.' : `${esc(this.leaderName())} leads. You queue when they press PLAY.`}</p>
       <div class="pInv">${qr ? `<div class="qr">${qr}</div>` : ''}<div><div class="code">${esc(p.code)}</div><div class="url">${esc(p.link || '')}</div><button class="pb ghost" data-pt="copy" id="ptCopy">Copy invite link</button></div></div>
       <div class="pMem">${rows}${empty}</div>
       <p class="note">Party members always play on the same team. A party bigger than a team waits for a bigger mode.</p>
       <div class="err">${esc(this.msg || '')}</div>
-      <div class="pRow"><button class="back" data-pt="back">Back</button><button class="back" data-pt="leave">Leave party</button></div>`;
+      <div class="pRow"><button class="back" data-pt="leave">Leave party</button></div>`;
   }
   click(e) {
     const b = e.target.closest('[data-pt]'); if (!b) return;
