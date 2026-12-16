@@ -331,20 +331,8 @@ export class Audio {
     if (!this.ctx) return;
     const ctx = this.ctx;
     if (this.amb) { const a = this.amb; a.g.gain.setTargetAtTime(0, ctx.currentTime, 0.5); setTimeout(() => { try { a.src.stop(); a.lfo.stop(); } catch (e) {} }, 2500); }
-    const src = ctx.createBufferSource(); src.buffer = this.noise; src.loop = true;
-    const f = ctx.createBiquadFilter();
-    const g = ctx.createGain(); g.gain.value = 0;
-    const lfo = ctx.createOscillator(); const lg = ctx.createGain();
-    let level = 0.12;
-    if (type === 'wind') { f.type = 'bandpass'; f.frequency.value = 400; f.Q.value = 0.6; lfo.frequency.value = 0.13; lg.gain.value = 250; level = 0.16; }
-    else if (type === 'cave') { f.type = 'lowpass'; f.frequency.value = 180; lfo.frequency.value = 0.05; lg.gain.value = 60; level = 0.22; }
-    else if (type === 'swamp') { f.type = 'bandpass'; f.frequency.value = 2800; f.Q.value = 2; lfo.frequency.value = 3.1; lg.gain.value = 500; level = 0.05; }
-    else { f.type = 'lowpass'; f.frequency.value = 300; lfo.frequency.value = 0.2; lg.gain.value = 100; level = 0.18; }
-    lfo.connect(lg); lg.connect(f.frequency);
-    src.connect(f); f.connect(g); g.connect(this.master);
-    src.start(); lfo.start();
-    g.gain.setTargetAtTime(level, ctx.currentTime, 1.5);
-    this.amb = { src, g, lfo };
+    // The looping filtered-noise bed (wind/hum/etc.) was removed: it read as a constant waves/ocean wash.
+    this.amb = null;
   }
   ambientTick(type, pos) {
     if (!this.ctx || this.ctx.state !== 'running') return;
