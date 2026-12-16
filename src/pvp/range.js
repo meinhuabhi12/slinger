@@ -187,7 +187,7 @@ export const Range = {
     const Net = G.net; Net.local = null;
     Net.resetRoom(); // local fields only: the real socket (and a room it was just put in) are untouched
     G.pvp = null; G.range = null; LastDose.clear();
-    G.spells?.clearSkills?.(); this.match = null; this.dummies = [];
+    G.spells?.clearSkills?.(); this.match = null; this.dummies = []; this.respawnUI(false);
   },
   view(theme) {
     return {
@@ -273,6 +273,26 @@ export const Range = {
     if (G.range) Object.assign(G.range, { lastHit: null });
     G.hud?.toast('Range reset');
   },
+  // dead in the range (e.g. the lava on The Crucible): Enter / Space or the button puts you back at the vantage point. A real match is untouched.
+  respawn() {
+    const M = this.match, me = this.me, P = G.player; if (!M || !me || !P || P.alive) return;
+    const v = this.vantage || { x: 0, z: 0, yaw: 0 }, th = me.pv.theme;
+    M.reset(me, false); me.pv.theme = th; me.pv.locked = true; me.pv.protUntil = 0; me.state = {};
+    this.deliver({ t: 'pvspawn', x: v.x, z: v.z, yaw: v.yaw, side: 'A', theme: th, max: M.hpMax });
+    const row = Pvp.meRow(); if (row) { row.alive = true; row.hp = M.hpMax; }
+    M.broadcastState(); this.flush();
+  },
+  respawnUI(on) {
+    let el = this.rsEl;
+    if (!el && on) {
+      el = this.rsEl = document.createElement('div'); el.id = 'rngResp';
+      el.style.cssText = 'position:fixed;left:50%;bottom:22%;translate:-50% 0;z-index:14;text-align:center;font-family:Rajdhani,sans-serif;color:#f3ece0;text-shadow:0 2px 8px #000;pointer-events:none';
+      el.innerHTML = '<div style="font:700 13px Rajdhani;letter-spacing:.3em;text-transform:uppercase;opacity:.75">You died</div><button style="pointer-events:auto;margin-top:6px;padding:10px 26px;font:700 20px Rajdhani;letter-spacing:.12em;color:#f3ece0;background:rgba(12,10,10,.82);border:1px solid #ffd88a;cursor:pointer">RESPAWN <kbd style="font:700 12px Rajdhani;border:1px solid rgba(232,220,192,.5);padding:1px 6px;margin-left:6px">ENTER</kbd></button>';
+      el.querySelector('button').onclick = () => this.respawn();
+      document.body.appendChild(el);
+    }
+    if (el) el.style.display = on ? 'block' : 'none';
+  },
   setTargets(mode) {
     if (!['static', 'moving', 'strafe'].includes(mode)) return;
     this.targets = mode; if (G.range) G.range.targets.mode = mode;
@@ -299,6 +319,8 @@ export const Range = {
     // once the arena is in and the body placed, stand at the vantage point facing the first dummy
     const v = this.vantage;
     if (!this.aimed && v && !Pvp.entering && !Pvp.pendingSpawn && G.player?.alive && G.level) { G.player.spawn(v.x, v.z, v.yaw); this.aimed = true; }
+    const dead = !!G.player && !G.player.alive && !G.player.downed && this.aimed; this.respawnUI(dead);
+    if (dead && (Input.hit('Enter') || Input.hit('Space'))) this.respawn();
     for (const [k, id] of THEME_KEYS) if (Input.hit(k) && M.phase === 'live') this.setTheme(id);
     if (Input.hit('KeyX') && G.lobby?.state === 'queue') { G.lobbyApi?.cancel(); G.hud?.toast('Left the queue'); } // gameplay 59: leave the queue without unlocking the mouse
     if (Input.hit('KeyT')) this.setTargets(this.targets === 'moving' ? 'static' : this.targets === 'static' ? 'strafe' : 'moving');

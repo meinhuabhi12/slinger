@@ -91,11 +91,15 @@ for ang in (0, 90, 180, 270):
     obox('trim', 0, 0, 0, 0.45, a, 8.6, 14.9, C.BW / 2 - 0.35, C.BW / 2)    # kerbs both sides
     obox('trim', 0, 0, 0, 0.45, a, 8.6, 14.9, -C.BW / 2, -C.BW / 2 + 0.35)
     for u in (9.2, 11.5, 13.8):                                              # posts
-        for n in (C.BW / 2 - 0.2, -C.BW / 2 + 0.2): obox('trim', 0, 0, 0.45, 1.15, a, u - 0.14, u + 0.14, n - 0.14, n + 0.14)
+        for n in (C.BW / 2 - 0.2, -C.BW / 2 + 0.2): obox('trim', 0, 0, 0.45, C.RAIL_H, a, u - 0.14, u + 0.14, n - 0.14, n + 0.14)
     obox('stone_dark', 0, 0, C.BOT, -1.2, a, 10.6, 12.4, -1.0, 1.0)         # pier in the lava
-for k in range(8):                                                           # columns ringed round the pit
-    th = math.radians(22.5 + 45 * k); cyl('stone', 11.0 * math.cos(th), 11.0 * math.sin(th), 0.55, C.BOT, -0.5, 8)
-    cyl('trim', 11.0 * math.cos(th), 11.0 * math.sin(th), 0.8, -0.9, -0.5, 8)
+for sx, sz in C.STEPS:                                                       # stepping stones in the lava (real collision boxes, see crucible2_layout.STEPS)
+    h = C.STEP_H
+    for (x0, z0, x1, z1, nrm) in ((sx - h, sz + h, sx + h, sz + h, (0, 0, 1)), (sx + h, sz + h, sx + h, sz - h, (1, 0, 0)), (sx + h, sz - h, sx - h, sz - h, (0, 0, -1)), (sx - h, sz - h, sx - h, sz + h, (-1, 0, 0))):
+        face('stone', [(x0, C.BOT, z0), (x1, C.BOT, z1), (x1, 0, z1), (x0, 0, z0)], nrm)
+    face('stone_dark', [(sx - h, 0, sz - h), (sx - h, 0, sz + h), (sx + h, 0, sz + h), (sx + h, 0, sz - h)], (0, 1, 0))
+    box('trim', sx - h - 0.1, -0.45, sz - h - 0.1, sx + h + 0.1, -0.1, sz + h + 0.1)
+    box('flame', sx - 0.25, 0, sz - 0.25, sx + 0.25, 0.04, sz + 0.25)       # small ember inlay in the middle
 for k in range(4):   # lava falls from drains in the chasm cliff at the diagonals
     th = math.radians(45 + 90 * k); c, s = math.cos(th), math.sin(th); ra = CH - 0.08
     pt = lambda u, y, r=ra: (r * c - u * s, y, r * s + u * c)
@@ -171,7 +175,7 @@ for s, pm in ((-1, 'portal_blue'), (1, 'portal_orange')):
     face(pm, [(xin - s * 0.02, y, u) for u, y in arch_poly(-1.9, 1.9, 0.0, 5.5)], (-s, 0, 0))
     for z in (-2.6, 2.6): box('trim', min(xe, xe - s * 0.9), 0, z - 0.5, max(xe, xe - s * 0.9), 6.2, z + 0.5)
     box('trim', min(xe, xe - s * 0.9), 5.6, -3.1, max(xe, xe - s * 0.9), 6.7, 3.1)
-    cyl('stone_dark', s * 26, 0, 1.6, 0.0, 0.12, 16)                                # spawn pad
+    cyl('stone_dark', s * 27.0, 0, 2.9, 0.0, 0.12, 20)                                # spawn pad
 # braziers on the ring beside the north and south bridges
 for (bx, bz) in ((-3.2, -19.5), (3.2, -19.5), (-3.2, 19.5), (3.2, 19.5)):
     cyl('iron', bx, bz, 0.5, 0, 0.9, 8); cyl('iron', bx, bz, 0.7, 0.9, 1.0, 8)
@@ -197,9 +201,12 @@ def chain(p0, p1, sag, r=0.14, seg=22, sides=6):
             a, b = rings[i][j], rings[i][(j + 1) % sides]; c, d = rings[i + 1][(j + 1) % sides], rings[i + 1][j]
             mid = tuple((a[k] + c[k]) / 2 for k in range(3)); ctr = pts[i]
             face('iron', [a, b, c, d], (mid[0] - ctr[0], mid[1] - ctr[1], mid[2] - ctr[2]))
-for k in range(4):
+for k in range(4):   # four chains from the wall tops down to iron anchors on the duel pit rim
     th = math.radians(45 + 90 * k); c, s = math.cos(th), math.sin(th)
-    chain((A * 0.98 * c, 11.0, A * 0.98 * s), ((DR + 0.4) * c, 3.4, (DR + 0.4) * s), 2.2)
+    ra = DR - 0.45
+    chain((A * 0.98 * c, 12.5, A * 0.98 * s), (ra * c, 0.32, ra * s), 1.0, r=0.17, seg=30)
+    obox('iron', 0, 0, 0, 0.1, th, -0.7, 0.7, ra - 0.7, ra + 0.7); obox('iron', 0, 0, 0.1, 0.32, th, -0.3, 0.3, ra - 0.3, ra + 0.3)   # anchor plate + boss
+    obox('iron', 0, 0, 11.8, 13.2, th, -0.35, 0.35, A * 0.98 - 0.1, A * 0.98 + 0.2)   # wall bracket
 # ---------------------------------------------------------------- render pass: railings, gate, ring wall, lava falls, portal doors, top chains
 # chasm-lip balustrade (visual only, gaps at the four bridge mouths and the lava drains: the pit stays a threat)
 NS = 48
@@ -217,7 +224,7 @@ for ang in (0, 90, 180, 270):
     a = math.radians(ang)
     for sgn in (1, -1):
         n0, n1 = (C.BW / 2 - 0.35, C.BW / 2 - 0.1) if sgn > 0 else (-C.BW / 2 + 0.1, -C.BW / 2 + 0.35)
-        balustrade(a, 8.6, 14.9, n0, n1, 0.45, 1.2, 1.3)
+        balustrade(a, C.RAIL_U0, C.RAIL_U1, n0, n1, 0.4, C.RAIL_H, 1.3)
 # duel-pit ring wall: carved bands and buttresses going down into the lava
 for (y0, y1) in ((-1.5, -1.1), (-3.2, -2.9), (-4.9, -4.6)):
     cyl('trim', 0, 0, DR + 0.12, y0, y1, 48, cap=False)
@@ -252,9 +259,6 @@ for s, pm in ((-1, 'portal_blue'), (1, 'portal_orange')):
     for z in (-2.25, 2.25): box('iron', xa, 0, z - 0.3, xb, 5.5, z + 0.3)
     box('iron', xa, 5.5, -2.55, xb, 6.0, 2.55)
     xa, xb = sorted((xe - s * 0.35, xe - s * 0.45)); box(pm, xa, 6.1, -1.4, xb, 6.4, 1.4)
-# heavy chains across the top, over the bridges
-for sx in (-1, 1):
-    chain((sx * 7.0, 14.0, -A * 0.98), (sx * 7.0, 14.0, A * 0.98), 3.0, r=0.16, seg=34)
 # ---------------------------------------------------------------- planar UVs, objects, export
 objs = []
 for name, b in bm.items():
