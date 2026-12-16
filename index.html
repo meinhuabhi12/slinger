@@ -84,7 +84,7 @@ button{font:inherit;color:inherit}
 #menuArt{position:absolute;inset:0;z-index:0;background:#07050a;overflow:hidden}
 .mart-layer{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease}.mart-layer.on{opacity:1}
 .mart-bg{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:blur(28px) brightness(.55)}
-.mart-img{position:absolute;max-width:none;user-select:none;pointer-events:none}
+.mart-img{position:absolute;max-width:none;object-fit:cover;user-select:none;pointer-events:none}
 #menuHot,#menuArtNote{display:none}
 #menu.art{background:none;padding:0}
 #menu.art:not(.art-lite) #menuHot{display:block}
@@ -95,8 +95,8 @@ button{font:inherit;color:inherit}
 #menu.art.art-lite #menuArt .mart-layer{filter:brightness(.45) saturate(.9)}
 #menu.art.art-lite{background:linear-gradient(90deg,rgba(6,4,6,.8),rgba(6,4,6,.2) 70%)}
 #menu.art.art-lite .title-col{position:relative;left:auto;right:auto;bottom:auto;display:block;width:min(620px,92vw);z-index:2}
-.mart-hot{position:absolute;z-index:3;background:transparent;border:0;border-radius:6px;cursor:pointer;padding:0;transition:box-shadow .15s,background .15s}
-.mart-hot:hover,.mart-hot:focus-visible{background:rgba(255,190,110,.14);box-shadow:0 0 0 2px var(--el),0 0 22px rgba(255,122,42,.55);outline:none}
+.mart-hot{position:absolute;z-index:3;background:transparent;border:0;border-radius:0;cursor:pointer;padding:0;transition:box-shadow .15s,background .15s}
+.mart-hot:hover,.mart-hot:focus-visible{background:rgba(255,190,110,.2);box-shadow:inset 0 0 0 2px var(--el),inset 0 0 22px rgba(255,122,42,.55);outline:none}
 #menuArtNote{position:absolute;z-index:4;left:50%;top:6vh;transform:translateX(-50%);padding:8px 16px;background:rgba(6,4,8,.85);border:1px solid var(--line);color:var(--bone);opacity:0;transition:opacity .25s;pointer-events:none}
 #menu.art:not(.art-lite) #menuArtNote{display:block}#menuArtNote.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.mart-layer{transition:none}}
