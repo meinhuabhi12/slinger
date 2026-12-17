@@ -18,8 +18,8 @@ const HAND_SVG = (band) => `<svg viewBox="0 0 120 140"><path class="hand" d="M38
 const TREE_SVG = '<svg viewBox="0 0 120 120"><circle cx="60" cy="58" r="50" class="sph"/><path d="M60 104 V62 M60 78 L44 62 M60 72 L78 54 M60 90 L46 80" class="trunk"/><circle cx="60" cy="40" r="22" class="leaf"/><circle cx="42" cy="52" r="14" class="leaf"/><circle cx="78" cy="50" r="15" class="leaf"/></svg>';
 const BUST_SVG = '<svg viewBox="0 0 100 100"><path class="bust" d="M10 100 C12 72 30 64 50 64 C70 64 88 72 90 100Z"/><circle class="bust" cx="50" cy="38" r="19"/><path class="hair" d="M30 36 C30 14 70 14 70 36 C64 26 36 26 30 36Z"/></svg>';
 const ROLE = {}; for (const t of Object.values(THEMES)) ROLE[t.element] = t.name;
-const LOOK_EL = { kael: 'ember', sable: 'storm', oren: 'frost', nadia: 'tide', wren: null };
-const LOOK_BLURB = { kael: 'Patient Zero survivor · Halcyon defector', sable: 'Sergeant · storm-handed conductor', oren: 'Doctor · the quiet warden', nadia: 'Medic · mender of the line', wren: 'Engineer · tinkers with everything' };
+const LOOK_EL = { kael: 'ember', sable: 'storm', oren: 'frost', nadia: 'tide', wren: null, elite_kael: null, revenant_sable: null, patient_zero: 'ember' };
+const LOOK_BLURB = { kael: 'Patient Zero survivor · Halcyon defector', sable: 'Sergeant · storm-handed conductor', oren: 'Doctor · the quiet warden', nadia: 'Medic · mender of the line', wren: 'Engineer · tinkers with everything', elite_kael: 'Gilded Vanguard · level 30', revenant_sable: 'Back from the dark · level 36', patient_zero: 'Where the cure began · level 40' };
 const rgb = (h) => { const m = Math.max(...h); return '#' + h.map((v) => Math.round((v / m) * 255).toString(16).padStart(2, '0')).join(''); };
 const BLOOM_STD = '#7fe08a', VEIN_STD = '#ff9a5a';
 

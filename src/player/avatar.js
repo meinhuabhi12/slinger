@@ -49,3 +49,48 @@ export function makeAvatar(o = {}) {
   return g;
 }
 
+
+// ---------------------------------------------------------------------------------------------------------------
+// The eight character models (tools/blender/characters.py -> src/player/glb/characters.js): Kael, Sable, Oren, Nadia,
+// Wren, Elite Kael, Revenant Sable, Patient Zero. All the same height (1.775-1.80 m) on one shared skeleton; the
+// hitboxes are the server's and don't depend on the skin. The pose is static, so the glb's skin is baked to the rest
+// pose: per character two shared geometries (body + glow) = 2 draw calls per avatar (the old body was 4-5).
+// Decoded on first use; until then makeCharacter returns null and the caller shows the old procedural body.
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { CHAR_GLB } from './glb/characters.js';
+
+const MODELS = {};
+export const AvatarModels = { version: 0, ids: Object.keys(CHAR_GLB) };
+const gunzip = (b64) => {
+  const s = atob(b64), u8 = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
+  return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+};
+export function loadCharacterModel(id) {
+  if (!CHAR_GLB[id] || MODELS[id] !== undefined) return;
+  MODELS[id] = 'loading';
+  gunzip(CHAR_GLB[id]).then((buf) => new GLTFLoader().parse(buf, '', (gl) => {
+    const parts = [];
+    gl.scene.updateMatrixWorld(true);
+    gl.scene.traverse((m) => {
+      if (!m.isMesh) return;
+      const src = m.geometry, geo = new THREE.BufferGeometry();
+      for (const k of ['position', 'normal', 'color']) geo.setAttribute(k, src.getAttribute(k).clone());
+      geo.setIndex(src.index.clone()); geo.applyMatrix4(m.matrixWorld); geo.computeBoundingSphere();
+      geo.userData.shared = true;
+      parts.push({ geo, glow: /GLOW/.test(m.material?.name || '') });
+    });
+    MODELS[id] = parts; AvatarModels.version++;
+  }, () => { MODELS[id] = null; })).catch(() => { MODELS[id] = null; });
+}
+const bodyMat = () => smat('chBody', () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.12 }); m.userData.shared = true; return m; });
+// o.gold: level-40 gold veins (every glow line turns gold for the other players)
+const glowMatC = (gold) => smat(gold ? 'chGlowG' : 'chGlow', () => { const m = gold ? new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.9, 0.4) }) : new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.2, 2.2, 2.2) }); m.userData.shared = true; return m; });
+export function makeCharacter(id, o = {}) {
+  const parts = MODELS[id];
+  if (parts === undefined) loadCharacterModel(id);
+  if (!Array.isArray(parts)) return null;
+  const g = new THREE.Group();
+  for (const p of parts) { const m = new THREE.Mesh(p.geo, p.glow ? glowMatC(!!o.gold) : bodyMat()); m.castShadow = !p.glow; g.add(m); }
+  return g;
+}

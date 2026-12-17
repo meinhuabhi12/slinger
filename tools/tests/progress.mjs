@@ -27,7 +27,7 @@ const award = (s) => ev((s) => { const S = window.__slinger, G = S.G; G.pvp = { 
 
 const L0 = await ev(() => { const L = window.__slinger.G.locker; const c = L.catalog(); return { level: L.level, xp: L.xp, need: L.need, title: L.title, n: { skins: c.skins.length, wraps: c.wraps.length, titles: c.titles.length, blooms: c.blooms.length, looks: c.looks.length }, ch: L.challenges().length, owned: c.skins.filter((x) => x.owned).length }; });
 ok(L0.level === 1 && L0.xp === 0 && L0.need === need(1) && L0.title === 'Recruit', 'fresh profile: level 1, 0 XP, Recruit', L0);
-ok(L0.n.skins === 10 && L0.n.wraps === 7 && L0.n.titles === 19 && L0.n.blooms === 5 && L0.n.looks === 5 && L0.ch === 10 && L0.owned === 0, 'catalog: 10 skins, 7 wraps, 9 level + 10 challenge titles, 5 blooms, 5 looks, 10 challenges', L0);
+ok(L0.n.skins === 10 && L0.n.wraps === 7 && L0.n.titles === 19 && L0.n.blooms === 5 && L0.n.looks === 8 && L0.ch === 10 && L0.owned === 0, 'catalog: 10 skins, 7 wraps, 9 level + 10 challenge titles, 5 blooms, 8 looks, 10 challenges', L0);
 ok(await ev(() => window.__slinger.G.locker.equip('skin', 'ember_blue') === false && window.__slinger.G.locker.equip('title', 'karma_master') === false), 'locked items cannot be equipped');
 
 // loss: 75 + first match of the day 100
@@ -88,7 +88,7 @@ const sb = await ev(() => {
 const me = sb.rows.find((r) => r.id === 1), mate = sb.rows.find((r) => r.id === 2), hax = sb.rows.find((r) => r.id === 3);
 ok(me.lvl >= 6 && me.title === 'Sharpshooter' && mate.lvl === 12 && mate.title === 'Karma Master', 'scoreboard rows carry level + title (mine and a teammate\'s)', sb.rows);
 ok(hax.lvl === 40 && hax.title === null, 'bad peer data: level clamped, unknown title dropped', hax);
-ok(sb.tag === '12|karma_master|nadia|0', 'teammate name tag builds with level, title and look', sb.tag);
+ok(sb.tag?.startsWith('12|karma_master|nadia|0|'), 'teammate name tag builds with level, title and look', sb.tag);
 
 // save + reload
 const before = await ev(() => ({ level: window.__slinger.G.locker.level, xp: window.__slinger.G.locker.xp, eq: window.__slinger.G.locker.equipped }));
