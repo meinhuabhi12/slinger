@@ -5,6 +5,7 @@ import { G, saveData } from '../game/ctx.js';
 import { lobbyUI } from './lobby.js';
 import { partyUI } from './party.js';
 import { lockerUI } from './locker.js';
+import { LART } from './lockerart-data.js';
 
 const $ = (id) => document.getElementById(id);
 const LD = ['3v3', '5v5'];
@@ -14,6 +15,10 @@ const LABEL = { '1v1': 'Duel (1v1)', '3v3': 'Last Dose (3v3)', '5v5': 'Last Dose
 export const modesUI = {
   init(menus) {
     this.m = menus;
+    // NINJA's painted card art
+    for (const [sel, key] of [['#mdLD', 'lastdose'], ['#mdDuel', 'duel'], ['#md-range', 'range'], ['#md-priv', 'private']]) {
+      const a = document.querySelector(sel + ' .md-art'); if (a) Object.assign(a.style, { backgroundImage: `url(${LART.modes[key]})`, backgroundSize: 'cover', backgroundPosition: 'center' });
+    }
     const sel = (mode) => { menus.onMode = mode; saveData('pvpMode', mode); this.render(true); };
     $('modes').addEventListener('click', (e) => {
       const t = e.target.closest('[data-a]'); if (!t) return;

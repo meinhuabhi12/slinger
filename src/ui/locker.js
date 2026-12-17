@@ -8,6 +8,7 @@ import { ELEMENTS, ELEMENT_ORDER } from '../player/elements.js';
 import { THEMES } from '../player/themes.js';
 import { WRAPS } from '../pvp/progress.js';
 import { CHARACTERS } from '../player/characters.js';
+import { LART } from './lockerart-data.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[<&>"]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -17,6 +18,10 @@ const LOGO = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="none
 const HAND_SVG = (band) => `<svg viewBox="0 0 120 140"><path class="hand" d="M38 132 C30 112 22 96 14 80 C10 72 18 66 25 72 L38 88 L36 30 C36 22 47 22 47 30 L49 66 L50 18 C50 9 62 9 62 18 L63 64 L66 24 C67 15 78 16 77 25 L76 68 L82 38 C84 30 94 32 92 40 L88 84 C86 104 80 120 76 132 Z"/><path class="vein" d="M56 124 C55 104 57 90 56 70 M56 92 C50 84 46 78 43 60 M57 98 C64 88 70 80 71 62 M56 112 C66 106 76 98 84 82"/><circle class="orb" cx="57" cy="118" r="5"/>${band ? '<path class="band" d="M37 112 L79 112 L77 128 L40 128Z"/>' : ''}</svg>`;
 const TREE_SVG = '<svg viewBox="0 0 120 120"><circle cx="60" cy="58" r="50" class="sph"/><path d="M60 104 V62 M60 78 L44 62 M60 72 L78 54 M60 90 L46 80" class="trunk"/><circle cx="60" cy="40" r="22" class="leaf"/><circle cx="42" cy="52" r="14" class="leaf"/><circle cx="78" cy="50" r="15" class="leaf"/></svg>';
 const BUST_SVG = '<svg viewBox="0 0 100 100"><path class="bust" d="M10 100 C12 72 30 64 50 64 C70 64 88 72 90 100Z"/><circle class="bust" cx="50" cy="38" r="19"/><path class="hair" d="M30 36 C30 14 70 14 70 36 C64 26 36 26 30 36Z"/></svg>';
+// NINJA's painted card art (lockerart-data.js); falls back to the CSS/SVG art when a key has no picture
+const pic = (g, k, cls = '') => LART[g]?.[k] ? `<img class="pic ${cls}" src="${LART[g][k]}" alt="" draggable="false">` : '';
+// look preview: Kael gets NINJA's full preview painting, the others their portrait
+const lookPic = (it) => !it || it.def ? '' : it.id === 'kael' && LART.bust ? `<img class="pic big wide" src="${LART.bust}" alt="" draggable="false">` : pic('looks', it.id, 'big');
 const ROLE = {}; for (const t of Object.values(THEMES)) ROLE[t.element] = t.name;
 const LOOK_EL = { kael: 'ember', sable: 'storm', oren: 'frost', nadia: 'tide', wren: null, elite_kael: null, revenant_sable: null, patient_zero: 'ember' };
 const LOOK_BLURB = { kael: 'Patient Zero survivor · Halcyon defector', sable: 'Sergeant · storm-handed conductor', oren: 'Doctor · the quiet warden', nadia: 'Medic · mender of the line', wren: 'Engineer · tinkers with everything', elite_kael: 'Gilded Vanguard · level 30', revenant_sable: 'Back from the dark · level 36', patient_zero: 'Where the cure began · level 40' };
@@ -63,6 +68,12 @@ const CSS = `
 #locker .lkI:hover,#locker .lkI.pv{border-color:#f0c868;box-shadow:0 0 14px rgba(240,200,104,.25)}
 #locker .lkI.eq{border-color:#f0b050;background:linear-gradient(160deg,rgba(90,60,24,.7),rgba(30,20,12,.9));box-shadow:0 0 18px rgba(240,160,60,.3),inset 0 0 0 1px rgba(255,200,120,.35)}
 #locker .lkI.eq::after{content:'EQUIPPED';position:absolute;top:9px;right:-28px;transform:rotate(45deg);width:100px;text-align:center;background:#c9a14a;color:#1a1208;font:700 9px Rajdhani,sans-serif;letter-spacing:.1em;padding:1px 0}
+.pic{display:block;max-width:none}
+#locker .lkI .art.pic{width:100%;height:auto;object-fit:cover;aspect-ratio:1.05;background:none;border-radius:0;box-shadow:none}
+#locker .lkI.sk .art.pic{width:clamp(40px,4.4vw,64px);height:clamp(40px,4.4vw,64px);aspect-ratio:1;flex:none;object-fit:cover;border-radius:10px;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+#locker .lkI.av .art.pic{aspect-ratio:1.18;object-position:50% 20%}
+#locker .lkPv .stage .pic.big{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;filter:none;box-shadow:0 0 28px color-mix(in srgb,var(--c,#e8a050) 35%,transparent)}
+#locker .lkPv .stage .pic.big.wide{width:100%;object-fit:cover}
 #locker .lkI.lock .art{filter:brightness(.62) saturate(.8)}
 #locker .lkI .lki{position:absolute;top:7px;right:8px;width:14px;height:14px;color:rgba(243,236,224,.6);z-index:2}#locker .lkI .lki svg{width:100%;height:100%;display:block}
 #locker .lkI.eq .lki{display:none}
@@ -210,13 +221,13 @@ export class LockerUI {
       return ELEMENT_ORDER.map((el) => {
         const E = ELEMENTS[el], list = C.skins.filter((s) => s.element === el), anyEq = list.some((s) => s.equipped);
         const std = { kind: 'skin', id: null, def: true, name: `Standard ${E.name}`, element: el, equipped: !anyEq, owned: true, css: E.css, level: 1 };
-        const one = (x) => this.card(x, fr, { cls: 'sk', attrs: `style="--c:${x.css}"`, art: `<i class="art ${x.def ? 'std' : ''}"></i>`, foot: `<div><b>${esc(x.def ? 'Standard' : x.name)}</b><span>${esc(x.def ? (x.equipped ? 'Equipped' : 'Default') : this.statusOf(x))}</span></div>` });
+        const one = (x) => this.card(x, fr, { cls: 'sk', attrs: `style="--c:${x.css}"`, art: pic('skins', x.def ? el + '_std' : x.id, 'art') || `<i class="art ${x.def ? 'std' : ''}"></i>`, foot: `<div><b>${esc(x.def ? 'Standard' : x.name)}</b><span>${esc(x.def ? (x.equipped ? 'Equipped' : 'Default') : this.statusOf(x))}</span></div>` });
         return `<div class="lkGrp" style="--c:${E.css}"><h4>${E.name}<small>· ${ROLE[el] || ''}</small></h4><div class="lkGrid four">${one(std)}${list.map(one).join('')}</div></div>`;
       }).join('');
     }
     if (t === 'wraps') {
       const std = { kind: 'wrap', id: null, def: true, name: 'Standard wraps', equipped: !C.wraps.some((w) => w.equipped), owned: true, css: '#b8a98a', desc: 'Sturdy, rough-woven Halcyon field cloth. Standard issue.' };
-      const one = (x) => this.card(x, fr, { cls: 'tall', art: x.def ? '<div class="art wr-art std"><i></i></div>' : `<div class="art wr-art" style="--c:${x.css};--r:${hex(this.wrapRing(x.id))}"><i></i></div>`, foot: `<div class="ft"><b>${esc(x.name)}</b><span>${esc(x.def ? (x.equipped ? 'Equipped' : 'Default') : this.statusOf(x))}</span></div>` });
+      const one = (x) => this.card(x, fr, { cls: 'tall', art: pic('wraps', x.def ? 'std' : x.id, 'art') || (x.def ? '<div class="art wr-art std"><i></i></div>' : `<div class="art wr-art" style="--c:${x.css};--r:${hex(this.wrapRing(x.id))}"><i></i></div>`), foot: `<div class="ft"><b>${esc(x.name)}</b><span>${esc(x.def ? (x.equipped ? 'Equipped' : 'Default') : this.statusOf(x))}</span></div>` });
       return `<h4>Hand wraps · collectible items</h4><div class="lkGrid">${one(std)}${C.wraps.map(one).join('')}</div>`;
     }
     if (t === 'titles') {
@@ -227,17 +238,17 @@ export class LockerUI {
     if (t === 'looks') {
       const one = (x) => { const el = LOOK_EL[x.id], css = el ? ELEMENTS[el].css : '#c9a14a', hair = '#' + (Object.values(CHARACTERS).find((c) => c.id === x.id)?.look?.hair ?? 0x1a1410).toString(16).padStart(6, '0');
         x.css = css; x.hair = hair;
-        return this.card(x, fr, { cls: 'tall av', attrs: `style="--c:${css};--h:${hair}"`, art: `<div class="art av-art">${BUST_SVG}</div>`, foot: `<div class="ft"><b><i>&#9670;</i>${esc(x.name)}</b><span>${esc(this.statusOf(x))}</span></div>` }); };
+        return this.card(x, fr, { cls: 'tall av', attrs: `style="--c:${css};--h:${hair}"`, art: pic('looks', x.id, 'art') || `<div class="art av-art">${BUST_SVG}</div>`, foot: `<div class="ft"><b><i>&#9670;</i>${esc(x.name)}</b><span>${esc(this.statusOf(x))}</span></div>` }); };
       const seat = { kind: 'look', id: null, def: true, name: 'Room seat', equipped: !C.looks.some((l) => l.equipped), owned: true, css: '#c9a14a', hair: '#555' };
       return `<h4>Avatar looks</h4><div class="lkGrid">${this.card(seat, fr, { cls: 'tall av', attrs: 'style="--c:#c9a14a"', art: `<div class="art av-art">${BUST_SVG}</div>`, foot: `<div class="ft"><b>Room seat</b><span>${seat.equipped ? 'Equipped' : 'Changes each match'}</span></div>` })}${C.looks.map(one).join('')}</div>`;
     }
     if (t === 'bloom') {
       const stdB = { kind: 'bloom', id: null, def: true, name: 'Standard bloom', equipped: !C.blooms.some((b) => b.equipped), owned: true, css: BLOOM_STD, level: 1 };
-      const bl = (x) => this.card(x, fr, { cls: 'tall', attrs: `style="--c:${x.css}"`, art: `<div class="art bl-art">${TREE_SVG}</div>`, foot: `<div class="ft"><b>${esc(x.name)}</b><span>${esc(x.def ? (x.equipped ? 'Equipped' : 'Default') : this.statusOf(x))}</span></div>` });
+      const bl = (x) => this.card(x, fr, { cls: 'tall', attrs: `style="--c:${x.css}"`, art: pic('blooms', x.def ? 'std' : x.id, 'art') || `<div class="art bl-art">${TREE_SVG}</div>`, foot: `<div class="ft"><b>${esc(x.name)}</b><span>${esc(x.def ? (x.equipped ? 'Equipped' : 'Default') : this.statusOf(x))}</span></div>` });
       const stdV = { kind: 'veins', id: null, def: true, name: 'Standard veins', equipped: !C.veins.some((v) => v.equipped), owned: true, css: VEIN_STD };
       const tints = { silver: '#c8d4ff', obsidian: '#ff5a24', gold: '#ffd166' };
       C.veins.forEach((v) => { v.css = tints[v.id]; });
-      const vn = (x) => this.card(x, fr, { cls: 'tall', attrs: `style="--c:${x.css}"`, art: `<div class="art vn-art">${HAND_SVG()}</div>`, foot: `<div class="ft"><b>${esc(x.name)}</b><span>${esc(x.def ? (x.equipped ? 'Equipped' : 'Default') : this.statusOf(x))}</span></div>` });
+      const vn = (x) => this.card(x, fr, { cls: 'tall', attrs: `style="--c:${x.css}"`, art: pic('veins', x.def ? 'std' : x.id, 'art') || `<div class="art vn-art">${HAND_SVG()}</div>`, foot: `<div class="ft"><b>${esc(x.name)}</b><span>${esc(x.def ? (x.equipped ? 'Equipped' : 'Default') : this.statusOf(x))}</span></div>` });
       return `<div class="lkGrp"><h4>Tree bloom colour</h4><div class="lkGrid six">${bl(stdB)}${C.blooms.map((b) => bl(b)).join('')}</div></div>
         <div class="lkGrp"><h4>Gold veins &amp; skin resin</h4><div class="lkGrid four">${vn(stdV)}${C.veins.map(vn).join('')}</div></div>`;
     }
@@ -278,10 +289,10 @@ export class LockerUI {
     locked = !!it && !it.def && !it.owned;
     if (t === 'skins') {
       const el = it?.element || 'ember', E = ELEMENTS[el]; c = it?.css || E.css;
-      h = `<div class="stage">${HAND_SVG()}</div>` + foot(tag(x), it?.def ? `${E.name} Standard Gauntlet` : `${it.name} Gauntlet`, `Element: ${E.name} · ${ROLE[el] || ''}${it && !it.def ? ' · ' + this.statusOf(it) : ''}`);
+      h = `<div class="stage">${pic('skins', !it || it.def ? el + '_std' : it.id, 'big') || HAND_SVG()}</div>` + foot(tag(x), it?.def ? `${E.name} Standard Gauntlet` : `${it.name} Gauntlet`, `Element: ${E.name} · ${ROLE[el] || ''}${it && !it.def ? ' · ' + this.statusOf(it) : ''}`);
     } else if (t === 'wraps') {
       c = '#e8a050'; const r = it && !it.def ? hex(RING_OF[it.id] ?? 0x888888) : '#8a8070'; pv.style.setProperty('--r', r);
-      h = `<div class="stage">${HAND_SVG(true)}</div>` + foot(tag(x), it?.name || 'Standard wraps', it?.desc || (it && !it.def ? this.statusOf(it) : ''));
+      h = `<div class="stage">${pic('wraps', !it || it.def ? 'std' : it.id, 'big') || HAND_SVG(true)}</div>` + foot(tag(x), it?.name || 'Standard wraps', it?.desc || (it && !it.def ? this.statusOf(it) : ''));
       c = it && !it.def ? it.css : '#e8a050';
     } else if (t === 'titles') {
       c = '#e8c070';
@@ -291,13 +302,13 @@ export class LockerUI {
       c = it?.css || '#c9a14a';
       const ch = it && !it.def ? Object.values(CHARACTERS).find((q) => q.id === it.id) : null;
       pv.style.setProperty('--h', it?.hair || '#1a1410');
-      h = `<div class="stage">${BUST_SVG}</div>` + foot(tag(x), it?.def ? 'Room seat' : `${it.name}${it.id === 'kael' ? ' (standard)' : ''}`, ch ? `${ch.full} · ${LOOK_BLURB[it.id] || ''}` : 'The character for your seat in each match');
+      h = `<div class="stage">${lookPic(it) || BUST_SVG}</div>` + foot(tag(x), it?.def ? 'Room seat' : `${it.name}${it.id === 'kael' ? ' (standard)' : ''}`, ch ? `${ch.full} · ${LOOK_BLURB[it.id] || ''}` : 'The character for your seat in each match');
     } else if (t === 'bloom') {
       const isV = it?.kind === 'veins', eqB = C.blooms.find((b) => b.equipped), eqV = C.veins.find((v) => v.equipped);
       const bl = !isV && it ? it : eqB || { name: 'Standard bloom', css: BLOOM_STD }, vn = isV ? it : eqV;
       c = isV ? (it.css || VEIN_STD) : bl.css || BLOOM_STD;
       pv.style.setProperty('--c', c);
-      h = `<div class="stage tree">${isV ? HAND_SVG() : TREE_SVG}</div>` + foot(tag(it), isV ? (it.def ? 'Standard veins' : it.name) : (bl.name || 'Standard bloom'), isV ? `Veins glow on your own hands${it.def ? '' : ' · ' + this.statusOf(it)}` : `Tree radius: 6 m · Bloom hue: ${bl.name || 'Standard green'}${vn ? ' · Veins: ' + vn.name : ''}`);
+      h = `<div class="stage tree">${(isV ? pic('veins', it.def ? 'std' : it.id, 'big') : pic('blooms', !it || it.def ? 'std' : it.id, 'big')) || (isV ? HAND_SVG() : TREE_SVG)}</div>` + foot(tag(it), isV ? (it.def ? 'Standard veins' : it.name) : (bl.name || 'Standard bloom'), isV ? `Veins glow on your own hands${it.def ? '' : ' · ' + this.statusOf(it)}` : `Tree radius: 6 m · Bloom hue: ${bl.name || 'Standard green'}${vn ? ' · Veins: ' + vn.name : ''}`);
     }
     pv.style.setProperty('--c', c);
     pv.classList.toggle('lockedpv', locked);
