@@ -170,7 +170,7 @@ for s, pm in ((-1, 'portal_blue'), (1, 'portal_orange')):
     cyl('stone_dark', s * 27.0, 0, 2.9, 0.0, 0.02, 20)                                # spawn pad
 # braziers: iron stands with a flame (solid, same footprint as the collision box)
 for (bx, bz, bh) in C.BRAZIERS:
-    cyl('iron', bx, bz, 0.48, 0, bh, 8); box('flame', bx - 0.25, bh, bz - 0.25, bx + 0.25, bh + 0.8, bz + 0.25)
+    cyl('iron', bx, bz, 0.48, 0, bh, 8); box('flame', bx - 0.17, bh, bz - 0.17, bx + 0.17, bh + 0.5, bz + 0.17)
 # spawn screens and ring pillars (the same boxes as the collision)
 for b in C.collision_boxes():
     if b[6] == 'cover' and b[4] == 3.2: box('stone', *b[:3], *b[3:6]); box('trim', b[0] - 0.08, b[4], b[2] - 0.08, b[3] + 0.08, b[4] + 0.12, b[5] + 0.08)   # spawn screens
