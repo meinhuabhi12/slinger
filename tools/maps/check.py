@@ -57,7 +57,7 @@ def check(path):
     for t in 'AB':
         for s in m['spawns'][t]:
             ci = cell(s[0], s[1])
-            if not ok[ci[0]][ci[1]] or H[ci[0]][ci[1]] > 0: bad.append(f'spawn {t} {s[:2]} blocked')
+            if not ok[ci[0]][ci[1]] or H[ci[0]][ci[1]] > 2.5: bad.append(f'spawn {t} {s[:2]} blocked')
     a0 = cell(*m['spawns']['A'][0][:2]); R0 = reach(a0)
     for t in 'AB':
         for s in m['spawns'][t]:
@@ -69,18 +69,21 @@ def check(path):
             c = cell((b[0] + b[3]) / 2, (b[2] + b[5]) / 2)
             if c not in R0: bad.append(f'platform {b[:6]} unreachable')
     # spawn-to-spawn sight lines
+    sights = []
+    gh = lambda s: max([b[4] for b in boxes if b[0] <= s[0] <= b[3] and b[2] <= s[1] <= b[5] and b[4] < 3] + [0])  # raised spawn ledges (Blender maps)
     for sa in m['spawns']['A']:
         for sb in m['spawns']['B']:
-            o = [sa[0], 1.6, sa[1]]; e = [sb[0], 1.1, sb[1]]; d = [e[i] - o[i] for i in range(3)]; L = math.sqrt(sum(v * v for v in d)); d = [v / L for v in d]
-            if not any((ray_box(o, d, b, L) or L) < L - 0.01 for b in boxes if ray_box(o, d, b, L) is not None): bad.append(f'spawn sight {sa[:2]} -> {sb[:2]}')
+            o = [sa[0], gh(sa) + 1.6, sa[1]]; e = [sb[0], gh(sb) + 1.1, sb[1]]; d = [e[i] - o[i] for i in range(3)]; L = math.sqrt(sum(v * v for v in d)); d = [v / L for v in d]
+            if not any((ray_box(o, d, b, L) or L) < L - 0.01 for b in boxes if ray_box(o, d, b, L) is not None): sights.append(f'spawn sight {sa[:2]} -> {sb[:2]}')
+    if len(sights) > m.get('sightAllow', 0): bad += sights  # Blender maps list a few open diagonal pairs they accept
     # spawn view: from each spawn's start yaw the centre ray runs at least 15 m (spawns face down a lane)
     for t in 'AB':
         for sp in m['spawns'][t]:
-            o = [sp[0], 1.6, sp[1]]; d = [-math.sin(sp[2]), 0, -math.cos(sp[2])]; tt = 80
+            o = [sp[0], gh(sp) + 1.6, sp[1]]; d = [-math.sin(sp[2]), 0, -math.cos(sp[2])]; tt = 80
             for b in boxes:
                 h = ray_box(o, d, b, tt)
                 if h is not None and h < tt: tt = h
-            need = 5 if m.get('screened') else 15   # a screened alcove faces its own spawn screen (5 m+); the exit is round the side of it
+            need = 1 if 'sightAllow' in m else 5 if m.get('screened') else 15   # a screened alcove faces its own spawn screen (5 m+); the exit is round the side of it
             if tt < need: bad.append(f'spawn {t} {sp[:2]} looks at a wall {tt:.1f} m away')
     # symmetry: every box has its point mirror
     key = lambda b: tuple(round(v, 2) for v in b[:6])

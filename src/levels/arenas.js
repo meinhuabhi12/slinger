@@ -14,6 +14,22 @@ import GLASSWATER from '../../server/maps/glasswater.json';
 import RIME from '../../server/maps/rime.json';
 import CRUCIBLE2 from '../../server/maps/crucible2.json';
 import CRUCIBLE2_GLB from './crucible2-glb.js';
+import RELIQUARY_BRIDGE from '../../server/maps/reliquary_bridge.json';
+import RELIQUARY_BRIDGE_GLB from './glb/reliquary_bridge.js';
+import CRYO_SPIRE_DECK from '../../server/maps/cryo_spire_deck.json';
+import CRYO_SPIRE_DECK_GLB from './glb/cryo_spire_deck.js';
+import HALCYON_ATRIUM from '../../server/maps/halcyon_atrium.json';
+import HALCYON_ATRIUM_GLB from './glb/halcyon_atrium.js';
+import SLUICEWAY from '../../server/maps/sluiceway.json';
+import SLUICEWAY_GLB from './glb/sluiceway.js';
+import AEGIS_KILN from '../../server/maps/aegis_kiln.json';
+import AEGIS_KILN_GLB from './glb/aegis_kiln.js';
+import SANCTUM_CONCOURSE from '../../server/maps/sanctum_concourse.json';
+import SANCTUM_CONCOURSE_GLB from './glb/sanctum_concourse.js';
+import OSSUARY_SPIRE from '../../server/maps/ossuary_spire.json';
+import OSSUARY_SPIRE_GLB from './glb/ossuary_spire.js';
+import HELIOS_RELAY from '../../server/maps/helios_relay.json';
+import HELIOS_RELAY_GLB from './glb/helios_relay.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const THEMES = {
@@ -197,6 +213,20 @@ function loadGlb(L, MAP) {
     L.root.add(g.scene);
   }, (e) => console.warn('crucible2 model failed', e));
 }
+// Blender maps (tools/blender/export_map.py): the model is gzipped + base64; collision comes from the map JSON. The model keeps its own
+// PBR materials; a few drawn-in lights sit in the JSON. One draw call per material, no per-frame work (static matrices).
+const BLENDER_GLB = { reliquary_bridge: RELIQUARY_BRIDGE_GLB, cryo_spire_deck: CRYO_SPIRE_DECK_GLB, halcyon_atrium: HALCYON_ATRIUM_GLB, sluiceway: SLUICEWAY_GLB, aegis_kiln: AEGIS_KILN_GLB, sanctum_concourse: SANCTUM_CONCOURSE_GLB, ossuary_spire: OSSUARY_SPIRE_GLB, helios_relay: HELIOS_RELAY_GLB };
+async function gunzipB64(b64) {
+  const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+function loadBlenderGlb(L, id) {
+  const root = L.root;
+  gunzipB64(BLENDER_GLB[id]).then((buf) => new GLTFLoader().parse(buf, '', (g) => {
+    g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.updateMatrix(); } });
+    root.add(g.scene);
+  }, (e) => console.warn(id + ' model failed', e)), (e) => console.warn(id + ' model decode failed', e));
+}
 function arena(MAP) {
   const T = MAP.theme === 'forgepack' ? forgeTheme(MAP) : THEMES[MAP.theme] || THEMES.stone, [W, D] = MAP.size;
   return {
@@ -225,10 +255,11 @@ function arena(MAP) {
         else { const g = cylGeo(kind === 1 ? w / 2 : kind === 2 ? w * 0.06 : w * 0.28, w / 2, h, kind === 1 ? 12 : kind === 2 ? 6 : 5, 1); B.add(g, m, mat4(x, y, z, 0, ry)); g.dispose(); }
       }
       // team colours at each end so you always know which side is which
-      if (MAP.glb) loadGlb(L, { glb: CRUCIBLE2_GLB });
+      if (MAP.glb === 'crucible2') loadGlb(L, { glb: CRUCIBLE2_GLB });
+      else if (MAP.glb) loadBlenderGlb(L, MAP.glb);
       for (const [x, c] of [[-W / 2 + 0.8, 0x4aa8ff], [W / 2 - 0.8, 0xff6a3a]]) {
         L.lights.addStatic(x, 4.5, 0, c, 30, 18);
-        B.box(new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2.5) }), x, 3.2, 0, 0.2, 0.25, 8, 0, 1);
+        if (!BLENDER_GLB[MAP.glb]) B.box(new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2.5) }), x, 3.2, 0, 0.2, 0.25, 8, 0, 1);
       }
       for (const [x, y, z, c, i, r] of MAP.lights || []) L.lights.addStatic(x, y, z, c, i, r);
       const s = MAP.spawns.A[0];
@@ -245,5 +276,6 @@ function arena(MAP) {
   };
 }
 
-export const ARENAS = Object.fromEntries([CRUCIBLE, VAULT, FOUNDRY, CISTERN, CINDERWORKS, GLASSWATER, RIME, CRUCIBLE2].map((m) => [m.id, arena(m)]));
-export const ARENA_MAPS = { crucible: CRUCIBLE, vault: VAULT, foundry: FOUNDRY, cistern: CISTERN, cinderworks: CINDERWORKS, glasswater: GLASSWATER, rime: RIME, crucible2: CRUCIBLE2 };
+const BLENDER = [RELIQUARY_BRIDGE, CRYO_SPIRE_DECK, HALCYON_ATRIUM, SLUICEWAY, AEGIS_KILN, SANCTUM_CONCOURSE, OSSUARY_SPIRE, HELIOS_RELAY];
+export const ARENAS = Object.fromEntries([CRUCIBLE, VAULT, FOUNDRY, CISTERN, CINDERWORKS, GLASSWATER, RIME, CRUCIBLE2, ...BLENDER].map((m) => [m.id, arena(m)]));
+export const ARENA_MAPS = { crucible: CRUCIBLE, vault: VAULT, foundry: FOUNDRY, cistern: CISTERN, cinderworks: CINDERWORKS, glasswater: GLASSWATER, rime: RIME, crucible2: CRUCIBLE2, ...Object.fromEntries(BLENDER.map((m) => [m.id, m])) };

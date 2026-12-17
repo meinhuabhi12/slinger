@@ -1,2 +1,4 @@
 time,mode,rules,map,players,round,length_s,first_contact_s,first_kill_s,first_death_s,kills,ring_deaths,turns,self_deaths,serums,claims,tide,themes_A,themes_B,winner_side,why,ping_ms
 2026-12-16T16:10:32.166Z,1v1,duel,crucible2,2,1,2.6,,,2.6,0,1,0,0,0,,0,warden,warden,B,elim,1
+2026-12-17T16:33:19.828Z,1v1,duel,reliquary_bridge,2,1,10.2,7.4,10.2,10.2,1,0,0,0,0,,0,warden,vanguard,A,elim,0
+2026-12-17T16:33:58.423Z,1v1,duel,cryo_spire_deck,2,1,15.1,11.9,15.1,15.1,1,0,0,0,0,,0,warden,vanguard,A,elim,0

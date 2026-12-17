@@ -23,6 +23,14 @@ export const MAP_INFO = {
   glasswater: { line: 'A drowned cloister. The water shows every footstep.' },
   crucible2: { line: 'The Crucible over lava. Same pit, new fire.' },
   rime: { line: 'A frozen relay station. Ice walls, long cold lanes.' },
+  reliquary_bridge: { line: 'A narrow reliquary bridge over the dark. One lane, no hiding.' },
+  cryo_spire_deck: { line: 'A frozen spire deck above a black drop. Short, sharp duels.' },
+  halcyon_atrium: { line: 'A sunlit atrium around a living Tree. Cover in the planters.' },
+  sluiceway: { line: 'A flooded canyon sluice. Take the catwalks or wade the channel.' },
+  aegis_kiln: { line: 'A shielded kiln hall. Tunnels, windows and a hot centre.' },
+  sanctum_concourse: { line: 'A vast sanctum concourse. Long halls and a contested Tree.' },
+  ossuary_spire: { line: 'A bone spire with a sunken sanctuary. Terraces and catacombs.' },
+  helios_relay: { line: 'A relay platform in the sky. Sky-bridges, a tall pylon, a drop on every side.' },
 };
 
 export const TIPS = [
@@ -349,7 +357,7 @@ class Lobby {
     const pips = $('rdyWho')?.children; if (pips) slots.forEach((s2, i) => pips[i]?.classList.toggle('ok', !!s2.ready));
   }
   patch(id, text) { const e = $(id); if (e && e.textContent !== text) e.textContent = text; }
-  mapName(id) { return { crucible: 'The Crucible', vault: 'The Vault', foundry: 'The Foundry', cistern: 'The Cistern', cinderworks: 'Cinderworks', glasswater: 'Glasswater Cloister', rime: 'Rime Signal', crucible2: 'The Crucible (Lava)' }[id] || id; }
+  mapName(id) { return { crucible: 'The Crucible', vault: 'The Vault', foundry: 'The Foundry', cistern: 'The Cistern', cinderworks: 'Cinderworks', glasswater: 'Glasswater Cloister', rime: 'Rime Signal', crucible2: 'The Crucible (Lava)', reliquary_bridge: 'Reliquary Bridge', cryo_spire_deck: 'Cryo-Spire Deck', halcyon_atrium: 'Halcyon Atrium', sluiceway: 'The Sluiceway', aegis_kiln: 'Aegis Kiln', sanctum_concourse: 'Sanctum Concourse', ossuary_spire: 'Ossuary Spire', helios_relay: 'Helios Relay' }[id] || id; }
   qr(url) { if (!url) return ''; if (this.qrFor !== url) { this.qrFor = url; try { this.qrS = qrSVG(url, 3); } catch { this.qrS = ''; } } return this.qrS; }
   // ---- first-time controls ----
   showCtl() {

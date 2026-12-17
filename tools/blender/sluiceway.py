@@ -509,6 +509,10 @@ def build():
     for k, y in enumerate((-5.0, 0.0, 5.0), 1):
         A.append(make_spawn("SPAWN_A_%d" % k, SPN, (-26.0, y, 1.5), 0.0))
 
+    # ---- spawn screen: 3 m tall bone baffle in front of the spawns (tall cover, breaks the long open lanes); mirror = Team B ----
+    bm = bmesh.new(); add_box(bm, -24.3, 0, 1.5, 0.6, 12.0, 3.0, 0); add_box(bm, -24.3, 0, 4.4, 0.8, 12.2, 0.2, 1)
+    A.append(collision(finish_obj("COL_SpawnScreen_A", bm, [M["TITAN"], M["BRASS"]], COL)))
+
     mirror_all(A)
     make_sun_and_world(LGT, (1.0, 0.95, 0.85), "#8fa0ad", mist=0.003)
     finish_map()
