@@ -82,7 +82,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import crucible2_layout as C2
 def crucible2():
     m = Map('crucible2', 'The Crucible (Lava)', C2.SIZE, 16, 'crucible', ['1v1'])
-    m.d.update(void=True, lavaY=C2.LAVA_KILL, floorY=C2.BOT, glb='crucible2', screened=True, rangeView=[-19.0, 0, YA])   # rangeView: where the practice range stands you (outside the screen, facing the arena)
+    m.d.update(void=True, lavaY=C2.LAVA_KILL, floorY=C2.BOT, glb='crucible2', screened=True, rangeView=[-17.5, 0, YA])   # rangeView: where the practice range stands you (outside the screen, facing the arena)
     m.noaim = True
     for b in C2.collision_boxes(): m.box(*b, mirror=False)
     m.spawns(C2.SPAWNS_A)
