@@ -178,7 +178,7 @@ function crucibleMats() {
     trim: std({ map: ivoryTex(), roughness: 0.8 }),
     iron: std({ map: iron, bumpMap: iron, bumpScale: 1, metalness: 0.85, roughness: 0.55 }),
     void: new THREE.MeshBasicMaterial({ color: 0x050405 }),
-    lava: lavaM, portal_blue: plasma(0x00a9ff), portal_orange: plasma(0xff7700), flame: glowMat(2.6, 1.4, 0.3),
+    lava: lavaM, portal_blue: plasma(0x00a9ff), portal_orange: plasma(0xff7700), flame: glowMat(1.0, 0.36, 0.05),
   };
 }
 // The Blender model (tools/blender/crucible2.py) carries every visual of the map; collision stays in the map JSON.

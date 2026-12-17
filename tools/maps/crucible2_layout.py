@@ -106,4 +106,8 @@ def collision_boxes():
     return [tuple(round(v, 3) if not isinstance(v, str) else v for v in b) for b in out]
 
 SPAWNS_A = [(-28, 0), (-28, 2.4), (-28, -2.4), (-26.2, 1.2), (-26.2, -1.2)]   # inside the alcove: behind the spawn screen, in front of the portal
-LIGHTS = [(0, -2.5, 0, 0xff6a20, 26, 30, False), (0, 7, 0, 0xffd0a0, 16, 26, False), (-14, 6, 14, 0xffc890, 16, 24, True), (14, 6, 14, 0xffc890, 16, 24, True)]
+# lights: (x, y, z, colour, intensity, range, mirror). Real warm point lights at the braziers (they light the brick; the flame mesh itself is a dim,
+# small emissive, so it no longer blooms into a white blob), a warm fill over the pit and a lava glow
+LIGHTS = [(0, -2.5, 0, 0xff6a20, 26, 30, False), (0, 7, 0, 0xffd0a0, 12, 26, False), (-14, 6, 14, 0xffc890, 12, 24, True), (14, 6, 14, 0xffc890, 12, 24, True),
+          (-3.2, 2.6, -19.5, 0xff9a4a, 9, 13, True), (3.2, 2.6, -19.5, 0xff9a4a, 9, 13, True),
+          (-5.0, 3.0, -20.4, 0xff9a4a, 9, 13, True), (5.0, 3.0, -20.4, 0xff9a4a, 9, 13, True)]
