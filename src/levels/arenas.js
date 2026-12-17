@@ -23,6 +23,8 @@ import OSSUARY_SPIRE from '../../server/maps/ossuary_spire.json';
 import OSSUARY_SPIRE_GLB from './glb/ossuary_spire.js';
 import HELIOS_RELAY from '../../server/maps/helios_relay.json';
 import HELIOS_RELAY_GLB from './glb/helios_relay.js';
+import PRACTICE_RANGE from '../../server/maps/practice_range.json';
+import PRACTICE_RANGE_GLB from './glb/practice_range.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const THEMES = {
@@ -97,6 +99,7 @@ Object.assign(THEMES, {
   aegis_kiln: fan(0x9ea8b8, 0xf2dcb8, 0xb8aa98, 0xffd8a0, 0xe8e0d4, 0xc8bca8, 0xf0e6d4, 0x8a7a68, { amb: 'fire', rev: 0.5, hemi: 1.35 }),
   sanctum_concourse: fan(0x94b4e2, 0xfff2da, 0xd8d0c0, 0xffefd0, 0xffffff, 0xe6e0d4, 0xf0f0ff, 0x9a9484, { amb: 'hum', rev: 0.5 }),
   ossuary_spire: fan(0x5b9ce2, 0xd4e6f6, 0xa8b4bc, 0xfff0d0, 0xffffff, 0xc4d4e0, 0xe0ecff, 0x8a8478),
+  practice_range: fan(0xcfd8e4, 0xfff0d0, 0xb8b0a0, 0xfff0d0, 0xffffff, 0xd8d0c0, 0xf4ecdc, 0x8a8478, { amb: 'hum', rev: 0.55, hemi: 1.45 }),
   helios_relay: fan(0x66aef4, 0xffffff, 0xcfe0f0, 0xfff6e0, 0xffffff, 0xe8f0fa, 0xeef6ff, 0xa8b0b8, { clouds: 1.0, fog: 0.0004 }),
 });
 
@@ -232,7 +235,7 @@ function loadGlb(L, MAP) {
 }
 // Blender maps (tools/blender/export_map.py): the model is gzipped + base64; collision comes from the map JSON. The model keeps its own
 // PBR materials; a few drawn-in lights sit in the JSON. One draw call per material, no per-frame work (static matrices).
-const BLENDER_GLB = { reliquary_bridge: RELIQUARY_BRIDGE_GLB, cryo_spire_deck: CRYO_SPIRE_DECK_GLB, halcyon_atrium: HALCYON_ATRIUM_GLB, sluiceway: SLUICEWAY_GLB, aegis_kiln: AEGIS_KILN_GLB, sanctum_concourse: SANCTUM_CONCOURSE_GLB, ossuary_spire: OSSUARY_SPIRE_GLB, helios_relay: HELIOS_RELAY_GLB };
+const BLENDER_GLB = { reliquary_bridge: RELIQUARY_BRIDGE_GLB, cryo_spire_deck: CRYO_SPIRE_DECK_GLB, halcyon_atrium: HALCYON_ATRIUM_GLB, sluiceway: SLUICEWAY_GLB, aegis_kiln: AEGIS_KILN_GLB, sanctum_concourse: SANCTUM_CONCOURSE_GLB, ossuary_spire: OSSUARY_SPIRE_GLB, helios_relay: HELIOS_RELAY_GLB, practice_range: PRACTICE_RANGE_GLB };
 async function gunzipB64(b64) {
   const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -305,6 +308,6 @@ function arena(MAP) {
   };
 }
 
-const BLENDER = [RELIQUARY_BRIDGE, CRYO_SPIRE_DECK, HALCYON_ATRIUM, SLUICEWAY, AEGIS_KILN, SANCTUM_CONCOURSE, OSSUARY_SPIRE, HELIOS_RELAY];
+const BLENDER = [RELIQUARY_BRIDGE, CRYO_SPIRE_DECK, HALCYON_ATRIUM, SLUICEWAY, AEGIS_KILN, SANCTUM_CONCOURSE, OSSUARY_SPIRE, HELIOS_RELAY, PRACTICE_RANGE];
 export const ARENAS = Object.fromEntries([CRUCIBLE2, ...BLENDER].map((m) => [m.id, arena(m)]));
 export const ARENA_MAPS = { crucible2: CRUCIBLE2, ...Object.fromEntries(BLENDER.map((m) => [m.id, m])) };

@@ -2,7 +2,7 @@
 // Movement is reported by clients (validated loosely); every shot is tested HERE against the target's hitboxes
 // rewound to what the shooter saw (their view time, capped at 200 ms), and walls block. Damage, kills, rounds
 // and the score only change on the server. Maps live in maps/*.json (made by tools/blender/export_map.py), shared with the client.
-const MAPS = Object.fromEntries(['crucible2', 'reliquary_bridge', 'cryo_spire_deck', 'halcyon_atrium', 'sluiceway', 'aegis_kiln', 'sanctum_concourse', 'ossuary_spire', 'helios_relay'].map((id) => [id, require(`./maps/${id}.json`)]));
+const MAPS = Object.fromEntries(['crucible2', 'reliquary_bridge', 'cryo_spire_deck', 'halcyon_atrium', 'sluiceway', 'aegis_kiln', 'sanctum_concourse', 'ossuary_spire', 'helios_relay', 'practice_range'].map((id) => [id, require(`./maps/${id}.json`)]));
 // maps that suit a mode (each map lists its modes; 5v5 needs 5 spawns a side)
 function mapsFor(mode) { const m2 = mode === '2v2' ? '3v3' : mode; return Object.values(MAPS).filter((m) => m.modes.includes(m2)).map((m) => m.id); } // 2v2 plays the 3v3 maps
 const TUNE = require('./pvp-tuning.json');

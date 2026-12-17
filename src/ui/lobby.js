@@ -350,7 +350,7 @@ class Lobby {
     const pips = $('rdyWho')?.children; if (pips) slots.forEach((s2, i) => pips[i]?.classList.toggle('ok', !!s2.ready));
   }
   patch(id, text) { const e = $(id); if (e && e.textContent !== text) e.textContent = text; }
-  mapName(id) { return { crucible2: 'The Crucible (Lava)', reliquary_bridge: 'Reliquary Bridge', cryo_spire_deck: 'Cryo-Spire Deck', halcyon_atrium: 'Halcyon Atrium', sluiceway: 'The Sluiceway', aegis_kiln: 'Aegis Kiln', sanctum_concourse: 'Sanctum Concourse', ossuary_spire: 'Ossuary Spire', helios_relay: 'Helios Relay' }[id] || id; }
+  mapName(id) { return { practice_range: 'Practice Range', crucible2: 'The Crucible (Lava)', reliquary_bridge: 'Reliquary Bridge', cryo_spire_deck: 'Cryo-Spire Deck', halcyon_atrium: 'Halcyon Atrium', sluiceway: 'The Sluiceway', aegis_kiln: 'Aegis Kiln', sanctum_concourse: 'Sanctum Concourse', ossuary_spire: 'Ossuary Spire', helios_relay: 'Helios Relay' }[id] || id; }
   qr(url) { if (!url) return ''; if (this.qrFor !== url) { this.qrFor = url; try { this.qrS = qrSVG(url, 3); } catch { this.qrS = ''; } } return this.qrS; }
   // ---- first-time controls ----
   showCtl() {
