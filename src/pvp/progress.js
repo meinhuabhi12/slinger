@@ -64,8 +64,8 @@ export const VEINS = [
   { id: 'obsidian', level: 32, name: 'Obsidian Veins', tint: [1, 0.3, 0.1] },
   { id: 'gold', level: 40, name: 'Gold Veins', tint: [1, 0.62, 0.12] },
 ];
-// avatar looks: the five Slinger characters, all free from the start (what others see on my body)
-const LOOK_LVL = { oren: 8, nadia: 16, wren: 24 };
+// avatar looks: the eight character models (Kael and Sable free; the rest unlock by level) (what others see on my body)
+const LOOK_LVL = { oren: 8, nadia: 16, wren: 24, elite_kael: 30, revenant_sable: 36, patient_zero: 40 };
 export const LOOKS = Object.values(CHARACTERS).map((c) => ({ id: c.id, name: c.name, level: LOOK_LVL[c.id] || 1 }));
 
 // 10 challenges, each gives a title. test(s, S) gets the match summary and the saved state (for running totals);

@@ -11,7 +11,7 @@
 // (Co-op story networking is archived with main-062 in /mnt/project-files/archive/main-062-story/.)
 import * as THREE from 'three';
 import { G } from '../game/ctx.js';
-import { makeAvatar } from '../player/avatar.js';
+import { makeAvatar, makeCharacter, AvatarModels } from '../player/avatar.js';
 import { ELEMENTS } from '../player/elements.js';
 import { THEMES, allies } from '../player/themes.js';
 import { charOfSlot, charById } from '../player/characters.js';
@@ -20,7 +20,7 @@ import { TeamColors } from '../pvp/teamcolors.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const RIM_BASE = 0.018, HULLS = new Map(); // gameplay 62: enemy rim thickness (m) and merged hull geometry per body shape
 // gameplay 60: rebuild an avatar when its owner's level, title, look or veins change
-const profKey = (s) => `${s.xl || 0}|${s.ti || ''}|${s.lk || ''}|${s.gv ? 1 : 0}`;
+const profKey = (s) => `${s.xl || 0}|${s.ti || ''}|${s.lk || ''}|${s.gv ? 1 : 0}|${AvatarModels.version}`; // + a character model finished decoding
 import { Pvp } from '../pvp/pvp.js';
 import { Lobby } from './lobby.js';
 
@@ -377,8 +377,9 @@ export const Net = {
     const el = ELEMENTS[THEMES[peer.s.theme]?.element] || null;
     const g = new THREE.Group();
     // gameplay 60: the avatar look they picked in the Locker (else their room slot's character); gold veins at level 40
-    const look = (charById(peer.s.lk) || charOfSlot(peer.slot)).look || {};
-    const body = makeAvatar({ suit: look.suit ?? 0x30343c, hair: look.hair ?? 0x1a1410, longHair: !!look.longHair, accent: peer.s.gv ? [3, 1.9, 0.4] : el ? el.hdr.map((v) => v * 0.4) : [1.2, 1.2, 1.4] });
+    const ch = charById(peer.s.lk) || charOfSlot(peer.slot), look = ch.look || {};
+    // the character model (tools/blender/characters.py); the old procedural body until it has decoded
+    const body = makeCharacter(ch.id, { gold: !!peer.s.gv }) || makeAvatar({ suit: look.suit ?? 0x30343c, hair: look.hair ?? 0x1a1410, longHair: !!look.longHair, accent: peer.s.gv ? [3, 1.9, 0.4] : el ? el.hdr.map((v) => v * 0.4) : [1.2, 1.2, 1.4] });
     body.rotation.order = 'YXZ';
     g.add(body);
     // name tag, tinted by role

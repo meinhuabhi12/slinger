@@ -18,6 +18,10 @@ export const CHARACTERS = {
   4: {
     id: 'wren', look: { hair: 0x8a4a28, longHair: true, suit: 0x2e3038 }, name: 'Wren', full: 'Wren Calloway', pod: 5,
   },
+  // level unlocks from the Locker (gameplay 66): never a room-seat default
+  5: { id: 'elite_kael', look: { hair: 0xd8b04a, suit: 0x6a5226 }, name: 'Elite Kael', full: 'Kael Arden (Elite)', pod: 1 },
+  6: { id: 'revenant_sable', look: { hair: 0x16141c, suit: 0x2a2736 }, name: 'Revenant Sable', full: 'Sable Okafor (Revenant)', pod: 2 },
+  7: { id: 'patient_zero', look: { hair: 0x7a746f, suit: 0x2e2f2a }, name: 'Patient Zero', full: 'Patient Zero', pod: 0 },
 };
 // my character: from my room slot, Kael when not in a room
 export function me() {
