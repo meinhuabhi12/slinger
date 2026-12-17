@@ -370,7 +370,10 @@ class Match {
         const now = Date.now(), a = this.at(from.id, now), b = this.at(to.id, now); if (a && b && Math.hypot(a.x - b.x, a.z - b.z) >= LONG_SHOT_M) from.pv.longK++; }
       for (const a of to.pv.hitBy) if (a !== from && a.team !== to.team) a.pv.a++;
       if (this.rules === 'lastdose') {
-        if (from !== to && from.pv.alive) { from.pv.immuneUntil = Date.now() + TUNE.lastdose.killImmunityS * 1000 / this.speed; from.pv.rate = Math.min(0, from.pv.rate); } // the kill reward: Karma frozen
+        if (from !== to && from.pv.alive) { // the kill reward ("killing for blood"): a burst of Life, Mana Deviation cut, and a short pause of the drain
+          const L = TUNE.lastdose; from.pv.immuneUntil = Date.now() + L.killImmunityS * 1000 / this.speed; from.pv.rate = Math.min(0, from.pv.rate);
+          from.pv.karma = Math.max(0, from.pv.karma * (1 - (L.killDevCut ?? 0.6)) - (L.killDevFlat ?? 0)); this.heal(from, L.killHeal ?? 50); from.pv.hpSent = 0;
+        }
         to.pv.deathSerums = to.pv.serums; // for the recap (the vials drop next)
         this.dropVials(to);
       }
@@ -461,7 +464,7 @@ class Match {
   }
   turn(p) {
     p.pv.deathSerums = p.pv.serums;
-    p.pv.karma = 100; p.pv.turned = true; p.pv.alive = false; p.pv.hp = 0; p.pv.turnedN++; p.pv.d++;
+    p.pv.turned = true; p.pv.alive = false; p.pv.hp = 0; p.pv.turnedN++; p.pv.d++;
     if (this.tm) { this.tm.turn++; if (this.tm.firstDeath == null) this.tm.firstDeath = +((Date.now() - this.liveAt) / 1000).toFixed(1); } // gameplay 68
     this.dropVials(p);
     this.io.broadcast(this.room, { t: 'pvturn', id: p.id });
@@ -510,7 +513,13 @@ class Match {
       if (now < pv.immuneUntil) rate = Math.min(0, rate); // kill immunity: frozen (the Tree still cleanses)
       if (rate !== pv.rate) { pv.rate = rate; changed = true; }
       pv.karma = Math.max(0, Math.min(100, pv.karma + rate * dt)); if (pv.karma > pv.kPeak) pv.kPeak = pv.karma;
-      if (pv.karma >= 100) turning.push(p);
+      // Mana Deviation drains Life, faster the higher it is. Paused by a fresh kill and while the Tree cleanses you.
+      if (!(now < pv.immuneUntil) && !(inTree && holder === p.team) && pv.alive) {
+        const dev = pv.karma / 100; pv.hp -= (LD.drainMin + (LD.drainMax - LD.drainMin) * Math.pow(dev, LD.drainPow || 1.5)) * dt;
+        const r = Math.max(0, Math.round(pv.hp));
+        if (pv.hp <= 0) turning.push(p);
+        else if (r !== pv.hpSentV && now - (pv.hpSent || 0) > 400) { pv.hpSentV = r; pv.hpSent = now; this.io.broadcast(this.room, { t: 'pvhp', id: p.id, hp: r }); }
+      }
     }
     for (const p of turning) this.turn(p); // all in the same tick, so a simultaneous last turn is a draw
     if (turning.length) { this.broadcastState(); this.checkRound(); return; }
@@ -529,7 +538,7 @@ class Match {
       stats: this.players().map((p) => ({ id: p.id, name: p.name, team: p.team, k: p.pv.k, a: p.pv.a, d: p.pv.d, serumsTaken: p.pv.serumsTaken, turned: p.pv.turnedN, dmg: Math.round(p.pv.dmg || 0) })),
     };
     if (st.stats.length) st.mvp = st.stats.slice().sort((a, b) => b.k - a.k || b.dmg - a.dmg)[0].id;
-    if (pv) Object.assign(st, { karma: +pv.karma.toFixed(1), karmaRate: pv.rate, serums: pv.serums, immuneT: +Math.max(0, ((pv.immuneUntil - now) / 1000) * this.speed).toFixed(1), injectT: +Math.max(0, (pv.injectUntil - now) / 1000).toFixed(2), inTide: pv.inTide, turned: pv.turned });
+    if (pv) Object.assign(st, { karma: +pv.karma.toFixed(1), karmaRate: pv.rate, drain: now < pv.immuneUntil || (pv.rate < 0 && pv.hp > 0 && false) ? 0 : +(LD.drainMin + (LD.drainMax - LD.drainMin) * Math.pow(pv.karma / 100, LD.drainPow || 1.5)).toFixed(1), serums: pv.serums, immuneT: +Math.max(0, ((pv.immuneUntil - now) / 1000) * this.speed).toFixed(1), injectT: +Math.max(0, (pv.injectUntil - now) / 1000).toFixed(2), inTide: pv.inTide, turned: pv.turned });
     return st;
   }
   // gameplay 60: per-round challenge stats (winners: rounds won, Last Breath = won after 90+ Karma, Ghost = won

@@ -1,11 +1,11 @@
 // gameplay 59: PvP balance bot. Plays full Last Dose / Duel matches with ws bots against a real server and writes
-// release/PVP_BALANCE.md (+ release/pvp-balance.json): round length and how rounds end, kills, Karma turns, serums,
+// release/PVP_BALANCE.md (+ release/pvp-balance.json): round length and how rounds end, kills, Mana Deviation turns, serums,
 // ult charge and use, the Tree, and each theme's numbers.
 //   NODE_PATH=<ws> node tools/tests/pvp-bot.mjs [mode=3v3] [rooms=2] [minutes=20] [aim=0.03] [style=rush|hold]
 //   e.g. node tools/tests/pvp-bot.mjs 5v5 1 25     (own server on :8797, real-time clock, PVP_NO_MOVECHECK)
 // Bots: grid path-finding over the map boxes, push to the Tree, stay inside the Tide, fight anything in sight
 // (aim error ~N(0, aim) rad, half aimed at the head), blast up close, Q when it makes sense, F when charged and
-// useful, inject above 65 Karma when no enemy is in sight, go to the Tree when out of serums, pick up vials.
+// useful, inject above 65 Mana Deviation when no enemy is in sight, go to the Tree when out of serums, pick up vials.
 // Caveats: no jumping or high ground, perfect awareness of what is in line of sight, no sound cues, reaction 0.25 s.
 import { createRequire } from 'module';
 import { spawn } from 'child_process';
@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const WS = require(process.env.NODE_PATH ? path.join(process.env.NODE_PATH, 'ws') : 'ws');
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const TUNE = JSON.parse(fs.readFileSync(path.join(root, 'server/pvp-tuning.json')));
-const [MODE = '3v3', ROOMS = '2', MINUTES = '20', AIM = '0.03', STYLE = 'rush'] = process.argv.slice(2); // STYLE rush | hold (hold your half until Karma 35 or the Tide moves)
+const [MODE = '3v3', ROOMS = '2', MINUTES = '20', AIM = '0.03', STYLE = 'rush'] = process.argv.slice(2); // STYLE rush | hold (hold your half until Mana Deviation 35 or the Tide moves)
 const PORT = +(process.env.PORT || 8797), SIZE = { '1v1': 1, '2v2': 2, '3v3': 3, '5v5': 5 }[MODE], AIMS = +AIM;
 const RUN = 6.0, TICK = 66;
 if (process.env.PVP_TUNE) { const mg = (a, b) => { for (const k of Object.keys(b)) { if (b[k] && typeof b[k] === 'object' && a[k] && typeof a[k] === 'object') mg(a[k], b[k]); else a[k] = b[k]; } }; mg(TUNE, JSON.parse(process.env.PVP_TUNE)); } // same tuning as the server
@@ -150,13 +150,13 @@ async function room(code) {
     const th = b.theme || s.players.find((p) => p.id === b.id)?.theme || 'vanguard', W = TUNE.lmb[th];
     const ld = s.rules === 'lastdose', karma = s.karma || 0, serums = s.serums || 0, tree = s.tree || { x: 0, z: 0, r: 6 }, tide = s.tide?.r ?? 999;
     if (seen.length) b.seeT += dt; else b.seeT = 0;
-    // Karma: inject when safe
+    // Mana Deviation: inject when safe
     if (ld && serums > 0 && !seen.length && now > b.injT && (karma >= 65 || (TUNE.lastdose.serumLife && myHp(b) < 0.5 && karma >= 15))) { send(b, { t: 'inject' }); b.injT = now + 1600; S.injects++; if (curRef()) curRef().injects++; }
     // goal
     let goal = { x: tree.x, z: tree.z }, hold = tree.r * 0.6;
     if (ld && karma >= 55 && serums === 0) hold = tree.r * 0.4;
     const vial = ld && serums < 3 && !seen.length ? (s.vials || []).find((v) => Math.hypot(v.x - b.pos.x, v.z - b.pos.z) < 14) : null;
-    // hold style: sit on your own half (35% of the way to the Tree, spread out) until Karma or the Tide pushes you in
+    // hold style: sit on your own half (35% of the way to the Tree, spread out) until Mana Deviation or the Tide pushes you in
     // gameplay 67: during the early-claim window one bot per team (rank 0) goes for the Tree if their team hasn't claimed it
     const claimRun = STYLE === 'hold' && ld && process.env.BOT_CLAIM !== '0' && s.claim && s.claim.left > 0 && !s.claim[b.team] && bots.filter((q) => q.team === b.team).indexOf(b) === 0;
     if (STYLE === 'hold' && ld && b.spawn && karma < 35 && (s.tide?.t ?? 0) < TUNE.lastdose.tideStartS && !claimRun) {
@@ -229,7 +229,7 @@ out.push(`| rounds at the 330 s cap (bots stuck) | ${R.filter((r) => r.dur > 290
 out.push(`| TTK (first damage to kill), median | ${(med(S.ttk) ?? 0).toFixed(2)} s (n ${S.ttk.length}) |`);
 out.push(`| rounds with a serum used | ${pct(R.filter((r) => r.injects > 0).length)} |`);
 out.push(`| rounds that reached the Tide (120 s+) | ${pct(R.filter((r) => r.tideIn).length)} |`);
-out.push(`| kills per round | ${(R.reduce((s, r) => s + r.kills, 0) / n).toFixed(1)} |`, `| Karma turns per round | ${(R.reduce((s, r) => s + r.turns, 0) / n).toFixed(2)} |`);
+out.push(`| kills per round | ${(R.reduce((s, r) => s + r.kills, 0) / n).toFixed(1)} |`, `| Mana Deviation turns per round | ${(R.reduce((s, r) => s + r.turns, 0) / n).toFixed(2)} |`);
 out.push(`| first kill at (median) | ${Math.round(med(R.map((r) => r.firstKill)) ?? 0)} s |`, `| Tree held (s per round): A ${(R.reduce((s, r) => s + r.tree.A, 0) / n).toFixed(0)}, B ${(R.reduce((s, r) => s + r.tree.B, 0) / n).toFixed(0)} | |`);
 out.push(`| serum injects per player per round | ${(S.injects / (n * SIZE * 2)).toFixed(2)} |`);
 out.push(`| ults charged per player per round | ${((S.ults.charged || 0) / (n * SIZE * 2)).toFixed(2)} (a full charge, used or not) |`);

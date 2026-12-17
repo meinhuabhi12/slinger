@@ -10,7 +10,7 @@ import { skillIcon } from './icons.js';
 import './touchskin.js'; // restyles the touch controls (src/engine/touch.js) to match the HUD
 import './pvp.js'; // PvP round HUD, altar pick, scoreboards (reads G.pvp)
 import './portal.js';
-import './karma.js'; // Karma / serum / sapling HUD (Last Dose), reads G.pvp
+import './karma.js'; // Mana Deviation / serum / sapling HUD (Last Dose), reads G.pvp
 import './range.js'; // practice range HUD (reads G.range, gameplay 57)
 import { saveData, loadData } from '../game/ctx.js';
 

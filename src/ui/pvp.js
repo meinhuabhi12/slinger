@@ -317,7 +317,7 @@ class PvpUI {
       const k = R.killer, th = k?.theme, c = R.cause === 'karma' ? '#a866ff' : col(th);
       $('pvpRecap').style.setProperty('--rc', c);
       const part = R.part === 'head' ? ' · headshot' : '';
-      const head = R.cause === 'karma' ? `<span class="ic" style="color:#a866ff">${skillIcon('mender', 'q')}</span><div><small>Turned</small><b>Your Karma hit 100</b><span class="rs">${R.serums != null ? `${R.serums} serum${R.serums === 1 ? '' : 's'} left` : ''}</span></div>`
+      const head = R.cause === 'karma' ? `<span class="ic" style="color:#a866ff">${skillIcon('mender', 'q')}</span><div><small>Drained</small><b>Mana Deviation drained your life</b><span class="rs">${R.serums != null ? `${R.serums} serum${R.serums === 1 ? '' : 's'} left` : ''}</span></div>`
         : R.cause === 'ring' ? `<div><small>Down</small><b>Caught by the ring</b><span class="rs">Stay inside the circle as it closes</span></div>`
         : R.cause === 'self' || !k ? `<div><small>Down</small><b>You took yourself out</b></div>`
         : `<span class="ic">${skillIcon(th, R.slot || 'lmb')}</span><div><small>Killed by</small><b>${esc(k.name)}</b><span class="rs">${th ? THEMES[th].name : ''}${R.slot ? ' · ' + esc(short(THEMES[th]?.skills?.[R.slot] || R.slot)) : ''}${part}${k.dist != null ? ` · ${Math.round(k.dist)} m` : ''}</span></div><div class="hp"><small>Their life</small>${k.alive === false ? 'dead' : `${Math.round(k.hp ?? 0)}/${Math.round(k.max ?? 100)}`}</div>`;
@@ -428,7 +428,7 @@ class PvpUI {
       const k = by(f.killer), v = by(f.victim), mine = f.killer === P.me || f.victim === P.me;
       const tc = (p) => (p.team === a ? 'a' : 'b');
       if (f.cause === 'ring') return `<div class="kf ${mine ? 'me' : ''}"><span class="${tc(v)}">${esc(v.name)}</span><span class="turnd rg">the ring</span></div>`;
-      if (f.cause === 'turned' || !f.killer) return `<div class="kf ${mine ? 'me' : ''}"><span class="${tc(v)}">${esc(v.name)}</span><span class="turnd">turned</span></div>`;
+      if (f.cause === 'turned' || !f.killer) return `<div class="kf ${mine ? 'me' : ''}"><span class="${tc(v)}">${esc(v.name)}</span><span class="turnd">drained</span></div>`;
       return `<div class="kf ${mine ? 'me' : ''}"><span class="${tc(k)}">${esc(k.name)}</span><span class="ic" style="color:${col(f.theme || k.theme)}">${skillIcon(f.theme || k.theme, f.slot || 'lmb')}</span>${f.head ? hs : ''}<span class="${tc(v)}">${esc(v.name)}</span></div>`;
     }).join(''));
   }
@@ -493,7 +493,7 @@ class PvpUI {
       <td class="${s.id === P.mvp ? 'mvp' : ''}"><span class="who"><span class="ic" style="color:${col(th(s.id))}">${skillIcon(th(s.id), 'f')}</span>${this.who(pl.find((p) => p.id === s.id), s.name)}${s.id === P.mvp ? ' <em class="mvpb">MVP</em>' : ''}</span></td>
       <td>${s.k || 0}</td><td>${s.a || 0}</td><td>${s.d || 0}</td><td>${s.serumsTaken || 0}</td><td>${s.turned || 0}</td><td>${Math.round(s.dmg || 0)}</td></tr>`;
     const team = (tm) => P.stats.filter((s) => (s.team === a) === (tm === a)).sort((x, y) => (y.k || 0) - (x.k || 0) || (y.dmg || 0) - (x.dmg || 0)).map(row).join('');
-    return `<table class="pvpSB ld"><tr><th>Player</th><th>K</th><th>A</th><th>D</th><th title="Serums taken">Serums</th><th title="Times turned">Turned</th><th>Dmg</th></tr>${team(a)}<tr class="gap"><td colspan="7"></td></tr>${team(a === 'A' ? 'B' : 'A')}</table>`;
+    return `<table class="pvpSB ld"><tr><th>Player</th><th>K</th><th>A</th><th>D</th><th title="Serums taken">Serums</th><th title="Times drained to death by Mana Deviation">Drained</th><th>Dmg</th></tr>${team(a)}<tr class="gap"><td colspan="7"></td></tr>${team(a === 'A' ? 'B' : 'A')}</table>`;
   }
   roundCard(P) {
     const [a, b] = this.sides(P), won = P.roundWinner === a;

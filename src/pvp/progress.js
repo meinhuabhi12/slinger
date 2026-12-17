@@ -42,7 +42,7 @@ export const TITLES = [
   { id: 'recruit', level: 1, name: 'Recruit' },
   { id: 'slinger', level: 2, name: 'Slinger' },
   { id: 'spellweaver', level: 5, name: 'Spell-Weaver' },
-  { id: 'karma_master', level: 25, name: 'Karma Master' },
+  { id: 'karma_master', level: 25, name: 'Deviation Master' },
   { id: 'halcyon_vet', level: 35, name: 'Halcyon Veteran' },
   { id: 'patient_zero', level: 40, name: 'Patient Zero' },
   // milestone titles: earned by finishing 3 / 6 / all 10 challenges
@@ -71,13 +71,13 @@ export const LOOKS = Object.values(CHARACTERS).map((c) => ({ id: c.id, name: c.n
 // 10 challenges, each gives a title. test(s, S) gets the match summary and the saved state (for running totals);
 // cur(S) is the progress the Locker shows.
 export const CHALLENGES = [
-  { id: 'lastbreath', name: 'Last Breath', desc: 'Win a round after reaching 90% Karma', title: 'Last Breath', goal: 1, val: (s) => s.lastBreath },
+  { id: 'lastbreath', name: 'Last Breath', desc: 'Win a round after reaching 90% Mana Deviation', title: 'Last Breath', goal: 1, val: (s) => s.lastBreath },
   { id: 'sharp', name: 'Sharpshooter', desc: '3 headshots in one round', title: 'Sharpshooter', goal: 3, val: (s) => s.hsBest },
   { id: 'rootbound', name: 'Rootbound', desc: 'Hold the Tree for 60 s in one match', title: 'Rootbound', goal: 60, val: (s) => s.treeS },
   { id: 'sweep', name: 'Clean Sweep', desc: 'Take down the whole enemy team in one round', title: 'Clean Sweep', goal: 1, val: (s) => s.sweeps },
   { id: 'hoarder', name: 'Vial Hoarder', desc: 'Pick up 5 serums in one match', title: 'Vial Hoarder', goal: 5, val: (s) => s.serums },
   { id: 'ghost', name: 'Ghost', desc: 'Win a round without taking any damage', title: 'Ghost', goal: 1, val: (s) => s.ghost },
-  { id: 'comeback', name: 'Comeback', desc: 'Win a match after being 0-2 down', title: 'Never Turned', goal: 1, val: (s) => (s.comeback ? 1 : 0) },
+  { id: 'comeback', name: 'Comeback', desc: 'Win a match after being 0-2 down', title: 'Never Drained', goal: 1, val: (s) => (s.comeback ? 1 : 0) },
   { id: 'longshot', name: 'Long Shot', desc: 'Take someone down from 30 m or more', title: 'Long Shot', goal: 1, val: (s) => s.longK },
   { id: 'duelist', name: 'Duelist', desc: 'Win 5 Duel matches', title: 'Duelist', goal: 5, total: 'duelWins' },
   { id: 'regular', name: 'Lab Regular', desc: 'Finish 25 matches', title: 'Lab Regular', goal: 25, total: 'matches' },

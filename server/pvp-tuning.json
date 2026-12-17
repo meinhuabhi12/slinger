@@ -137,8 +137,10 @@
   "freezeR": 1.2
  },
  "lastdose": {
-  "_doc": "Last Dose (3v3/5v5, brainstorm/pvp-karma-mode.md v2). Karma 0-100, turn at 100.",
-  "karmaRate": 0.5,
+  "_doc": "Last Dose (3v3/5v5, brainstorm/pvp-karma-mode.md v2). Mana Deviation 0-100 (internal name karma): drains Life drainMin..drainMax hp/s by (dev/100)^drainPow; a kill heals killHeal and cuts deviation by killDevCut.",
+  "karmaRate": 1.0,
+  "drainMin": 0.5, "drainMax": 5, "drainPow": 1.5,
+  "killHeal": 50, "killDevCut": 0.6,
   "tideRate": 5,
   "serumStart": 2,
   "serumMax": 3,

@@ -106,11 +106,11 @@ export const Pvp = {
     if (row?.team && row.team !== P.myTeam) { P.myTeam = row.team; G.net.team = row.team; }
     P.bench = s.bench || []; P.duelrot = !!s.duelrot; P.winnerId = s.winnerId || null; P.duelWins = s.duelWins || null;
     if (P.bench.some((b) => b.id === P.me) !== !!P.benched) this.onBench(!P.benched);
-    // Last Dose (gameplay 49): my Karma/serums/immunity, the Tide, the sapling, vials and the round stats
+    // Last Dose (gameplay 49): my Mana Deviation/serums/immunity, the Tide, the sapling, vials and the round stats
     P.rules = s.rules || 'duel';
     if (P.rules === 'lastdose') {
       const wasTurned = P.turned;
-      for (const k of ['karma', 'karmaRate', 'serums', 'serumMax', 'immuneT', 'immuneMax', 'injectT', 'injectMax', 'inTide', 'turned', 'tide', 'tree', 'vials', 'claim', 'stats', 'mvp', 'roundTime']) if (s[k] !== undefined) P[k] = s[k];
+      for (const k of ['karma', 'karmaRate', 'drain', 'serums', 'serumMax', 'immuneT', 'immuneMax', 'injectT', 'injectMax', 'inTide', 'turned', 'tide', 'tree', 'vials', 'claim', 'stats', 'mvp', 'roundTime']) if (s[k] !== undefined) P[k] = s[k];
       if (P.turned && !wasTurned) this.onTurned();
     }
     // keep my optimistic lock until the server has had time to answer it
@@ -184,7 +184,7 @@ export const Pvp = {
       Vo.tree();
       if (me) G.audio?.play('chargeReady', null, 0.8, 0.8); return;
     }
-    if (m.a === 'tide') { G.pvpUI?.banner?.('Karma Tide', m.full ? `The whole arena floods in ${m.in} s: only the Tree holds` : `The safe ring shrinks in ${m.in} s`); G.audio?.play('rumble', null, 0.6); return; }
+    if (m.a === 'tide') { G.pvpUI?.banner?.('Deviation Tide', m.full ? `The whole arena floods in ${m.in} s: only the Tree holds` : `The safe ring shrinks in ${m.in} s`); G.audio?.play('rumble', null, 0.6); return; }
     const self = m.from === G.pvp?.me;
     if (m.a === 'vial') { if (self) { G.audio?.play('pickup', null, 0.8); G.hud?.toast('Serum taken'); } return; }
     const peer = self ? null : G.net.peers.get(m.from);
@@ -299,7 +299,7 @@ export const Pvp = {
       else this.castF(th);
     }
   },
-  // Last Dose: inject a serum (1.2 s, hands busy, slowed); the server lowers Karma when it finishes
+  // Last Dose: inject a serum (1.2 s, hands busy, slowed); the server lowers Mana Deviation when it finishes
   inject() {
     const pv = G.pvp;
     if (!pv || pv.rules !== 'lastdose' || this.srvPhase !== 'live' || !G.player.alive || pv.injectT > 0) return;

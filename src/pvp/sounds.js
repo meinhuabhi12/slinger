@@ -3,7 +3,7 @@
 //   Scaled live by G.settings.footsteps (0..1, Settings slider from UI 36). Through a wall they are muffled, not mute.
 // - Cast tells: an element timbre on every enemy or ally RMB blast / Q / F, heard ~25-30 m (see Pvp.onFx).
 // - Serum inject and Tree capture cues both teams hear (Last Dose).
-// - Low Life heartbeat for yourself (below 35% Life; the Karma heartbeat from 80 Karma takes over when faster).
+// - Low Life heartbeat for yourself (below 35% Life; the Mana Deviation heartbeat from 80 Mana Deviation takes over when faster).
 import { G } from '../game/ctx.js';
 import { Vo } from './vo.js';
 
@@ -63,7 +63,7 @@ export const PvpSounds = {
     if (h === 'contested') G.audio.play('treeContest', null, 0.6);
     else if (h) G.audio.play(h === pv.myTeam ? 'treeOurs' : 'treeTheirs', null, 0.8);
   },
-  // your own Life under 35%: a heartbeat that quickens as it drops (the Karma one from 80 takes over if faster)
+  // your own Life under 35%: a heartbeat that quickens as it drops (the Mana Deviation one from 80 takes over if faster)
   heart(dt, pv) {
     const P = G.player; if (!P?.alive || this.phase !== 'live') { this.beatT = 0; return; }
     const f = P.health / (P.maxHealth || 100); if (f >= 0.35) { this.beatT = 0; return; }

@@ -1,8 +1,8 @@
 // gameplay 59: spawn protection + death recap, server side, with 4 ws bots in a 2v2 Last Dose room (own server :8796).
 //   NODE_PATH=<ws> node tools/tests/polish.mjs
 // Checks: shots in the first 2 s of a round do nothing (the shooter hears prot); attacking ends your own protection;
-// after 2 s damage lands; a kill sends the victim a recap (killer, Life left, slot/part, Karma, damage log);
-// a Karma turn sends cause 'karma'.
+// after 2 s damage lands; a kill sends the victim a recap (killer, Life left, slot/part, Mana Deviation, damage log);
+// a Mana Deviation turn sends cause 'karma'.
 import { createRequire } from 'module';
 import { spawn } from 'child_process';
 import path from 'path';
@@ -56,7 +56,7 @@ await waitFor(() => b0.msgs.some((m) => m.t === 'pvrecap'), 3000);
 const rc = b0.msgs.find((m) => m.t === 'pvrecap');
 ok(rc?.cause === 'kill' && rc.killer?.id === a0.id && rc.killer.name === 'P' + a0.i && rc.killer.theme === 'warden', 'recap: who killed me, with which theme', rc?.killer);
 ok(rc && rc.killer.hp === row(a0, a0.id)?.hp && rc.killer.max === a0.s.hpMax && rc.killer.dist > 2 && rc.killer.dist < 4.5, 'recap: killer Life left and distance', { hp: rc?.killer?.hp, srv: row(a0, a0.id)?.hp, dist: rc?.killer?.dist });
-ok(rc && rc.slot === 'lmb' && ['head', 'body', 'legs'].includes(rc.part) && typeof rc.karma === 'number' && rc.serums === 2, 'recap: slot, part, my Karma and serums', { slot: rc?.slot, part: rc?.part, karma: rc?.karma, serums: rc?.serums });
+ok(rc && rc.slot === 'lmb' && ['head', 'body', 'legs'].includes(rc.part) && typeof rc.karma === 'number' && rc.serums === 2, 'recap: slot, part, my Mana Deviation and serums', { slot: rc?.slot, part: rc?.part, karma: rc?.karma, serums: rc?.serums });
 const lg = rc?.log?.find((e) => e.id === a0.id);
 ok(lg && lg.dmg >= a0.s.hpMax - 1 && lg.dmg <= a0.s.hpMax && lg.hits >= 3 && lg.slot === 'lmb', 'recap: damage log adds up to my Life', { hpMax: a0.s.hpMax, log: rc?.log });
   ok(a0.s.hpMax === 150, 'Last Dose Life is 150 (gameplay 59b)', a0.s.hpMax);
@@ -64,13 +64,13 @@ ok(!a0.msgs.some((m) => m.t === 'pvrecap'), 'only the victim gets the recap');
 // gameplay 59b: a serum also restores 30 Life (Last Dose)
 { const hp0 = row(a0, a0.id)?.hp; send(a0, { t: 'inject' }); await sleep(1700); const hp1 = row(a0, a0.id)?.hp;
   ok(hp0 < a0.s.hpMax && hp1 === Math.min(a0.s.hpMax, hp0 + 30) && a0.s.serums === 1, 'serum restores 30 Life', { hp0, hp1, serums: a0.s.serums }); }
-// round 2: nobody fights; Karma turns everyone (20x clock): cause karma
+// round 2: nobody fights; Mana Deviation turns everyone (20x clock): cause karma
 await waitFor(() => a0.s?.phase === 'live' && a0.s.round === 2, 30000);
 for (const b of bots) b.msgs = [];
 a0.pos = { x: -28, z: 0 }; a1.pos = { x: -28, z: 4 }; b0.pos = { x: 28, z: 0 }; b1.pos = { x: 28, z: 4 };
 await waitFor(() => bots.some((b) => b.msgs.some((m) => m.t === 'pvrecap')), 30000);
 const kr = bots.map((b) => b.msgs.find((m) => m.t === 'pvrecap')).find(Boolean);
-ok(kr?.cause === 'karma' && kr.killer === null && kr.karma === 100, 'Karma turn: recap cause karma', kr && { cause: kr.cause, karma: kr.karma });
+ok(kr?.cause === 'karma' && kr.killer === null && kr.karma === 100, 'Mana Deviation turn: recap cause karma', kr && { cause: kr.cause, karma: kr.karma });
 clearInterval(pump); for (const b of bots) b.w.close(); srv.kill();
 console.log(fails ? `FAIL (${fails})` : 'PASS');
 process.exit(fails ? 1 : 0);

@@ -3,3 +3,11 @@ time,mode,rules,map,players,round,length_s,first_contact_s,first_kill_s,first_de
 2026-12-17T16:33:19.828Z,1v1,duel,reliquary_bridge,2,1,10.2,7.4,10.2,10.2,1,0,0,0,0,,0,warden,vanguard,A,elim,0
 2026-12-17T16:33:58.423Z,1v1,duel,cryo_spire_deck,2,1,15.1,11.9,15.1,15.1,1,0,0,0,0,,0,warden,vanguard,A,elim,0
 2026-12-17T16:54:06.383Z,1v1,duel,reliquary_bridge,2,1,10.4,7.6,10.4,10.4,1,0,0,0,0,,0,warden,vanguard,A,elim,0
+2026-12-17T17:37:00.318Z,3v3,lastdose,aegis_kiln,6,1,4.1,,,4.1,0,0,6,0,0,,1,conductor+mender+vanguard,conductor+mender+vanguard,,draw,1
+2026-12-17T17:37:11.425Z,3v3,lastdose,aegis_kiln,6,2,4.1,2,2.5,2.5,1,0,4,0,0,,1,conductor+mender+vanguard,conductor+mender+vanguard,B,elim,1
+2026-12-17T17:37:22.529Z,3v3,lastdose,aegis_kiln,6,3,4.1,2.1,2.7,2.7,3,0,0,0,1,,1,conductor+mender+vanguard,conductor+mender+vanguard,A,elim,0
+2026-12-17T17:37:33.492Z,3v3,lastdose,aegis_kiln,6,4,3.9,2,2.5,2.5,1,0,2,0,0,,1,conductor+mender+vanguard,conductor+mender+vanguard,A,elim,1
+2026-12-17T17:38:04.658Z,3v3,lastdose,halcyon_atrium,6,1,13.6,,,13.6,0,0,6,0,0,,1,conductor+mender+vanguard,conductor+mender+vanguard,,draw,1
+2026-12-17T17:38:24.708Z,3v3,lastdose,halcyon_atrium,6,2,13,2.2,3,3,3,0,0,0,1,,1,conductor+mender+vanguard,conductor+mender+vanguard,B,elim,0
+2026-12-17T17:38:37.518Z,3v3,lastdose,halcyon_atrium,6,3,5.8,2.2,3,3,3,0,0,0,0,,1,conductor+mender+vanguard,conductor+mender+vanguard,A,elim,0
+2026-12-17T17:38:50.329Z,3v3,lastdose,halcyon_atrium,6,4,5.8,2.2,3,3,3,0,0,0,0,,1,conductor+mender+vanguard,conductor+mender+vanguard,A,elim,0

@@ -32,7 +32,7 @@ export const Ring = {
     if ((this.humT -= dt) <= 0 && d > r - 3) { this.humT = 0.9; G.audio?.play('ringHum', { x: P.pos.x * r / Math.max(d, 0.1), y: 1.5, z: P.pos.z * r / Math.max(d, 0.1) }, 0.7, 1, { maxD: 12 }); }
     if (out && (this.burnT -= dt) <= 0) { this.burnT = 0.5; G.audio?.play('ringBurn', null, 0.8); }
   },
-  // red edge glow (the Karma tint is purple; LastDose is off in Duel so the post uniforms are free)
+  // red edge glow (the Mana Deviation tint is purple; LastDose is off in Duel so the post uniforms are free)
   edge(v, dt) {
     this.glow += (v - this.glow) * Math.min(1, dt * 5);
     const U = G.renderer?.U; if (!U) return;
