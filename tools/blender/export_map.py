@@ -23,6 +23,7 @@ META = {  # id: (display name, modes, theme, open spawn sightlines allowed)
     'sanctum_concourse': ('Sanctum Concourse', ['5v5'], 'THEME', 2),
     'ossuary_spire': ('Ossuary Spire', ['5v5'], 'THEME', 0),
     'helios_relay': ('Helios Relay', ['5v5'], 'THEME', 0),
+    'practice_range': ('Practice Range', [], 'THEME', 99),  # no modes: never drawn for a match, used only by the offline range
 }
 r2 = lambda v: round(v * 20) / 20  # 5 cm
 

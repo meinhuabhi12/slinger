@@ -114,7 +114,7 @@ function updateNumbers(dt) {
 // ---------- the range ----------
 export const Range = {
   on: false, match: null, room: null, me: null, dummies: [], timer: 0, q: [], lag: 0, t0: 0,
-  hits: [], resetHold: 0, mapId: 'reliquary_bridge',
+  hits: [], resetHold: 0, mapId: 'practice_range',
 
   // LocalNet: what pvp.js/net.js send goes to the local Match; what the Match sends comes back through Net.onMessage
   recv(m) {
@@ -136,7 +136,7 @@ export const Range = {
 
   enter(mapId, o = {}) {
     if (this.on) this.stop();
-    const id = MAPS[mapId] ? mapId : MAPS[qs().get('range')] ? qs().get('range') : 'reliquary_bridge';
+    const id = MAPS[mapId] ? mapId : MAPS[qs().get('range')] ? qs().get('range') : 'practice_range';
     this.mapId = id; this.lag = Math.min(250, Math.max(0, Number(qs().get('lag')) || 0));
     const Net = G.net;
     if (Net.room) Net.leave(); // out of any real room, but the server socket stays up: the quick queue keeps running while you practise (gameplay 58)
