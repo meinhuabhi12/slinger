@@ -2,6 +2,13 @@
 Newest first. Every thread's finished work is merged here; the current build is always
 /mnt/project-files/main/slinger.html and /mnt/project-files/main/slinger-source.zip.
 
+## 2026-12-17 · main-088
+- Eight Blender maps playable (tools/blender/export_map.py turns each script into server/maps/<id>.json + src/levels/glb/<id>.js):
+  1v1 Reliquary Bridge, Cryo-Spire Deck; 3v3 Halcyon Atrium, The Sluiceway, Aegis Kiln; 5v5 Sanctum Concourse, Ossuary Spire,
+  Helios Relay. Collision = box parts + 0.25 m voxel boxes (point-symmetric); visuals = gzip+base64 glb (+~430 KB). Sluiceway,
+  Ossuary Spire and Helios Relay got a tall spawn screen (spawn sightlines 6/14/12 -> 0). check.py knows raised spawns and `sightAllow`.
+  Server changed (new maps): the laptop needs the new server files.
+
 ## 2026-12-14 · main-087
 - Gameplay 68b-telemetry-test (tools/tests/telemetry.mjs only): 6 min default run, needs 1+ Last Dose row, Tree-claim check only
   with 3+ Last Dose rows. Test-only; game and server identical to main-086 (preview not republished).

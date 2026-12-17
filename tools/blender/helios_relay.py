@@ -569,6 +569,10 @@ def build():
     for k, y in enumerate((-8.0, -4.0, 0.0, 4.0, 8.0), 1):
         A.append(make_spawn("SPAWN_A_%d" % k, SPN, (-38.0, y, 0.0), 0.0))
 
+    # ---- spawn screen: 3.5 m tall baffle in front of the five spawns (tall cover; mirror = Team B) ----
+    bm = bmesh.new(); add_box(bm, -35.0, 0, 0.0, 0.8, 18.0, 3.5, 0); add_box(bm, -35.0, 0, 3.4, 1.0, 18.2, 0.2, 1)
+    A.append(collision(finish_obj("COL_SpawnScreen_A", bm, [M["TITAN"], M["BRASS"]], COL)))
+
     mirror_all(A)
     make_edge_barriers("COL_BARRIER_SkyEdges", COL, lambda x, y: _walk_a(x, y) or _walk_a(-x, -y), 44.0, 34.0)
     make_sun_and_world(LGT, (1.0, 0.95, 0.85), "#a9c8e8", mist=0.001)

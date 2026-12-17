@@ -10,9 +10,9 @@ const VOID_FILL = { ...FILL, low: '#6a6f78', step: '#9a9fa8' }; // chasm maps: t
 
 function minimap(M, S = 8) {
   const [W, D] = M.size, w = W * S, h = D * S, X = (x) => (x + W / 2) * S, Z = (z) => (z + D / 2) * S;
-  const boxes = M.boxes.filter((b) => b[6] !== 'ghost').map((b) => `<rect x="${X(b[0])}" y="${Z(b[2])}" width="${(b[3] - b[0]) * S}" height="${(b[5] - b[2]) * S}" fill="${(M.void ? VOID_FILL : FILL)[b[6]] || '#444'}"/>`).join('');
+  const boxes = M.boxes.filter((b) => b[6] !== 'ghost').map((b) => `<rect x="${X(b[0])}" y="${Z(b[2])}" width="${(b[3] - b[0]) * S}" height="${(b[5] - b[2]) * S}" fill="${(M.lavaY != null ? VOID_FILL : FILL)[b[6]] || '#444'}"/>`).join('');
   const dots = (arr, c) => arr.map((s) => `<circle cx="${X(s[0])}" cy="${Z(s[1])}" r="3.4" fill="${c}"/>`).join('');
-  return `<svg viewBox="0 0 ${w} ${h}" width="100%" shape-rendering="crispEdges"><rect width="${w}" height="${h}" fill="${M.void ? '#5a1c08' : '#10161d'}" stroke="#8aa" stroke-width="2"/>${boxes}${dots(M.spawns.A, '#4cc9ff')}${dots(M.spawns.B, '#ff8a47')}</svg>`;
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" shape-rendering="crispEdges"><rect width="${w}" height="${h}" fill="${M.lavaY != null ? '#5a1c08' : '#10161d'}" stroke="#8aa" stroke-width="2"/>${boxes}${dots(M.spawns.A, '#4cc9ff')}${dots(M.spawns.B, '#ff8a47')}</svg>`;
 }
 
 export const MapPreview = {
@@ -30,7 +30,7 @@ export const MapPreview = {
       ['Scale', `${M.size[0]}m × ${M.size[1]}m, compact`],
       ['Modes', `${M.modes.join(', ')}${TUNE.rounds?.[first] ? `, first to ${TUNE.rounds[first]} rounds` : ''}`],
       ['Layout', 'Point-symmetric: both sides get the same lanes, cover and sightlines.'],
-      ...(M.void ? [['Lava pit', 'The floor is a round lava pit crossed by 4 bridges. Falling in is instant elimination.']] : []),
+      ...(M.lavaY != null ? [['Lava pit', 'The floor is a round lava pit crossed by 4 bridges. Falling in is instant elimination.']] : []),
       ['Spawns', `${M.spawns.A.length} per side. Blue on the left, orange on the right.`],
     ].map(([k, v]) => `<div class="mp-row"><b>${k}</b>${v}</div>`).join('');
     $('mpMap').innerHTML = minimap(M);
