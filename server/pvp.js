@@ -431,7 +431,8 @@ class Match {
     this.r0 = Math.hypot(m.size[0], m.size[1]) / 2 + 2; // first safe ring covers the whole arena
     // the sapling stands at the map centre (mirrored spawns make that the fair point); on a centre pillar it grows on top
     const top = m.boxes.filter((b) => b[0] < 0.5 && b[3] > -0.5 && b[2] < 0.5 && b[5] > -0.5).reduce((y, b) => Math.max(y, b[4]), 0);
-    this.tree = { x: 0, y: top, z: 0, r: LD.treeR, holder: null };
+    const tp = m.tree || [0, 0]; // a map can put the Tree elsewhere (the practice range's garden)
+    this.tree = { x: tp[0], y: m.tree ? 0 : top, z: tp[1], r: LD.treeR, holder: null };
   }
   // round clock in Last Dose seconds (PVP_LD_SPEED scales it for tests)
   ldClock(now) { return this.liveAt ? ((now - this.liveAt) / 1000) * this.speed / (this.tideK || 1) : 0; } // 2v2: tide x0.8 (sooner)

@@ -21,6 +21,11 @@ const qs = () => new URLSearchParams(typeof location !== 'undefined' ? location.
 
 // ---------- dummy layout, worked out from any map's spawns and boxes ----------
 function layout(map) {
+  // facility maps (practice_range) carry their own layout from the Blender empties: view, dummies, zones
+  if (map.range) {
+    const R = map.range, v = R.view || [0, 0, 0];
+    return { list: R.dummies.map((d) => ({ ...d })), L: 50, view: { x: v[0], z: v[1], yaw: v[2], d: 0 } };
+  }
   const [ax, az] = map.spawns.A[0], [bx, bz] = map.spawns.B[0];
   const L = Math.hypot(bx - ax, bz - az), fx = (bx - ax) / L, fz = (bz - az) / L, sx = -fz, sz = fx; // forward + side
   const hw = map.size[0] / 2 - 1.5, hd = map.size[1] / 2 - 1.5;
@@ -209,7 +214,7 @@ export const Range = {
     M.hist.set(d.p.id, h);
     d.cx = x; d.cy = y; d.cz = z;
   },
-  active(d) { return this.targets === 'moving' || (this.targets === 'static' ? d.lane === 'static' || d.lane === 'pack' : d.lane === 'strafe' || d.lane === 'peek' || d.lane === 'jump'); },
+  active(d) { return this.targets === 'moving' || (this.targets === 'static' ? d.lane === 'static' || d.lane === 'pack' : d.lane === 'strafe' || d.lane === 'peek' || d.lane === 'jump' || d.lane === 'drone'); },
   tick() {
     if (!this.on || !this.match) return;
     const M = this.match, now = Date.now(), dt = Math.min(0.25, Math.max(0, (now - (this.lastTick || now - SNAP_MS)) / 1000)); this.lastTick = now; // real elapsed time: a busy main thread fires the 50 ms timer late
@@ -231,6 +236,12 @@ export const Range = {
         d.off = Math.max(-d.rail.half, Math.min(d.rail.half, (d.off || 0) + d.dir * 4.5 * dt));
         if (Math.abs(d.off) >= d.rail.half) d.dir = -Math.sign(d.off);
         x += d.rail.sx * d.off; z += d.rail.sz * d.off;
+      } else if (d.lane === 'drone' && d.path) {   // flies a looping path (list of [x, y, z]) at d.speed m/s
+        const P = d.path, n = P.length, sp = d.speed || 5; d.pos = (d.pos ?? Math.random() * 100) + dt * sp;
+        let s = d.pos; const lens = P.map((a, i) => { const b = P[(i + 1) % n]; return Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); }), tot = lens.reduce((q, w) => q + w, 0);
+        s %= tot; let i = 0; while (s > lens[i]) { s -= lens[i]; i++; }
+        const a = P[i], b = P[(i + 1) % n], k = s / lens[i];
+        x = a[0] + (b[0] - a[0]) * k; y = a[1] + (b[1] - a[1]) * k - 1.0; z = a[2] + (b[2] - a[2]) * k; // the body hangs under the drone's path point
       } else if (d.lane === 'jump') y = Math.max(0, Math.sin(d.ph * 2.6)) * 0.9;
       else if (d.lane === 'peek') {
         d.peekT = (d.peekT ?? 1) - dt;
@@ -338,7 +349,21 @@ export const Range = {
     this.dpsPeak = Math.max(this.dpsPeak, dps);
     Object.assign(R, { dps: Math.round(dps), dpsPeak: Math.round(this.dpsPeak), dmg: Math.round(S.dmg), shots: S.shots, hits: S.hits, heads: S.heads, ttk: this.ttk, cooldowns: this.fast ? 'fast' : 'real', queued: !!G.lobby && G.lobby.state === 'queue' });
     if (R.lastHit && now - R.lastHit.at > 1500) R.lastHit = null;
+    this.zones(dt);
     this.drillTick(dt);
+  },
+  // jump-boost vents and dash pads (map.range.zones): walk onto one and it throws you up / forward
+  zones(dt) {
+    const P = G.player, Z = MAPS[this.mapId]?.range?.zones; if (!P || !Z || !P.alive) return;
+    this.zT = Math.max(0, (this.zT || 0) - dt); if (this.zT > 0) return;
+    for (const z of Z) {
+      if (Math.hypot(P.pos.x - z.x, P.pos.z - z.z) > z.r || P.pos.y > 1.0) continue;
+      this.zT = 0.6;
+      if (z.type === 'vent') { P.vel.y = z.power || 15; P.onGround = false; G.audio?.play('jump', null, 0.8, 1.4); }
+      else { P.dashDir.set(z.dx, 0, z.dz); P.dashT = 0.4; G.audio?.play('dash'); }
+      G.fx?.add?.burst?.(new THREE.Vector3(z.x, 0.3, z.z), 24, { speed: 2.5, life: [0.3, 0.7], size: [0.25, 0.05], c0: [0.6, 1.8, 3], c1: [0.1, 0.3, 0.6], grav: z.type === 'vent' ? -2 : 0, drag: 2, up: 1 });
+      break;
+    }
   },
 
   // ---------- 90 s first-time drill (director, brainstorm/pvp-only-loop.md §a) ----------

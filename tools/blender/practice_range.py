@@ -1,6 +1,9 @@
 """
 SLINGER - THE PRACTICE RANGE (solo drill hall, not in matchmaking). Blender bpy build script.
-Looks like the Practice Range card art: a stone hall, wooden ceiling beams, skylights, training dummies on posts in rows.
+Built from NINJA's map overview: Spawn & Gauntlet Armory, Target Practice Range, Movement & Parkour course,
+Elemental Combo Arena, Flight Targeting & Ultimate Range, 1v1 Bot Duel Arena, Simulated Tree & Serum Zone.
+NOT point-symmetric (export_map.py skips the mirroring for this map). Gameplay data for the range is written as empties:
+  RANGE_VIEW (start), RANGE_DUMMY_* (lane, dist, rail_deg, half, path), TREE, ZONE_VENT_*, ZONE_DASH_*.
 
 Run: Blender > Scripting tab > open this file > Run Script (Blender 4.2+ / 5.x).
 Conventions: Z-up, 1 unit = 1 m, deck top at Z = 0. Team A = -X side; Team B is an exact
@@ -20,7 +23,7 @@ emission, transmission and IOR do.
 """
 import bpy, bmesh, math, os
 from math import radians, pi
-from mathutils import Vector
+from mathutils import Vector, Matrix
 from mathutils.kdtree import KDTree
 
 # ----------------------------------------------------------------------------
@@ -37,6 +40,7 @@ PALETTE = {
     "SOOT":   "#85888b", "BONE":  "#e8dcc0", "TITAN": "#515a6c", "BRASS": "#b89352",
     "GLASS":  "#cfe8f0", "EMBER": "#ff7a2a", "STORM": "#6aa8ff",
     "FLAG":   "#66696c", "WOOD":  "#7a4c28", "DUMMY": "#c8b48c", "TARGET": "#d23a2a", "SKY": "#fff0d0",
+    "SAND": "#cdbb98", "GRASS": "#55803f", "TRUNK": "#6b4a30", "LEAF": "#3f7a3a", "DARK": "#3d4046", "FROST": "#8ef0ff", "TIDE": "#5ff0c8", "GOLD": "#ffc860", "CYAN": "#40d8ff",
 }
 
 # ----------------------------------------------------------------------------
@@ -152,6 +156,10 @@ def make_materials():
     _bump(nt, b, 0.1, noise=30.0, scale=(1, 1, 12)); M["WOOD"] = m
     m, nt, b = _new_mat("MAT_DUMMY_CANVAS", P["DUMMY"]); _base(b, P["DUMMY"], 0.8, 0.0); M["DUMMY"] = m
     m, nt, b = _new_mat("MAT_TARGET_RED", P["TARGET"]); _base(b, P["TARGET"], 0.6, 0.0); M["TARGET"] = m
+    for k, col, st in (("FROST", P["FROST"], 3.5), ("TIDE", P["TIDE"], 3.5), ("GOLD", P["GOLD"], 3.0), ("CYAN", P["CYAN"], 3.0)):
+        m, nt, b = _new_mat("MAT_GLOW_" + k, col); _base(b, col, 0.5, 0.0); _emissive(b, col, st); M[k] = m
+    for k, col, r in (("SAND", P["SAND"], 0.85), ("GRASS", P["GRASS"], 0.95), ("TRUNK", P["TRUNK"], 0.9), ("LEAF", P["LEAF"], 0.9), ("DARK", P["DARK"], 0.8)):
+        m, nt, b = _new_mat("MAT_" + k, col); _base(b, col, r, 0.0); M[k] = m
     m, nt, b = _new_mat("MAT_SKYLIGHT", P["SKY"]); _base(b, P["SKY"], 0.5, 0.0)
     _emissive(b, P["SKY"], 3.0); M["SKY"] = m
     return M
@@ -302,25 +310,71 @@ def export_glb():
     print("exported", path)
 
 # ============================================================================
-# THE PRACTICE RANGE  (38 x 18 m stone hall, 7 m high; point-symmetric like the other maps)
+# THE PRACTICE RANGE FACILITY  (about 103 x 86 m; north = +Y; all coordinates below are in the plan frame, OX/OY centre it)
 # ============================================================================
-HALL_X, HALL_Y, HALL_H = 18.0, 9.0, 7.0       # half-length, half-width, wall height
-SKY_X = (-11.0, 0.0, 11.0)                    # skylight centres along X (symmetric)
+OX, OY = 20.5, 1.0
+T = 0.6            # wall thickness
+ELEM = {"ember": "EMBER", "storm": "STORM", "frost": "FROST", "tide": "TIDE"}
 
-def add_dummy(bm, mats_idx, cx, cy, face_y):
-    """Training dummy on a post. Faces +/-Y (face_y = +1 / -1) toward the hall."""
-    s = face_y
-    add_box(bm, cx, cy, 0, 0.5, 0.5, 0.12, mats_idx["WOOD"])               # base plate
-    add_box(bm, cx, cy, 0.12, 0.1, 0.1, 0.95, mats_idx["WOOD"])            # post
-    add_box(bm, cx, cy, 1.0, 0.52, 0.26, 0.62, mats_idx["DUMMY"])          # torso
-    add_box(bm, cx - 0.36, cy, 1.1, 0.14, 0.2, 0.5, mats_idx["DUMMY"])     # arms
-    add_box(bm, cx + 0.36, cy, 1.1, 0.14, 0.2, 0.5, mats_idx["DUMMY"])
-    add_box(bm, cx, cy, 1.64, 0.2, 0.2, 0.14, mats_idx["DUMMY"])           # neck
-    add_box(bm, cx, cy, 1.74, 0.3, 0.28, 0.32, mats_idx["DUMMY"])          # head
-    # bullseye on the chest: red square with a white centre, on the hall-facing side
-    add_box(bm, cx, cy + s * 0.14, 1.18, 0.36, 0.02, 0.36, mats_idx["TARGET"])
-    add_box(bm, cx, cy + s * 0.155, 1.26, 0.2, 0.02, 0.2, mats_idx["BONE"])
-    add_box(bm, cx, cy + s * 0.17, 1.33, 0.07, 0.02, 0.07, mats_idx["TARGET"])
+class Geo:
+    """Boxes accumulate into one mesh per (group, material set); group names start COL_ (collision) or VIS_."""
+    def __init__(s, mats, cols): s.g, s.M, s.cols = {}, mats, cols
+    def _get(s, grp):
+        if grp not in s.g: s.g[grp] = (bmesh.new(), {})
+        return s.g[grp]
+    def box(s, grp, mat, x0, y0, z0, x1, y1, z1):
+        bm, mats = s._get(grp); mi = mats.setdefault(mat, len(mats))
+        add_box(bm, (x0 + x1) / 2 + OX, (y0 + y1) / 2 + OY, z0, x1 - x0, y1 - y0, z1 - z0, mi)
+    def disc(s, grp, mat, cx, cy, r, z0, z1, n=16):
+        bm, mats = s._get(grp); mi = mats.setdefault(mat, len(mats))
+        pts = [(cx + OX + r * math.cos(2 * pi * i / n), cy + OY + r * math.sin(2 * pi * i / n)) for i in range(n)]
+        add_prism_z(bm, pts, z0, z1, mi)
+    def ring(s, grp, mat, cx, cy, r0, r1, z0, z1, n=32):
+        bm, mats = s._get(grp); mi = mats.setdefault(mat, len(mats))
+        for i in range(n):
+            a0, a1 = 2 * pi * i / n, 2 * pi * (i + 1) / n
+            q = [(cx + OX + r0 * math.cos(a0), cy + OY + r0 * math.sin(a0)), (cx + OX + r1 * math.cos(a0), cy + OY + r1 * math.sin(a0)),
+                 (cx + OX + r1 * math.cos(a1), cy + OY + r1 * math.sin(a1)), (cx + OX + r0 * math.cos(a1), cy + OY + r0 * math.sin(a1))]
+            add_prism_z(bm, q, z0, z1, mi)
+    def sphere(s, grp, mat, cx, cy, cz, r):
+        bm, mats = s._get(grp); mi = mats.setdefault(mat, len(mats))
+        n0 = len(bm.faces)
+        try: bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r, matrix=Matrix.Translation((cx + OX, cy + OY, cz)))
+        except TypeError: bmesh.ops.create_icosphere(bm, subdivisions=2, diameter=r, matrix=Matrix.Translation((cx + OX, cy + OY, cz)))
+        for f in bm.faces[n0:]: f.material_index = mi
+    def hwall(s, grp, mat, y, xa, xb, h, doors=(), z0=0.0):
+        cur = xa - T / 2
+        for da, db in sorted(doors):
+            if da - cur > 0.01: s.box(grp, mat, cur, y - T / 2, z0, da, y + T / 2, h)
+            cur = db
+        if xb + T / 2 - cur > 0.01: s.box(grp, mat, cur, y - T / 2, z0, xb + T / 2, y + T / 2, h)
+    def vwall(s, grp, mat, x, ya, yb, h, doors=(), z0=0.0):
+        cur = ya - T / 2
+        for da, db in sorted(doors):
+            if da - cur > 0.01: s.box(grp, mat, x - T / 2, cur, z0, x + T / 2, da, h)
+            cur = db
+        if yb + T / 2 - cur > 0.01: s.box(grp, mat, x - T / 2, cur, z0, x + T / 2, yb + T / 2, h)
+    def seg(s, name, mat, x1, y1, x2, y2, h, col):
+        """a rotated wall segment as its own object (octagon corners)"""
+        L = math.hypot(x2 - x1, y2 - y1) + T * 0.7; bm = bmesh.new(); add_box(bm, 0, 0, 0, L, T, h, 0)
+        ob = finish_obj(name, bm, [s.M[mat]], s.cols["COL_Geometry"], ((x1 + x2) / 2 + OX, (y1 + y2) / 2 + OY, 0), math.atan2(y2 - y1, x2 - x1))
+        collision(ob); return ob
+    def octagon(s, name, mat, cx, cy, hw, c, h):
+        pts = [(cx + hw - c, cy + hw), (cx + hw, cy + hw - c), (cx + hw, cy - hw + c), (cx + hw - c, cy - hw),
+               (cx - hw + c, cy - hw), (cx - hw, cy - hw + c), (cx - hw, cy + hw - c), (cx - hw + c, cy + hw)]
+        for i in (0, 2, 4, 6):   # the four diagonal corner walls
+            a, b = pts[i], pts[(i + 1) % 8]; s.seg("COL_%s_Corner%d" % (name, i // 2), mat, a[0], a[1], b[0], b[1], h, None)
+    def finish(s):
+        for grp, (bm, mats) in s.g.items():
+            order = sorted(mats, key=lambda k: mats[k])
+            ob = finish_obj(grp, bm, [s.M[k] for k in order], s.cols["COL_Geometry" if grp.startswith("COL_") else "VIS_Details"])
+            if grp.startswith("COL_"): collision(ob)
+
+def empty(name, col, x, y, z=0.0, **props):
+    e = bpy.data.objects.new(name, None); e.empty_display_type = "PLAIN_AXES"; e.empty_display_size = 0.6
+    e.location = (x + OX, y + OY, z); col.objects.link(e)
+    for k, v in props.items(): e[k] = v
+    return e
 
 def build():
     clear_scene()
@@ -330,85 +384,158 @@ def build():
     M = make_materials()
     C = make_collections()
     COL, VIS, INST, SPN, LGT = (C[k] for k in ("COL_Geometry", "VIS_Details", "INST_Props", "Spawns", "Lighting"))
-    X, Y, H = HALL_X, HALL_Y, HALL_H
+    G = Geo(M, C)
+    H = 5.5; HH = 7.0                                  # wall heights: rooms / the tall target hall
 
-    # ---- centred, self-symmetric pieces ------------------------------------
-    bm = bmesh.new(); add_box(bm, 0, 0, -1.0, 2 * X, 2 * Y, 1.0)          # flagstone floor, top at Z = 0
-    collision(finish_obj("COL_Floor", bm, [M["FLAG"]], COL))
-    # side walls (long) and end walls: COL boxes, stone
-    for n, (cx, cy, sx, sy) in {"Wall_N": (0, Y + 0.3, 2 * X + 1.2, 0.6), "Wall_S": (0, -Y - 0.3, 2 * X + 1.2, 0.6),
-                                "Wall_E": (X + 0.3, 0, 0.6, 2 * Y), "Wall_W": (-X - 0.3, 0, 0.6, 2 * Y)}.items():
-        bm = bmesh.new(); add_box(bm, cx, cy, 0, sx, sy, H, 0)
-        collision(finish_obj("COL_" + n, bm, [M["SOOT"]], COL))
-    # ceiling: stone strips between the skylights, two side strips over each skylight (visual only)
-    bm = bmesh.new(); sw, sl = 3.4, 7.0                                    # skylight 7 m (X) x 3.4 m (Y)
-    edges = [-X] + [v for c in SKY_X for v in (c - sl / 2, c + sl / 2)] + [X]
-    for i in range(0, len(edges), 2):                                      # full-width strips
-        x0, x1 = edges[i], edges[i + 1]
-        add_box(bm, (x0 + x1) / 2, 0, H, x1 - x0, 2 * Y + 1.2, 0.5, 0)
-    for c in SKY_X:
-        for sy in (-1, 1):                                                 # side strips beside each skylight
-            add_box(bm, c, sy * (sw / 2 + (Y - sw / 2) / 2), H, sl, Y - sw / 2, 0.5, 0)
-    finish_obj("VIS_Ceiling", bm, [M["SOOT"]], VIS)
-    bm = bmesh.new()                                                       # glowing skylight panes
-    for c in SKY_X: add_box(bm, c, 0, H + 0.12, sl, sw, 0.1, 0)
-    finish_obj("VIS_Skylights", bm, [M["SKY"]], VIS)
-    bm = bmesh.new()                                                       # sky void beyond the hall
-    add_box(bm, 0, 0, -0.5, 400, 400, 0.5)
-    finish_obj("VIS_AbyssPlane", bm, [M["FLAG"]], VIS, (0, 0, -15.0))
-    # wooden roof beams: across the hall every 3 m, plus two long ones over the lanes
-    bm = bmesh.new()
-    for i in range(-5, 6):
-        add_box(bm, i * 3.0, 0, H - 0.55, 0.38, 2 * Y, 0.55, 0)
-    for sy in (-1, 1):
-        add_box(bm, 0, sy * 5.6, H - 0.4, 2 * X, 0.3, 0.4, 0)
-    finish_obj("VIS_RoofBeams", bm, [M["WOOD"]], VIS)
-    # wall posts + a brass-free timber rail band along the long walls
-    bm = bmesh.new()
-    for i in range(-5, 6):
-        for sy in (-1, 1): add_box(bm, i * 3.0, sy * (Y - 0.12), 0, 0.36, 0.28, H - 0.6, 0)
-    for sy in (-1, 1): add_box(bm, 0, sy * (Y - 0.1), 2.4, 2 * X, 0.2, 0.16, 0)
-    finish_obj("VIS_WallPosts", bm, [M["WOOD"]], VIS)
-    # a centre-line floor stripe so the lane reads from the spawn
-    bm = bmesh.new(); add_box(bm, 0, 0, 0, 2 * X - 4, 0.12, 0.02, 0)
-    finish_obj("VIS_LaneStripe", bm, [M["SOOT"]], VIS, (0, 0, 0))
+    # ---- ground ----------------------------------------------------------
+    G.box("COL_Floor", "FLAG", -73, -45, -1, 32, 43, 0)
+    G.box("VIS_Ground", "DARK", -300, -300, -1.5, 300, 300, -1.0)
+    # room floors (visual slabs 3 cm over the collision floor)
+    for mat, (x0, y0, x1, y1) in (("SAND", (-52, -44, -20, -24)), ("FLAG", (-48, -24, -26, 28)), ("DARK", (-72, -23, -48, 24)), ("DARK", (-26, 11, 9, 26)),
+                                  ("FLAG", (-26, 26, -1, 42)), ("SAND", (-26, -24, 0, -15)), ("GRASS", (0, -24, 30, 7)), ("DARK", (9, 7, 31, 29)), ("DARK", (-26, -15, 0, 11))):
+        G.box("VIS_Floors", mat, x0, y0, 0, x1, y1, 0.03)
 
-    pairs = []
-    # ---- Team A half ---------------------------------------------------------
-    bm = bmesh.new()                                                       # stone cover block 1.3 m
-    add_box(bm, 0, 0, 0, 3.0, 0.9, 1.3, 0); add_box(bm, 0, 0, 1.3, 3.1, 1.0, 0.08, 0)
-    pairs.append(collision(finish_obj("COL_CoverA1_A", bm, [M["SOOT"]], COL, (-7.5, 3.8, 0))))
-    bm = bmesh.new(); add_box(bm, 0, 0, 0, 0.9, 3.0, 1.3, 0); add_box(bm, 0, 0, 1.3, 1.0, 3.1, 0.08, 0)
-    pairs.append(collision(finish_obj("COL_CoverA2_A", bm, [M["SOOT"]], COL, (-3.5, -3.2, 0))))
-    # dummy bays along both long walls: low stone rail (collision) with dummies on posts behind it
-    bm = bmesh.new(); add_box(bm, 0, 0, 0, 13.0, 0.3, 1.0, 0)
-    pairs.append(collision(finish_obj("COL_BayRailN_A", bm, [M["SOOT"]], COL, (-9.5, Y - 1.6, 0))))
-    bm = bmesh.new(); add_box(bm, 0, 0, 0, 13.0, 0.3, 1.0, 0)
-    pairs.append(collision(finish_obj("COL_BayRailS_A", bm, [M["SOOT"]], COL, (-9.5, -Y + 1.6, 0))))
-    bm = bmesh.new()
-    for k in range(4): add_dummy(bm, {"WOOD": 0, "DUMMY": 1, "TARGET": 2, "BONE": 3}, -14.0 + k * 3.0, 0, -1)
-    dm = [M["WOOD"], M["DUMMY"], M["TARGET"], M["BONE"]]
-    pairs.append(finish_obj("INST_DummyRowN_A", bm, dm, INST, (0, Y - 0.9, 0)))
-    bm = bmesh.new()
-    for k in range(4): add_dummy(bm, {"WOOD": 0, "DUMMY": 1, "TARGET": 2, "BONE": 3}, -14.0 + k * 3.0, 0, 1)
-    pairs.append(finish_obj("INST_DummyRowS_A", bm, dm, INST, (0, -Y + 0.9, 0)))
-    # target boards on the end wall behind the spawn
-    bm = bmesh.new()
-    for sy in (-6, -3, 3, 6):
-        add_box(bm, 0, sy, 1.0, 0.06, 1.0, 1.0, 0); add_box(bm, 0.04, sy, 1.15, 0.03, 0.5, 0.5, 1)
-    pairs.append(finish_obj("VIS_EndTargets_A", bm, [M["WOOD"], M["TARGET"]], VIS, (-X + 0.1, 0, 0)))
-    # lights: warm points under the skylights
-    pairs.append(add_point("PT_Sky_A", LGT, (-11.0, 0.0, 5.5), (1.0, 0.9, 0.7), 900))
-    pairs.append(add_point("PT_Wall_A", LGT, (-15.5, 5.0, 3.0), (1.0, 0.75, 0.45), 300))
-    add_point("PT_Sky_C", LGT, (0.0, 0.0, 5.5), (1.0, 0.9, 0.7), 900)
+    # ---- rooms: walls with doorways ---------------------------------------
+    # armory (x -52..-20, y -44..-24)  +  plaza (x -26..0, y -24..-15)
+    G.hwall("COL_Walls", "SOOT", -44, -52, -20, H)
+    G.vwall("COL_Walls", "SOOT", -52, -44, -24, H)
+    G.vwall("COL_Walls", "SOOT", -20, -44, -24, H)
+    G.hwall("COL_Walls", "SOOT", -24, -52, 0, HH, doors=[(-42, -35), (-26, -21)])      # armory/plaza north wall = hall south wall
+    G.hwall("COL_Walls", "SOOT", -15, -26, 0, H, doors=[(-16, -10)])                  # plaza -> combo arena
+    # target practice hall (x -48..-26, y -24..28)
+    G.vwall("COL_Walls", "SOOT", -48, -24, 28, HH, doors=[(-14, -8), (14, 20)])
+    G.vwall("COL_Walls", "SOOT", -26, -24, 42, HH, doors=[(12, 26)])
+    G.hwall("COL_Walls", "SOOT", 28, -48, -26, HH)
+    # parkour course (x -72..-48, y -23..24), tall walls
+    G.vwall("COL_Walls", "SOOT", -72, -23, 24, 9.0)
+    G.hwall("COL_Walls", "SOOT", -23, -72, -48, 9.0)
+    G.hwall("COL_Walls", "SOOT", 24, -72, -48, 9.0)
+    # corridor (x -26..9, y 11..26)
+    G.hwall("COL_Walls", "SOOT", 11, -26, 9, H, doors=[(-16, -10)])
+    G.hwall("COL_Walls", "SOOT", 26, -26, 9, H, doors=[(-18, -8)])
+    G.vwall("COL_Walls", "SOOT", 9, 11, 26, H, doors=[(16, 22)])
+    # flight targeting hall (x -26..-1, y 26..42), tall
+    G.vwall("COL_Walls", "SOOT", -1, 26, 42, 8.0)
+    G.hwall("COL_Walls", "SOOT", 42, -26, -1, 8.0)
+    # elemental combo arena: octagon centre (-13,-2), 26 wide; flats on x=-26 (hall wall), x=0 (gate to garden), y=11, y=-15 (above)
+    G.octagon("Combo", "SOOT", -13, -2, 13, 7.5, H)
+    G.vwall("COL_Walls", "SOOT", 0, -24, 7, H, doors=[(-22, -17), (-5, 1)])           # garden west wall (plaza gate + combo gate)
+    # tree & serum garden (x 0..30, y -24..7)
+    G.hwall("COL_Walls", "SOOT", -24, 0, 30, H)
+    G.vwall("COL_Walls", "SOOT", 30, -24, 7, H)
+    G.hwall("COL_Walls", "SOOT", 7, 0, 30, H, doors=[(17, 23)])
+    # 1v1 bot duel arena: octagon centre (20,18), 22 wide
+    G.octagon("Duel", "SOOT", 20, 18, 11, 6, H)
+    G.hwall("COL_Walls", "SOOT", 29, 14, 26, H)
+    G.vwall("COL_Walls", "SOOT", 31, 12, 24, H)
 
-    for ob in pairs:
-        mirror(ob, ob.name[::-1].replace("A_", "B_", 1)[::-1])
+    # ---- target practice hall: timber ceiling, skylights, track rails, pylons -----
+    bm_x = [(-48, 28)]
+    for i in range(-11, 13):
+        yy = i * 2.2 + 2
+        if -24 < yy < 28: G.box("VIS_Beams", "WOOD", -48, yy - 0.2, HH - 0.6, -26, yy + 0.2, HH)
+    for xx in (-44, -37, -30): G.box("VIS_Beams", "WOOD", xx - 0.2, -24, HH - 0.45, xx + 0.2, 28, HH - 0.05)
+    sky = [(-18, -10), (-2, 6), (14, 22)]                                              # skylight y spans
+    edges = [-24] + [v for a, b in sky for v in (a, b)] + [28]
+    for i in range(0, len(edges), 2): G.box("VIS_Ceiling", "SOOT", -48.3, edges[i], HH, -25.7, edges[i + 1], HH + 0.5)
+    for a, b in sky:
+        G.box("VIS_Ceiling", "SOOT", -48.3, a, HH, -45.5, b, HH + 0.5); G.box("VIS_Ceiling", "SOOT", -28.5, a, HH, -25.7, b, HH + 0.5)
+        G.box("VIS_Skylights", "SKY", -45.5, a, HH + 0.1, -28.5, b, HH + 0.2)
+    for d, y in ((10, -13), (20, -3), (30, 7), (48, 25)):                                 # popup target tracks: distance rails
+        G.box("VIS_Tracks", "TITAN", -47.4, y - 0.15, 0, -26.6, y + 0.15, 0.06)
+        G.box("VIS_Tracks", "GOLD", -47.4, y - 0.15, 0.06, -26.6, y - 0.1, 0.07)
+    for x in (-43, -37, -31): G.box("COL_Props", "BONE", x - 0.8, 15.7, 0, x + 0.8, 16.3, 2.2)   # firing pylons
+    for x in (-43, -37, -31): G.box("VIS_Props", "TARGET", x - 0.5, 27.5, 1.2, x + 0.5, 27.7, 2.2)   # eye panels on the north wall
+    for y in (-18, 2, 20): G.box("VIS_Beams", "WOOD", -47.6, y - 0.15, 0, -47.4, y + 0.15, 4.0)
 
-    make_spawn("SPAWN_A_1", SPN, (-15.5, 0.0, 0.0), 0.0)
-    make_spawn("SPAWN_B_1", SPN, (15.5, 0.0, 0.0), 180.0)
+    # ---- spawn & gauntlet armory ---------------------------------------------
+    for k, (el, x) in enumerate((("ember", -47), ("storm", -40), ("frost", -34), ("tide", -29))):    # element selection pods
+        G.disc("COL_Props", "TITAN", x, -36, 1.0, 0, 0.5); G.disc("VIS_Props", ELEM[el], x, -36, 0.8, 0.5, 0.55)
+        G.disc("VIS_Props", "TITAN", x, -36, 1.0, 2.6, 2.7)
+        for a in range(4): G.box("VIS_Props", "GLASS", x + 0.95 * math.cos(a * pi / 2 + pi / 4) - 0.05, -36 + 0.95 * math.sin(a * pi / 2 + pi / 4) - 0.05, 0.5, x + 0.95 * math.cos(a * pi / 2 + pi / 4) + 0.05, -36 + 0.95 * math.sin(a * pi / 2 + pi / 4) + 0.05, 2.6)
+    for y in (-42, -39.5, -37, -34.5, -32, -29.5, -27): G.box("COL_Props", "TITAN", -21.6, y - 0.45, 0, -20.4, y + 0.45, 2.1)   # equipment lockers
+    for y in (-41, -37, -33):                                                            # holographic gauntlet pedestals
+        G.disc("COL_Props", "TITAN", -50, y, 0.6, 0, 1.0); G.disc("VIS_Props", "CYAN", -50, y, 0.35, 1.0, 1.9, 8)
+    for x in (-49, -46):                                                                 # ammo / serum calibrators
+        G.box("COL_Props", "TITAN", x - 0.6, -26.6, 0, x + 0.6, -25.4, 1.2); G.box("VIS_Props", "TIDE", x - 0.4, -26.5, 1.2, x + 0.4, -25.5, 1.25)
+    G.box("VIS_Props", "CYAN", -52, -43.9, 3.0, -20, -43.7, 3.3)                         # light band on the south wall
+
+    # ---- movement & parkour course (x -72..-48, y -23..24) ---------------------------
+    for i, (x, z) in enumerate(((-70, 0.5), (-66, 1.0), (-62, 1.5))): G.box("COL_Course", "SAND", x - 2, -22, 0, x + 2, -18, z)     # entry stairs
+    G.box("COL_Course", "SAND", -59, -22, 0, -50, -16, 1.8)                                    # first ledge
+    G.box("COL_Course", "SAND", -71, -9, 0, -64, -2, 3.0)                                      # raised platform (vent)
+    G.box("COL_Course", "SAND", -61, 0, 0, -54, 7, 4.5)                                        # raised platform (vent)
+    for x, y, z in ((-65, 8, 1.2), (-67, 11, 2.4), (-65, 14, 3.6), (-67, 17, 4.8)): G.box("COL_Course", "TITAN", x - 0.6, y - 0.6, 0, x + 0.6, y + 0.6, z)   # climbing pillars
+    G.box("COL_Course", "SAND", -72, 15, 0, -69, 23, 6.0)                                      # high ledge
+    for ya, xa, xb in ((11, -60, -54), (14, -55, -49), (17, -60, -54), (20, -55, -49)): G.box("COL_Course", "FLAG", xa, ya - 0.25, 0, xb, ya + 0.25, 3.2)   # obstacle maze
+    for x, y, r in ((-67, -12, 1.4), (-61, -6, 1.4), (-55, 3, 1.4)):                          # vertical jump-boost vents
+        G.disc("VIS_Pads", "DARK", x, y, r, 0, 0.08); G.ring("VIS_Pads", "CYAN", x, y, r - 0.25, r, 0.08, 0.12, 20)
+    for x, y, a in ((-56, -12, 90), (-52, 6, 90), (-70, -20, 0)):                              # dash pads
+        G.box("VIS_Pads", "DARK", x - 1.2, y - 1.2, 0, x + 1.2, y + 1.2, 0.08)
+        G.box("VIS_Pads", "STORM", x - 0.9, y - 0.12, 0.08, x + 0.9, y + 0.12, 0.12)
+        G.box("VIS_Pads", "STORM", x - 0.12, y - 0.9, 0.08, x + 0.12, y + 0.9, 0.12)
+
+    # ---- elemental combo arena ---------------------------------------------------------
+    for el, x, y in (("ember", -19, 4), ("storm", -7, 4), ("frost", -19, -8), ("tide", -7, -8)):
+        G.disc("COL_Props", "TITAN", x, y, 2.0, 0, 0.3); G.ring("VIS_Props", ELEM[el], x, y, 1.4, 1.9, 0.3, 0.34, 24); G.disc("VIS_Props", ELEM[el], x, y, 0.5, 0.3, 0.36)
+    G.ring("VIS_Props", "GOLD", -13, -2, 4.0, 4.25, 0.03, 0.06, 32)
+
+    # ---- flight targeting & ultimate range ----------------------------------------------
+    for i in range(3):
+        for j in range(3): G.disc("VIS_Props", "TARGET" if (i + j) % 2 else "GOLD", -20 + i * 3 + 1.5, 41.6, 0.5, 1.5 + j * 1.2, 1.55 + j * 1.2, 12)   # ultimate target arrays (wall rounds)
+    for x in (-21, -5): G.box("VIS_Props", "CYAN", x - 1.5, 27, 0, x + 1.5, 29, 0.1)                                                  # drone launch pads
+    G.box("VIS_Props", "GLASS", -22, 41.8, 5.5, -5, 41.9, 7.5)                                                                           # high window
+
+    # ---- simulated tree & serum zone (garden) ---------------------------------------------------
+    tx, ty = 15, -10
+    G.disc("COL_Tree", "TRUNK", tx, ty, 0.5, 0, 3.4, 10)
+    for dx, dy, dz, r in ((0, 0, 5.2, 2.6), (1.8, 0.8, 4.5, 1.9), (-1.7, -0.7, 4.4, 1.8), (0.4, -1.8, 4.6, 1.7), (-0.5, 1.7, 4.7, 1.7)): G.sphere("VIS_Tree", "LEAF", tx + dx, ty + dy, dz, r)
+    G.ring("VIS_Props", "TIDE", tx, ty, 5.85, 6.0, 0.03, 0.07, 48)                                                                        # contested zone boundary (6 m)
+    for y in (-18, -14, -10, -6, -2):                                                                                                     # serum dispenser stations
+        G.box("COL_Props", "TITAN", 28.6, y - 0.6, 0, 29.8, y + 0.6, 1.8); G.box("VIS_Props", "TIDE", 28.5, y - 0.4, 1.0, 28.6, y + 0.4, 1.6)
+    for x, y in ((6, -20), (24, -20)):                                                                                                    # damage DPS meters
+        G.box("COL_Props", "TITAN", x - 0.2, y - 1.0, 0, x + 0.2, y + 1.0, 1.9); G.box("VIS_Props", "GOLD", x + 0.2, y - 0.8, 0.9, x + 0.28, y + 0.8, 1.7)
+    for x, y, sx, sy in ((7, -14, 2.5, 1.0), (23, -5, 1.0, 2.5), (8, 0, 2.5, 1.0), (24, -18, 2.5, 1.0)): G.box("COL_Props", "SOOT", x - sx / 2, y - sy / 2, 0, x + sx / 2, y + sy / 2, 1.3)   # cover structures
+    for x, y in ((2, -22), (28, 5), (2, 5), (28, -22)): G.sphere("VIS_Tree", "LEAF", x, y, 1.0, 1.1)
+
+    # ---- 1v1 bot duel arena ------------------------------------------------------------------------
+    for dx, dy in ((4.5, 4.5), (-4.5, 4.5), (4.5, -4.5), (-4.5, -4.5)): G.box("COL_Props", "SAND", 20 + dx - 0.7, 18 + dy - 0.7, 0, 20 + dx + 0.7, 18 + dy + 0.7, 3.0)   # cover pillars
+    G.ring("VIS_Props", "GOLD", 20, 18, 6.0, 6.2, 0.03, 0.06, 40)                                                                        # sparring pit
+    for x, y, el in ((13.5, 13, "tide"), (26.5, 23, "tide")): G.disc("VIS_Props", ELEM[el], x, y, 1.0, 0.03, 0.08)                         # health / serum pads
+    G.box("VIS_Props", "CYAN", 15, 28.6, 2.0, 25, 28.75, 4.4)                                                                              # duel scoring board
+
+    # ---- spawn, gameplay empties -------------------------------------------------------------------------------
+    make_spawn("SPAWN_A_1", SPN, (-38.5 + OX, -31 + OY, 0.0), 90.0)
+    make_spawn("SPAWN_B_1", SPN, (20 + OX, 18 + OY, 0.0), 270.0)
+    empty("RANGE_VIEW", SPN, -38.5, -31, facing_deg=90.0)
+    empty("TREE", SPN, tx, ty)
+    n = [0]
+    def dummy(lane, x, y, **kw):
+        n[0] += 1
+        if "path" in kw: kw["path"] = ";".join("%g,%g,%g" % (float(a) + OX, float(b) + OY, float(c)) for a, b, c in (q.split(",") for q in kw["path"].split(";")))
+        empty("RANGE_DUMMY_%02d" % n[0], SPN, x, y, lane=lane, **kw)
+    for d, y in ((10, -13), (20, -3), (30, 7), (48, 25)): dummy("static", -37, y, dist=d)                      # tracks along the hall centre line
+    for d, y in ((10, -13), (20, -3), (30, 7)):                                                                # popup targets either side
+        dummy("peek", -43.5, y, dist=d); dummy("peek", -30.5, y, dist=d)
+    for x in (-38.5, -37, -35.5): dummy("pack", x, -8)                                                            # a group of three for blasts
+    dummy("strafe", -37, 2, rail_deg=0, half=8); dummy("strafe", -37, 14, rail_deg=0, half=8); dummy("jump", -41, 18)
+    dummy("drone", -37, 0, path="-44,0,5;-30,0,5;-30,16,6;-44,16,6", speed=6); dummy("drone", -37, 0, path="-30,22,4.5;-44,22,4.5;-44,4,6.5;-30,4,6.5", speed=5)
+    dummy("static", -13, -2); dummy("strafe", -13, 6, rail_deg=0, half=6)                                          # combo arena
+    dummy("static", 20, 26); dummy("strafe", 20, 15, rail_deg=0, half=4); dummy("strafe", 20, 21, rail_deg=0, half=4)   # duel bots
+    dummy("static", 9, -4); dummy("strafe", 15, -3, rail_deg=0, half=6)                                           # tree zone
+    for x in (-20, -17, -14): dummy("pack", x, 35)                                                                   # ultimate arrays
+    dummy("drone", -14, 33, path="-22,30,8;-5,30,8;-5,39,6;-22,39,6", speed=7)
+    for k, (x, y, p) in enumerate(((-67, -12, 15), (-61, -6, 15), (-55, 3, 15))): empty("ZONE_VENT_%d" % k, SPN, x, y, r=1.4, power=p)
+    for k, (x, y, a) in enumerate(((-56, -12, 90), (-52, 6, 90), (-70, -20, 0))): empty("ZONE_DASH_%d" % k, SPN, x, y, r=1.2, dir_deg=a)
+
+    # ---- lights ------------------------------------------------------------------------------------------------
+    for x, y, z, col in ((-37, -8, 5.5, (1, .9, .7)), (-37, 14, 5.5, (1, .9, .7)), (-36, -34, 4.0, (1, .85, .6)), (-13, -2, 4.5, (.9, .95, 1)),
+                         (15, -10, 5.0, (.8, 1, .8)), (20, 18, 4.5, (1, .85, .6)), (-14, 34, 5.0, (.9, .95, 1)), (-60, 0, 6.0, (1, .85, .6))):
+        add_point("PT_%d_%d" % (x, y), LGT, (x + OX, y + OY, z), col, 700)
+
+    G.finish()
     make_sun_and_world(LGT, (1.0, 0.93, 0.82), "#0e1016", mist=0.0)
-    verify_point_symmetry(); report(); export_glb()
+    report(); export_glb()
 
 
 if __name__ == "__main__":
