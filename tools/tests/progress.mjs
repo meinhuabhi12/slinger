@@ -86,7 +86,7 @@ const sb = await ev(() => {
   return { rows, tag };
 });
 const me = sb.rows.find((r) => r.id === 1), mate = sb.rows.find((r) => r.id === 2), hax = sb.rows.find((r) => r.id === 3);
-ok(me.lvl >= 6 && me.title === 'Sharpshooter' && mate.lvl === 12 && mate.title === 'Karma Master', 'scoreboard rows carry level + title (mine and a teammate\'s)', sb.rows);
+ok(me.lvl >= 6 && me.title === 'Sharpshooter' && mate.lvl === 12 && mate.title === 'Deviation Master', 'scoreboard rows carry level + title (mine and a teammate\'s)', sb.rows);
 ok(hax.lvl === 40 && hax.title === null, 'bad peer data: level clamped, unknown title dropped', hax);
 ok(sb.tag?.startsWith('12|karma_master|nadia|0|'), 'teammate name tag builds with level, title and look', sb.tag);
 

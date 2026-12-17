@@ -1,7 +1,7 @@
 // gameplay 60: the end-of-match summary (pvsum) the client turns into local XP. 4 ws bots in a 2v2 Last Dose room,
 // 2 rounds to win (PVP_TUNE), own server :8798.   NODE_PATH=<ws> node tools/tests/progress-server.mjs
 // Round 1: a0 headshots b0 from 31 m and then b1 (Long Shot, Sharpshooter, Clean Sweep) while a1 holds the Tree.
-// Round 2: a0 lets Karma pass 90, cleanses in the Tree, a1 kills both (Last Breath). B never shoots (Ghost for A).
+// Round 2: a0 lets Mana Deviation pass 90, cleanses in the Tree, a1 kills both (Last Breath). B never shoots (Ghost for A).
 // Also: a match that ends in the pick phase sends no summary.
 import { createRequire } from 'module';
 import { spawn } from 'child_process';
@@ -54,7 +54,7 @@ place1();
 await waitFor(() => a0.s?.phase === 'live', 10000); await sleep(2300); // spawn protection
 ok(await kill(a0, b0), 'round 1: a0 headshots b0 from 31 m');
 ok(await kill(a0, b1), 'round 1: a0 takes b1 too');
-// round 2: a0 waits in the open until Karma >= 90, then cleanses in the Tree; a1 kills both
+// round 2: a0 waits in the open until Mana Deviation >= 90, then cleanses in the Tree; a1 kills both
 await waitFor(() => a0.s?.round === 2 && a0.s.phase === 'freeze', 20000);
 [a0, a1] = A(); [b0, b1] = B();
 a0.pos = { ...clear.a }; a1.pos = { x: tree.x, z: tree.z }; b0.pos = { ...clear.b }; b1.pos = { x: clear.a.x + (clear.b.x - clear.a.x) * 0.3, z: clear.a.z + (clear.b.z - clear.a.z) * 0.3 };
@@ -64,7 +64,7 @@ await sleep(9000); send(b0, { t: 'inject' }); send(b1, { t: 'inject' }); await s
 await waitFor(() => (a0.s.karma ?? 0) >= 90, 30000);
 const k90 = a0.s.karma; a0.pos = { x: tree.x, z: tree.z }; a1.pos = { ...clear.a }; await sleep(400); const kin = a0.s.karma;
 await sleep(600);
-ok(k90 >= 90 && k90 < 100 && a0.s.karma < kin, 'round 2: a0 reached 90 Karma and is cleansing in the Tree', { k90, now: a0.s.karma });
+ok(k90 >= 90 && k90 < 100 && a0.s.karma < kin, 'round 2: a0 reached 90 Mana Deviation and is cleansing in the Tree', { k90, now: a0.s.karma });
 await kill(a1, b1); await kill(a1, b0);
 const got = await waitFor(() => bots.every((b) => b.msgs.some((m) => m.t === 'pvsum')), 8000);
 ok(got, 'every player gets a summary when the match ends');
@@ -78,7 +78,7 @@ ok(s0.longK >= 1, 'Long Shot: a 31 m kill counts', s0.longK);
 ok(s0.hsBest >= 3 && s0.heads >= s0.hsBest, 'Sharpshooter: 3+ headshots in one round', { hsBest: s0.hsBest, heads: s0.heads });
 ok(s0.sweeps === 1 && s1.sweeps === 1 && sb.sweeps === 0, 'Clean Sweep: whole enemy team in one round', { a0: s0.sweeps, a1: s1.sweeps });
 ok(s1.treeS >= 10, 'Tree hold seconds counted (game clock)', s1.treeS);
-ok(s0.lastBreath === 1 && s1.lastBreath === 0, 'Last Breath: won a round after 90+ Karma', { a0: s0.lastBreath, a1: s1.lastBreath });
+ok(s0.lastBreath === 1 && s1.lastBreath === 0, 'Last Breath: won a round after 90+ Mana Deviation', { a0: s0.lastBreath, a1: s1.lastBreath });
 ok(s0.ghost === 2 && s1.ghost === 2 && sb.ghost === 0, 'Ghost: won untouched and alive', { a0: s0.ghost, a1: s1.ghost });
 ok(s0.comeback === false && typeof s0.mvp === 'boolean' && (s0.mvp || s1.mvp), 'comeback false, one MVP on the winning side');
 ok(!bots.some((b) => b.msgs.filter((m) => m.t === 'pvsum').length > 1), 'exactly one summary each');

@@ -180,7 +180,7 @@ srv.kill();
   ok(!r2.players.get(3).bench && !r2.players.get(1).bench && r2.players.get(2).bench && r2.players.get(3).team === 'B', 'duel rotation: winner stays, loser sits out', { bench: D.benchList().map((p) => p.id) });
   for (let i = 0; i < 4; i++) { D.endRound('A', 'elim'); if (D.phase !== 'over') D.startRound(); }
   ok(D.phase === 'over' && D.winnerId === 1 && out.some((x) => x[0] === 'over'), 'duel rotation: first to 5 duel wins', { phase: D.phase, winnerId: D.winnerId, wins: r2.players.get(1).duelWins });
-  // 2v2 Karma Tide runs 0.8x sooner
+  // 2v2 Deviation Tide runs 0.8x sooner
   const r3 = mk(4); const T = new Match(r3, '2v2', io, 'vault'); T.liveAt = Date.now() - 100000;
   ok(T.rules === 'lastdose' && Math.abs(T.ldClock(Date.now()) - 125) < 1, '2v2 = Last Dose with tide x0.8', { rules: T.rules, t: T.ldClock(Date.now()) });
 }

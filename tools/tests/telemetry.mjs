@@ -33,7 +33,7 @@ const good = (r) => r.time && r.mode && r.map && +r.players >= 2 && +r.length_s 
 ok(R.every(good), 'every row has time, mode, map, players, length, themes, winner, why', R.find((r) => !good(r)));
 ok(R.every((r) => r.ping_ms !== '' && +r.ping_ms >= 0 && +r.ping_ms < 500), 'ping column filled (ws ping/pong)', R.map((r) => r.ping_ms).slice(0, 8));
 ok(R.filter((r) => +r.kills > 0).every((r) => r.first_kill_s !== '' && +r.first_kill_s <= +r.length_s + 0.5), 'first kill time set and inside the round when there was a kill');
-ok(R.filter((r) => r.first_contact_s !== '').every((r) => r.first_death_s === '' || +r.first_contact_s <= +r.first_death_s + 0.1 || +r.ring_deaths > 0 || +r.turns > 0), 'first contact before first death (unless ring/Karma)');
+ok(R.filter((r) => r.first_contact_s !== '').every((r) => r.first_death_s === '' || +r.first_contact_s <= +r.first_death_s + 0.1 || +r.ring_deaths > 0 || +r.turns > 0), 'first contact before first death (unless ring/Mana Deviation)');
 ok(ld.every((r) => r.ring_deaths === '0') && duel.every((r) => r.serums === '0' && r.claims === '' && r.tide === '0'), 'Duel has no serums/claims/Tide; Last Dose has no ring deaths');
 ok(ld.some((r) => r.claims !== '') || ld.length < 3, 'Last Dose rows record Tree claims (checked from 3 rows)', ld.map((r) => r.claims));
 const rep = execFileSync('node', ['index.js', '--report', live], { cwd: path.resolve('server') }).toString();

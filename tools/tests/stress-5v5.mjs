@@ -35,7 +35,7 @@ const mk = (i) => new Promise((res) => {
 const send = (b, m) => b.w.readyState === 1 && b.w.send(JSON.stringify(m));
 for (let i = 0; i < 9; i++) await mk(i);
 // scripted players: drift toward the middle in a weave, shoot the nearest enemy bot (not the watcher), Q every ~7 s,
-// F when charged, a serum when Karma is high. Client-like state: 15 Hz deltas + 1 s keyframe.
+// F when charged, a serum when Mana Deviation is high. Client-like state: 15 Hz deltas + 1 s keyframe.
 const DT = 1 / 15;
 const tick = setInterval(() => {
   const now = Date.now();

@@ -364,20 +364,20 @@ export const Range = {
     else if (D.step === 4 && e === 'f') this.drillNext();
     else if (D.step === 5 && e === 'inject' && D.sub === 0) { D.sub = 1; }
   },
-  // Last Dose karma for one minute: Karma jumps to 85, inject a serum, then cleanse at the Tree
+  // Last Dose karma for one minute: Mana Deviation jumps to 85, inject a serum, then cleanse at the Tree
   karmaDrill() {
     const M = this.match, pv = this.me.pv;
     M.rules = 'lastdose'; M.initLD(); M.liveAt = M.ldT = Date.now();
     pv.karma = 85; pv.serums = TUNE.lastdose.serumStart; pv.rate = 0;
     M.broadcastState();
-    this.drillShow('Karma is rising! Inject a serum (G)', 0);
+    this.drillShow('Mana Deviation is draining you! Inject a serum (G)', 0);
   },
   drillTick(dt) {
     const D = this.drill; if (!D) return;
     D.t += dt;
     if (D.step !== 5) return;
     const pv = this.me.pv, k = pv.karma;
-    if (D.sub === 0) this.drillShow('Karma is rising! Inject a serum (G)', Math.min(1, k / 100));
+    if (D.sub === 0) this.drillShow('Mana Deviation is draining you! Inject a serum (G)', Math.min(1, k / 100));
     else if (D.sub === 1 && !pv.injecting) { D.sub = 2; }
     else if (D.sub === 2) {
       this.drillShow('Now step into the Tree ring (the sapling in the middle) and let it cleanse you', Math.max(0, 1 - k / 40));

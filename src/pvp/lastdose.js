@@ -1,5 +1,5 @@
-// Last Dose (gameplay 49) client visuals: the central Tree of Life sapling and its root ring, the Karma Tide wall,
-// serum vials on the floor, and the Karma feel (heartbeat from 80, purple edge tint, the turn). Rules are on the server
+// Last Dose (gameplay 49) client visuals: the central Tree of Life sapling and its root ring, the Deviation Tide wall,
+// serum vials on the floor, and the Mana Deviation feel (heartbeat from 80, purple edge tint, the turn). Rules are on the server
 // (server/pvp.js); this only draws G.pvp. Perf-light: the sapling is 3 merged meshes, the tide 1 open cylinder,
 // vials one instanced mesh.
 import * as THREE from 'three';
@@ -54,7 +54,7 @@ export const LastDose = {
     const rg = new THREE.RingGeometry(t.r - 0.18, t.r, 64); rg.rotateX(-Math.PI / 2);
     this.ring = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide }));
     this.ring.position.set(t.x, 0.04, t.z); root.add(this.ring);
-    // the Karma Tide: an open purple wall at the safe radius
+    // the Deviation Tide: an open purple wall at the safe radius
     const cg = new THREE.CylinderGeometry(1, 1, 7, 72, 1, true);
     this.tide = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 0.35, 1.6), transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }));
     this.tide.position.set(t.x, 3.5, t.z); this.tide.frustumCulled = false; this.tide.visible = false; root.add(this.tide);
@@ -85,7 +85,7 @@ export const LastDose = {
     this.vials.instanceMatrix.needsUpdate = true;
     this.feel(pv.turned ? 0 : pv.karma ?? 0, dt);
   },
-  // Karma feel (PvP and story): purple edges from 60, heartbeat from 80
+  // Mana Deviation feel (PvP and story): purple edges from 60, heartbeat from 80
   feel(k, dt) {
     this.setTint(k > 60 ? Math.min(1, (k - 60) / 40) : 0, dt);
     if (k >= 80 && G.player.alive && (this.beatT -= dt) <= 0) { this.beatT = 1.4 - (k - 80) / 30; G.audio?.play('heart', null, 0.5 + (k - 80) / 40); }

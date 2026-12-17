@@ -106,7 +106,7 @@ export class Minimap {
       ctx.fillStyle = e.alerted ? '#ff3b30' : 'rgba(255,90,70,0.6)';
       ctx.beginPath(); ctx.arc(x, y, 3.4 * u, 0, Math.PI * 2); ctx.fill();
     }
-    // Karma tide ring, saplings, dropped serum vials (ui/karma.js)
+    // Mana Deviation tide ring, saplings, dropped serum vials (ui/karma.js)
     if (G.mapOverlay) G.mapOverlay(ctx, toMap, scale, R, u);
     // objective
     const m = G.director?.marker?.();

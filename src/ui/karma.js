@@ -1,6 +1,6 @@
-// Karma / serum / Tree-sapling HUD (UI 22, "Last Dose"). One HUD for both modes:
+// Mana Deviation / serum / Tree-sapling HUD (UI 22, "Last Dose"). One HUD for both modes:
 //  - PvP Last Dose: reads G.pvp when G.pvp.rules === 'lastdose' (contract: PVP_UI.md, gameplay 49)
-//  - Story campaign: reads G.player.karma etc. once gameplay 50 sets them (contract: KARMA_UI.md)
+//  - Story campaign: reads G.player.karma etc. once gameplay 50 sets them (contract: MANA DEVIATION_UI.md)
 // Everything is DOM, written only when a value changes; world markers reuse a small pool.
 import * as THREE from 'three';
 import { G } from '../game/ctx.js';
@@ -89,7 +89,7 @@ function src() {
   if (P) {
     if (P.rules !== 'lastdose') return null;
     return { pvp: true, karma: P.karma ?? 0, rate: P.karmaRate ?? 0, serums: P.serums ?? 0, serumMax: P.serumMax ?? 3, immuneT: P.immuneT ?? 0, injectT: P.injectT ?? 0, injectMax: P.injectMax ?? 1.2,
-      inTide: !!P.inTide, turned: !!P.turned, tide: P.tide || null, trees: P.tree ? [P.tree] : [], vials: P.vials || [], myTeam: P.myTeam || 'A', live: P.phase === 'live', inject: () => P.onInject?.() };
+      drain: P.drain || 0, inTide: !!P.inTide, turned: !!P.turned, tide: P.tide || null, trees: P.tree ? [P.tree] : [], vials: P.vials || [], myTeam: P.myTeam || 'A', live: P.phase === 'live', inject: () => P.onInject?.() };
   }
   const pl = G.player;
   if (!pl || pl.karma == null || G.game?.state !== 'playing') return null;
@@ -105,10 +105,10 @@ class KarmaHUD {
     this.built = true;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const vit = $('vitals');
-    vit.insertAdjacentHTML('afterbegin', `<div class="vrow krow"><div class="vlabel">Karma</div><div class="vbar kb" id="kBar"><div id="kFill"></div></div><div id="kRate"></div></div>
+    vit.insertAdjacentHTML('afterbegin', `<div class="vrow krow"><div class="vlabel">Mana Deviation</div><div class="vbar kb" id="kBar"><div id="kFill"></div></div><div id="kRate"></div></div>
       <div class="vrow krow"><div class="vlabel">Serum</div><div id="kSer"></div><div></div></div>`);
     const hud = $('hud');
-    hud.insertAdjacentHTML('beforeend', `<div id="kVig"></div><div id="kVeins"></div><div id="kImm"></div><div id="kTideEdge"></div><div id="kInjRing"></div><div id="kChip"></div><div id="kTide"></div><div id="kZone"></div><div id="kTurn"></div><div id="kTurned">TURNED<small>Spectating until the round ends</small></div><button id="kInject" aria-label="Inject serum">G</button>`);
+    hud.insertAdjacentHTML('beforeend', `<div id="kVig"></div><div id="kVeins"></div><div id="kImm"></div><div id="kTideEdge"></div><div id="kInjRing"></div><div id="kChip"></div><div id="kTide"></div><div id="kZone"></div><div id="kTurn"></div><div id="kTurned">DRAINED<small>Spectating until the round ends</small></div><button id="kInject" aria-label="Inject serum">G</button>`);
     for (let i = 0; i < 6; i++) { const d = document.createElement('div'); d.className = 'kVial'; d.innerHTML = '<i></i><span></span>'; hud.appendChild(d); this.pool.push(d); }
     $('compass')?.insertAdjacentHTML('beforeend', '<div id="cmTree"></div>');
     $('kVeins').style.backgroundImage = `url(${veinsURL()})`;
@@ -132,14 +132,14 @@ class KarmaHUD {
     if (!on) return;
     this.put('ldpvp', !!S.pvp, (v) => document.body.classList.toggle('ld', v));
     if (S.turned) { S.immuneT = 0; S.injectT = 0; S.inTide = false; S.trees = []; S.vials = []; }
-    // Karma bar
+    // Mana Deviation bar
     const k = clamp01(S.karma / 100);
     this.put('k', Math.round(k * 200) / 200, (v) => { $('kFill').style.transform = `scaleX(${v})`; });
     this.put('k80', S.karma >= 80, (v) => $('hud').classList.toggle('k80', v));
     const frz = S.immuneT > 0, rate = S.rate;
     const rt = frz ? 'frozen' : `${rate > 0 ? '+' : rate < 0 ? '−' : ''}${Math.abs(rate).toFixed(1)}/s`;
-    this.put('rate', rt + Math.round(S.karma), (v) => { const e = $('kRate'); e.innerHTML = `${Math.round(S.karma)}<small>${rt}</small>`; e.className = frz ? 'frz' : rate > 0 ? 'up' : rate < 0 ? 'down' : ''; });
-    // vignette + veins from Karma 60
+    this.put('rate', rt + Math.round(S.karma) + (S.drain || 0).toFixed(1), (v) => { const e = $('kRate'); e.innerHTML = `${Math.round(S.karma)}<small>${rt}${S.drain > 0 ? ` · −${S.drain.toFixed(1)} life/s` : ''}</small>`; e.className = frz ? 'frz' : rate > 0 ? 'up' : rate < 0 ? 'down' : ''; });
+    // vignette + veins from Mana Deviation 60
     const dark = clamp01((S.karma - 60) / 40);
     this.put('vig', Math.round(dark * 20) / 20, (v) => { $('kVig').style.opacity = v; $('kVeins').style.opacity = v * 0.9; });
     // serums + inject
@@ -155,11 +155,11 @@ class KarmaHUD {
     // immunity
     this.put('imm', frz, (v) => $('kImm').classList.toggle('on', v));
     const tideIn = S.inTide && !frz;
-    const chip = frz ? `imm|Immune ${S.immuneT.toFixed(1)}s` : tideIn ? 'tide|In the Karma Tide · get inside the ring' : '';
+    const chip = frz ? `imm|Immune ${S.immuneT.toFixed(1)}s` : tideIn ? 'tide|In the Deviation Tide · get inside the ring' : '';
     this.put('chip', chip, (v) => { const e = $('kChip'); const [cls, t] = v.split('|'); e.className = v ? 'on ' + cls : ''; e.textContent = t || ''; });
     this.put('tideEdge', tideIn, (v) => $('kTideEdge').classList.toggle('on', v));
     // tide warning: 10 s before each ring move
-    const td = S.tide, warn = td && S.live && td.next > 0 && td.next <= 10 ? `Karma Tide in ${mmss(td.next)} · ring shrinks` : '';
+    const td = S.tide, warn = td && S.live && td.next > 0 && td.next <= 10 ? `Deviation Tide in ${mmss(td.next)} · ring shrinks` : '';
     this.put('tide', warn, (v) => { const e = $('kTide'); e.textContent = v; e.classList.toggle('on', !!v); });
     // turned (spectating)
     this.put('turned', S.turned, (v) => $('kTurned').classList.toggle('on', v));
@@ -181,11 +181,11 @@ class KarmaHUD {
       if (S.pvp) {
         const h = t.holder, mine = h === S.myTeam;
         if (h === 'contested') { cls = 'cont'; txt = 'Contested'; sub = 'No cleansing while both teams are inside'; }
-        else if (mine) { cls = inside ? 'safe' : 'ally'; txt = inside ? 'Safe zone' : 'Held by Blue'; sub = inside ? 'Karma cleansing · healing' : 'Your team holds the Tree'; }
+        else if (mine) { cls = inside ? 'safe' : 'ally'; txt = inside ? 'Safe zone' : 'Held by Blue'; sub = inside ? 'Mana Deviation cleansing · healing' : 'Your team holds the Tree'; }
         else if (h) { cls = 'foe'; txt = 'Held by Red'; sub = 'Push in to take the Tree'; }
         else { cls = 'free'; txt = 'The Tree'; sub = inside ? 'Hold it alone to cleanse' : 'Unheld · step in to take it'; }
       } else if (t.awake === false) { cls = 'free'; txt = 'Dormant sapling'; sub = t.locked ? 'Not ready to wake yet' : 'Hold E to wake the tree'; }
-      else { cls = inside ? 'safe' : 'free'; txt = inside ? 'Safe zone' : 'Sapling'; sub = inside ? 'Karma cleansing · checkpoint' : 'Step under the canopy'; }
+      else { cls = inside ? 'safe' : 'free'; txt = inside ? 'Safe zone' : 'Sapling'; sub = inside ? 'Mana Deviation cleansing · checkpoint' : 'Step under the canopy'; }
     }
     this.put('zone', cls + txt + sub, () => { const e = $('kZone'); e.className = cls ? 'on ' + cls : ''; e.innerHTML = txt ? `${esc(txt)}<small>${esc(sub)}</small>` : ''; });
   }

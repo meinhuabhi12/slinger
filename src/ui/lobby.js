@@ -28,10 +28,10 @@ export const MAP_INFO = {
 
 export const TIPS = [
   'Headshots deal bonus damage. Aim at the glowing eyes.',
-  'Karma rises over time. Inject a serum with G before it reaches 100.',
-  'Stand inside the Tree of Life to cleanse Karma, but not while the other team is in it too.',
-  'Kills give a few seconds of immunity. Use them to push.',
-  'The Karma Tide shrinks the ring. Stay inside it.',
+  'Mana Deviation drains your life, faster as it rises. Kill an enemy to heal and cut it, or inject a serum (G).',
+  'Stand inside the Tree of Life to cleanse Mana Deviation, but not while the other team is in it too.',
+  'A kill heals you, cuts your Mana Deviation and pauses the drain for a few seconds. Go on the attack.',
+  'The Deviation Tide shrinks the ring. Stay inside it.',
   'Mender\'s Lifeline revives a downed ally from range.',
   'Warden\'s Ice Wall blocks a whole corridor. Use it to cut a lane.',
   'Conductor\'s Static Beacon reveals enemies through walls.',
@@ -311,8 +311,8 @@ class Lobby {
     const sets = host && L.private && S ? `<div class="box"><h4>Room settings</h4><div class="set">
       <span>Mode</span><select data-set="mode">${['auto', '1v1', '2v2', '3v3', '5v5'].map((v) => `<option ${S.mode === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
       <span>Rounds</span><input type="number" min="3" max="7" data-set="rounds" value="${S.rounds ?? 5}">
-      <span>Karma speed</span><input type="range" min="0.5" max="1.5" step="0.1" data-set="karmaSpeed" value="${S.karmaSpeed ?? 1}">
-      <span>Karma Tide</span><input type="checkbox" data-set="tide" ${S.tide ? 'checked' : ''}>
+      <span>Mana Deviation speed</span><input type="range" min="0.5" max="1.5" step="0.1" data-set="karmaSpeed" value="${S.karmaSpeed ?? 1}">
+      <span>Deviation Tide</span><input type="checkbox" data-set="tide" ${S.tide ? 'checked' : ''}>
       ${L.teamPick ? `<span>Lock teams</span><input type="checkbox" data-set="teamLock" ${S.teamLock ? 'checked' : ''}>
       <span>Uneven teams</span><input type="checkbox" data-set="uneven" ${S.uneven === true ? 'checked' : ''} title="Nobody sits out: 3 players play 2v1, 5 play 3v2">` : ''}
     </div></div>` : '';
@@ -361,8 +361,8 @@ class Lobby {
     const k = (key, name, what) => `<div class="k"><kbd>${key}</kbd><b>${name}</b><span>${what}</span></div>`;
     const sk = (s) => esc(String(T?.skills?.[s] || '').split(/[:(]/)[0].trim());
     const keys = touch
-      ? [k('FIRE', 'Primary', sk('lmb')), k('AIM', 'Secondary', sk('rmb')), k('Q', 'Skill', sk('q')), k('F', 'Ultimate', sk('f')), ld ? k('G', 'Serum', 'Inject to drop Karma') : k('JUMP', 'Jump', 'Hop onto cover'), k('Left stick', 'Move', G.range ? 'Drag right side to look' : 'Half push walks quietly · drag right to look')]
-      : [k('LMB', 'Primary', sk('lmb')), k('RMB', 'Secondary', sk('rmb')), k('Q', 'Skill', sk('q')), k('F', 'Ultimate', sk('f')), ld ? k('G', 'Serum', 'Inject to drop Karma') : k('Tab', 'Score', 'Hold for the scoreboard'), (G.range ? k('Shift · Space', 'Move', 'Sprint and jump') : k('Shift · C · Space', 'Move', 'Sprint, quiet walk, jump'))]; // gameplay 65: hold C = quiet walk (PvP only; the range uses C for cooldowns)
+      ? [k('FIRE', 'Primary', sk('lmb')), k('AIM', 'Secondary', sk('rmb')), k('Q', 'Skill', sk('q')), k('F', 'Ultimate', sk('f')), ld ? k('G', 'Serum', 'Inject to lower Mana Deviation') : k('JUMP', 'Jump', 'Hop onto cover'), k('Left stick', 'Move', G.range ? 'Drag right side to look' : 'Half push walks quietly · drag right to look')]
+      : [k('LMB', 'Primary', sk('lmb')), k('RMB', 'Secondary', sk('rmb')), k('Q', 'Skill', sk('q')), k('F', 'Ultimate', sk('f')), ld ? k('G', 'Serum', 'Inject to lower Mana Deviation') : k('Tab', 'Score', 'Hold for the scoreboard'), (G.range ? k('Shift · Space', 'Move', 'Sprint and jump') : k('Shift · C · Space', 'Move', 'Sprint, quiet walk, jump'))]; // gameplay 65: hold C = quiet walk (PvP only; the range uses C for cooldowns)
     this.set('ctlFirstC', `<h2 style="color:${c}">${esc(T?.name || 'Your role')}</h2><div class="g">${keys.join('')}</div><div class="x">${touch ? 'Tap' : 'Press any key'} to fight · Controls are in the pause menu</div>`);
     $('ctlFirst').classList.add('on');
     this.ctlAt = performance.now();
