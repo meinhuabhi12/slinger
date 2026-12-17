@@ -29,40 +29,44 @@ export const SKINS = [
 ];
 // hand wraps at 3, 7, 11 ... 39 (first-person bracers, rings and sleeves)
 export const WRAPS = [
-  { id: 'labtape', level: 3, name: 'Halcyon Lab Tape', bracer: 0xd8d4c8, ring: 0x9aa0a8, sleeve: 0x3a3e46, rough: 0.8, metal: 0 },
-  { id: 'bone', level: 7, name: 'Bone', bracer: 0xcfc2a2, ring: 0xe8dcc0, sleeve: 0x3a3228, rough: 0.6, metal: 0 },
-  { id: 'goldleaf', level: 11, name: 'Gold Leaf', bracer: 0xc89a3a, ring: 0xffd27a, sleeve: 0x2a2420, rough: 0.35, metal: 0.8 },
-  { id: 'scarred', level: 15, name: 'Karma-Scarred', bracer: 0x4a2a30, ring: 0x7a3a40, sleeve: 0x241a1e, rough: 0.7, metal: 0.1 },
-  { id: 'carbon', level: 19, name: 'Carbon Weave', bracer: 0x22242a, ring: 0x50545c, sleeve: 0x18191d, rough: 0.45, metal: 0.4 },
-  { id: 'gauze', level: 23, name: 'Pod Gauze', bracer: 0xe8ecef, ring: 0xb8c4cc, sleeve: 0x5a6670, rough: 0.9, metal: 0 },
-  { id: 'singed', level: 27, name: 'Singed Leather', bracer: 0x3a2418, ring: 0xa0582a, sleeve: 0x2a1e18, rough: 0.75, metal: 0.05 },
-  { id: 'frostbit', level: 31, name: 'Frostbitten Cloth', bracer: 0x9ab8cc, ring: 0xd8f0ff, sleeve: 0x34404c, rough: 0.6, metal: 0.1 },
-  { id: 'copper', level: 35, name: 'Copper Wire', bracer: 0x8a4a2a, ring: 0xd08050, sleeve: 0x2a2220, rough: 0.4, metal: 0.85 },
-  { id: 'obsidian', level: 39, name: 'Obsidian', bracer: 0x121216, ring: 0x6a4aa0, sleeve: 0x101014, rough: 0.2, metal: 0.6 },
+  { id: 'ember_weave', level: 3, name: 'Ember Weave', bracer: 0x7a3a1a, ring: 0xff7a2a, sleeve: 0x2a1a14, rough: 0.7, metal: 0.1, desc: 'Scorched cord woven with live embers.' },
+  { id: 'storm_wire', level: 7, name: 'Storm Wire', bracer: 0x2a3a6a, ring: 0x6aa8ff, sleeve: 0x1a2030, rough: 0.4, metal: 0.5, desc: 'Copper wire that crackles when you cast.' },
+  { id: 'frost_linen', level: 11, name: 'Frost Linen', bracer: 0xb8d4e4, ring: 0xd8f0ff, sleeve: 0x34404c, rough: 0.6, metal: 0.1, desc: 'Rime-stiff linen that never thaws.' },
+  { id: 'tide_silk', level: 15, name: 'Tide Silk', bracer: 0x2a8a7a, ring: 0x5ff0c8, sleeve: 0x1a3a38, rough: 0.35, metal: 0.2, desc: 'Sea-green silk, cool to the touch.' },
+  { id: 'reliquary_brass', level: 20, name: 'Reliquary Brass', bracer: 0x8a6a2a, ring: 0xe0b050, sleeve: 0x2a2420, rough: 0.35, metal: 0.8, desc: 'Engraved brass from the reliquary vaults.' },
+  { id: 'obsidian_bands', level: 28, name: 'Obsidian Bands', bracer: 0x121216, ring: 0x6a4aa0, sleeve: 0x101014, rough: 0.2, metal: 0.6, desc: 'Black glass bands etched with violet runes.' },
+  { id: 'golden_veins', level: 40, name: 'Golden Veins', bracer: 0xc89a3a, ring: 0xffd27a, sleeve: 0x2a2420, rough: 0.3, metal: 0.9, desc: 'Gold leaf pressed into every thread.' },
 ];
 // titles: level titles at 4, 8 ... 40 ("Slinger" is gold), plus one per challenge; 'recruit' is everyone's
 export const TITLES = [
   { id: 'recruit', level: 1, name: 'Recruit' },
-  { id: 'pod', level: 4, name: 'Fresh from the Pod' },
-  { id: 'thief', level: 8, name: 'Serum Thief' },
-  { id: 'keeper', level: 12, name: 'Tree Keeper' },
-  { id: 'unturned', level: 16, name: 'Unturned' },
-  { id: 'patient', level: 20, name: 'Patient One' },
-  { id: 'escapee', level: 24, name: 'Halcyon Escapee' },
-  { id: 'debtor', level: 28, name: 'Karma Debtor' },
-  { id: 'rootward', level: 32, name: 'Root Warden' },
-  { id: 'lastdose', level: 36, name: 'Last Dose' },
-  { id: 'slinger', level: 40, name: 'Slinger', gold: true },
+  { id: 'slinger', level: 2, name: 'Slinger' },
+  { id: 'spellweaver', level: 5, name: 'Spell-Weaver' },
+  { id: 'karma_master', level: 25, name: 'Karma Master' },
+  { id: 'halcyon_vet', level: 35, name: 'Halcyon Veteran' },
+  { id: 'patient_zero', level: 40, name: 'Patient Zero' },
+  // milestone titles: earned by finishing 3 / 6 / all 10 challenges
+  { id: 'veteran', level: null, milestone: 3, name: 'Veteran' },
+  { id: 'halcyon_def', level: null, milestone: 6, name: 'Halcyon Defender' },
+  { id: 'grand_slinger', level: null, milestone: 10, name: 'Grand Slinger', gold: true },
 ];
 // the colour of the bloom ring when I spawn (my "bond" moment in PvP)
 export const BLOOMS = [
-  { id: 'teal', level: 5, name: 'Teal Bloom', hdr: [0.6, 3.2, 2.6] },
-  { id: 'violet', level: 15, name: 'Violet Bloom', hdr: [2.6, 1.0, 3.6] },
-  { id: 'crimson', level: 25, name: 'Crimson Bloom', hdr: [3.6, 0.6, 0.8] },
-  { id: 'gold', level: 35, name: 'Gold Bloom', hdr: [4, 2.6, 0.6] },
+  { id: 'ember', level: 4, name: 'Ember Bloom', hdr: [3.6, 1.4, 0.4] },
+  { id: 'storm', level: 9, name: 'Storm Bloom', hdr: [1.2, 1.8, 4] },
+  { id: 'frost', level: 13, name: 'Frost Bloom', hdr: [2.4, 3.4, 4] },
+  { id: 'tide', level: 17, name: 'Tide Bloom', hdr: [0.6, 3.2, 2.6] },
+  { id: 'halcyon_gold', level: 30, name: 'Halcyon Gold', hdr: [4, 2.6, 0.6] },
+];
+// hand veins (the glow on my own hands; others only see gold)
+export const VEINS = [
+  { id: 'silver', level: 20, name: 'Silver Veins', tint: [0.7, 0.82, 1] },
+  { id: 'obsidian', level: 32, name: 'Obsidian Veins', tint: [1, 0.3, 0.1] },
+  { id: 'gold', level: 40, name: 'Gold Veins', tint: [1, 0.62, 0.12] },
 ];
 // avatar looks: the five Slinger characters, all free from the start (what others see on my body)
-export const LOOKS = Object.values(CHARACTERS).map((c) => ({ id: c.id, name: c.name, level: 1 }));
+const LOOK_LVL = { oren: 8, nadia: 16, wren: 24 };
+export const LOOKS = Object.values(CHARACTERS).map((c) => ({ id: c.id, name: c.name, level: LOOK_LVL[c.id] || 1 }));
 
 // 10 challenges, each gives a title. test(s, S) gets the match summary and the saved state (for running totals);
 // cur(S) is the progress the Locker shows.
@@ -85,8 +89,7 @@ export const titleName = (id) => titleById(id)?.name || null;
 // what each level gives (levels 2..40)
 const UNLOCK_AT = {};
 const addU = (kind, list) => { for (const u of list) if (u.level > 1) (UNLOCK_AT[u.level] ||= []).push({ kind, id: u.id, name: u.name }); };
-addU('skin', SKINS); addU('wrap', WRAPS); addU('title', TITLES); addU('bloom', BLOOMS);
-(UNLOCK_AT[40] ||= []).push({ kind: 'veins', id: 'gold', name: 'Gold Veins' });
+addU('skin', SKINS); addU('wrap', WRAPS); addU('title', TITLES); addU('bloom', BLOOMS); addU('veins', VEINS); addU('look', LOOKS);
 
 const fresh = () => ({ v: 1, level: 1, xp: 0, total: 0, matches: 0, wins: 0, duelWins: 0, day: null, ch: {}, best: {}, seen: [],
   eq: { skin: {}, wrap: null, title: 'recruit', bloom: null, look: null, veins: false } });
@@ -127,8 +130,8 @@ export const Locker = {
     if (kind === 'wrap') { const w = WRAPS.find((x) => x.id === id); return !!w && L >= w.level; }
     if (kind === 'bloom') { const b = BLOOMS.find((x) => x.id === id); return !!b && L >= b.level; }
     if (kind === 'look') return LOOKS.some((x) => x.id === id);
-    if (kind === 'veins') return L >= MAX_LEVEL;
-    if (kind === 'title') { const t = titleById(id); if (!t) return false; return t.challenge ? !!this.S.ch[t.challenge] : L >= t.level; }
+    if (kind === 'veins') { const v = VEINS.find((x) => x.id === id); return !!v && L >= v.level; }
+    if (kind === 'title') { const t = titleById(id); if (!t) return false; if (t.milestone) return Object.keys(this.S.ch).length >= t.milestone; return t.challenge ? !!this.S.ch[t.challenge] : L >= t.level; }
     return false;
   },
   // drop anything equipped that isn't owned (old saves, tampering)
@@ -139,7 +142,7 @@ export const Locker = {
     if (E.bloom && !this.owns('bloom', E.bloom)) E.bloom = null;
     if (E.look && !this.owns('look', E.look)) E.look = null;
     if (!this.owns('title', E.title)) E.title = 'recruit';
-    if (E.veins && !this.owns('veins')) E.veins = false;
+    if (E.veins && !this.owns('veins', E.veins)) E.veins = false;
   },
   // equip(kind, id, element?) - kind 'skin' | 'wrap' | 'title' | 'bloom' | 'look' | 'veins' (id true/false).
   // id null goes back to the default (skins: pass the element). Returns false if it isn't unlocked.
@@ -148,7 +151,7 @@ export const Locker = {
     if (kind === 'skin') {
       if (id == null) { if (!element) return false; delete E.skin[element]; }
       else { const s = SKINS.find((x) => x.id === id); if (!s || !this.owns('skin', id)) return false; E.skin[s.element] = id; }
-    } else if (kind === 'veins') { if (id && !this.owns('veins')) return false; E.veins = !!id; }
+    } else if (kind === 'veins') { if (id && !this.owns('veins', id)) return false; E.veins = id || false; }
     else if (kind === 'title') { const t = id ?? 'recruit'; if (!this.owns('title', t)) return false; E.title = t; }
     else if (kind === 'wrap' || kind === 'bloom' || kind === 'look') { if (id != null && !this.owns(kind, id)) return false; E[kind] = id; }
     else return false;
@@ -160,11 +163,11 @@ export const Locker = {
     return {
       skins: SKINS.map((s) => it('skin', s, { element: s.element, css: s.css, equipped: E.skin[s.element] === s.id })),
       wraps: WRAPS.map((w) => it('wrap', w, { css: '#' + w.bracer.toString(16).padStart(6, '0'), equipped: E.wrap === w.id })),
-      titles: [...TITLES.map((t) => it('title', t, { gold: !!t.gold, equipped: E.title === t.id, unlock: t.level > 1 ? `Level ${t.level}` : 'Everyone' })),
+      titles: [...TITLES.map((t) => it('title', t, { gold: !!t.gold, equipped: E.title === t.id, unlock: t.milestone ? `Finish ${t.milestone} challenges` : t.level > 1 ? `Level ${t.level}` : 'Everyone' })),
         ...CHALLENGES.map((c) => ({ kind: 'title', id: CH_TITLE(c), name: c.title, level: null, owned: !!this.S.ch[c.id], unlock: `Challenge: ${c.name}`, challenge: c.id, equipped: E.title === CH_TITLE(c) }))],
       blooms: BLOOMS.map((b) => it('bloom', b, { css: rgbCss(b.hdr), equipped: E.bloom === b.id })),
-      looks: LOOKS.map((l) => it('look', l, { unlock: 'Free', equipped: (E.look || null) === l.id })),
-      veins: { kind: 'veins', id: 'gold', name: 'Gold Veins', level: MAX_LEVEL, owned: this.owns('veins'), equipped: !!E.veins, unlock: `Level ${MAX_LEVEL}` },
+      looks: LOOKS.map((l) => it('look', l, { unlock: l.level > 1 ? `Level ${l.level}` : 'Free', equipped: (E.look || null) === l.id })),
+      veins: VEINS.map((v) => it('veins', v, { equipped: E.veins === v.id })),
     };
   },
   challenges() {
@@ -177,7 +180,7 @@ export const Locker = {
     return all.filter((k) => !this.S.seen.includes(k)); },
   seen(keys) { const k = keys || this.fresh(); this.S.seen = [...new Set([...this.S.seen, ...k])].slice(-200); this.save(); },
   // what other players see (sent in my state): level, title id, look, gold veins
-  netProfile() { const E = this.S.eq; return { xl: this.S.level, ti: E.title !== 'recruit' ? E.title : null, lk: E.look || null, gv: E.veins ? 1 : 0 }; },
+  netProfile() { const E = this.S.eq; return { xl: this.S.level, ti: E.title !== 'recruit' ? E.title : null, lk: E.look || null, gv: E.veins === 'gold' ? 1 : 0 }; },
 
   // push the equipped cosmetics into the game (skins, wrap, veins); safe to call any time
   apply() {
@@ -185,7 +188,7 @@ export const Locker = {
     for (const k of Object.keys(SKIN)) delete SKIN[k];
     for (const [el, id] of Object.entries(E.skin)) { const s = SKINS.find((x) => x.id === id); if (s) SKIN[el] = { color: s.color, hdr: s.hdr, css: s.css }; }
     const H = G.hands;
-    if (H) { H.setWrap?.(WRAPS.find((w) => w.id === E.wrap) || null); H.setGoldVeins?.(E.veins); if (H.elementId) H.setElement(H.elementId, true); }
+    if (H) { H.setWrap?.(WRAPS.find((w) => w.id === E.wrap) || null); H.setGoldVeins?.(VEINS.find((v) => v.id === E.veins) || null); if (H.elementId) H.setElement(H.elementId, true); }
   },
   bloomHdr() { return BLOOMS.find((b) => b.id === this.S.eq.bloom)?.hdr || null; },
 

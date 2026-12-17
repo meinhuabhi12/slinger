@@ -27,8 +27,8 @@ const award = (s) => ev((s) => { const S = window.__slinger, G = S.G; G.pvp = { 
 
 const L0 = await ev(() => { const L = window.__slinger.G.locker; const c = L.catalog(); return { level: L.level, xp: L.xp, need: L.need, title: L.title, n: { skins: c.skins.length, wraps: c.wraps.length, titles: c.titles.length, blooms: c.blooms.length, looks: c.looks.length }, ch: L.challenges().length, owned: c.skins.filter((x) => x.owned).length }; });
 ok(L0.level === 1 && L0.xp === 0 && L0.need === need(1) && L0.title === 'Recruit', 'fresh profile: level 1, 0 XP, Recruit', L0);
-ok(L0.n.skins === 10 && L0.n.wraps === 10 && L0.n.titles === 21 && L0.n.blooms === 4 && L0.n.looks === 5 && L0.ch === 10 && L0.owned === 0, 'catalog: 10 skins, 10 wraps, 11 level + 10 challenge titles, 4 blooms, 5 looks, 10 challenges', L0);
-ok(await ev(() => window.__slinger.G.locker.equip('skin', 'ember_blue') === false && window.__slinger.G.locker.equip('title', 'slinger') === false), 'locked items cannot be equipped');
+ok(L0.n.skins === 10 && L0.n.wraps === 7 && L0.n.titles === 19 && L0.n.blooms === 5 && L0.n.looks === 5 && L0.ch === 10 && L0.owned === 0, 'catalog: 10 skins, 7 wraps, 9 level + 10 challenge titles, 5 blooms, 5 looks, 10 challenges', L0);
+ok(await ev(() => window.__slinger.G.locker.equip('skin', 'ember_blue') === false && window.__slinger.G.locker.equip('title', 'karma_master') === false), 'locked items cannot be equipped');
 
 // loss: 75 + first match of the day 100
 const x1 = await award({ k: 2, a: 1, serums: 1, treeS: 25 });
@@ -43,19 +43,19 @@ for (let i = 0; i < 12; i++) { const x = await award({ won: true, k: 5 }); seen.
 const st = await ev(() => { const L = window.__slinger.G.locker; return { level: L.level, xp: L.xp, total: L.total }; });
 let sumNeed = 0; for (let l = 1; l < st.level; l++) sumNeed += need(l);
 ok(st.total === sumNeed + st.xp, 'total XP = all levels climbed + XP into this level', st);
-ok(st.level >= 6 && ['wrap:labtape', 'title:pod', 'bloom:teal', 'skin:storm_violet'].every((k) => seen.includes(k)), 'levels 3-6 unlock Lab Tape, Fresh from the Pod, Teal Bloom, Violet Storm', { level: st.level, seen });
+ok(st.level >= 6 && ['wrap:ember_weave', 'title:spellweaver', 'bloom:ember', 'skin:storm_violet'].every((k) => seen.includes(k)), 'levels 3-6 unlock Ember Weave, Spell-Weaver, Ember Bloom, Violet Storm', { level: st.level, seen });
 
 // equip -> the game: skin on my hands, wrap on my bracers, title in my net profile
 const eq = await ev(() => {
   const S = window.__slinger, L = S.G.locker, H = S.G.hands;
-  const r = { skin: L.equip('skin', 'ember_blue'), wrap: L.equip('wrap', 'labtape'), title: L.equip('title', 'pod'), bloom: L.equip('bloom', 'teal'), look: L.equip('look', 'wren') };
+  const r = { skin: L.equip('skin', 'ember_blue'), wrap: L.equip('wrap', 'ember_weave'), title: L.equip('title', 'spellweaver'), bloom: L.equip('bloom', 'ember'), look: L.equip('look', 'sable') };
   H.setElement('ember', true);
   r.hand = H.color.toArray().map((v) => +v.toFixed(2)); r.bracer = H.wrap.bracer.color.getHex(); r.prof = L.netProfile(); r.titleName = L.title; r.bloomHdr = L.bloomHdr();
   return r;
 });
 ok(eq.skin && eq.wrap && eq.title && eq.bloom && eq.look, 'owned items equip', eq);
-ok(eq.hand[2] > eq.hand[0] && eq.bracer === 0xd8d4c8, 'Blue Flame turns my Ember hands blue; Lab Tape recolours the bracers', { hand: eq.hand, bracer: eq.bracer.toString(16) });
-ok(eq.prof.xl >= 6 && eq.prof.ti === 'pod' && eq.prof.lk === 'wren' && eq.prof.gv === 0 && eq.titleName === 'Fresh from the Pod' && eq.bloomHdr, 'net profile: level, title, look', eq.prof);
+ok(eq.hand[2] > eq.hand[0] && eq.bracer === 0x7a3a1a, 'Blue Flame turns my Ember hands blue; Ember Weave recolours the bracers', { hand: eq.hand, bracer: eq.bracer.toString(16) });
+ok(eq.prof.xl >= 6 && eq.prof.ti === 'spellweaver' && eq.prof.lk === 'sable' && eq.prof.gv === 0 && eq.titleName === 'Spell-Weaver' && eq.bloomHdr, 'net profile: level, title, look', eq.prof);
 
 // challenges -> titles
 const xc = await award({ won: true, hsBest: 3, longK: 1, treeS: 61 });
@@ -77,7 +77,7 @@ ok(!rg.x && rg.same, 'no XP from the practice range', rg);
 const sb = await ev(() => {
   const S = window.__slinger, G = S.G, N = S.Net;
   G.pvp = { on: true, me: 1, myTeam: 'A', players: [], feed: [], score: { A: 0, B: 0 } };
-  N.peers.set(2, { id: 2, name: 'Mate', slot: 1, x: 0, y: 0, z: 0, yaw: 0, s: { theme: 'warden', xl: 12, ti: 'keeper', lk: 'nadia', gv: 0 } });
+  N.peers.set(2, { id: 2, name: 'Mate', slot: 1, x: 0, y: 0, z: 0, yaw: 0, s: { theme: 'warden', xl: 12, ti: 'karma_master', lk: 'nadia', gv: 0 } });
   N.peers.set(3, { id: 3, name: 'Hax', slot: 2, x: 0, y: 0, z: 0, yaw: 0, s: { xl: 999, ti: '<b>owned</b>' } });
   S.Pvp.onState({ phase: 'live', t: 60, round: 1, win: 3, score: { A: 0, B: 0 }, players: [{ id: 1, name: 'Me', team: 'A' }, { id: 2, name: 'Mate', team: 'A' }, { id: 3, name: 'Hax', team: 'B' }] });
   const rows = G.pvp.players.map((p) => ({ id: p.id, lvl: p.lvl, title: p.title }));
@@ -86,9 +86,9 @@ const sb = await ev(() => {
   return { rows, tag };
 });
 const me = sb.rows.find((r) => r.id === 1), mate = sb.rows.find((r) => r.id === 2), hax = sb.rows.find((r) => r.id === 3);
-ok(me.lvl >= 6 && me.title === 'Sharpshooter' && mate.lvl === 12 && mate.title === 'Tree Keeper', 'scoreboard rows carry level + title (mine and a teammate\'s)', sb.rows);
+ok(me.lvl >= 6 && me.title === 'Sharpshooter' && mate.lvl === 12 && mate.title === 'Karma Master', 'scoreboard rows carry level + title (mine and a teammate\'s)', sb.rows);
 ok(hax.lvl === 40 && hax.title === null, 'bad peer data: level clamped, unknown title dropped', hax);
-ok(sb.tag === '12|keeper|nadia|0', 'teammate name tag builds with level, title and look', sb.tag);
+ok(sb.tag === '12|karma_master|nadia|0', 'teammate name tag builds with level, title and look', sb.tag);
 
 // save + reload
 const before = await ev(() => ({ level: window.__slinger.G.locker.level, xp: window.__slinger.G.locker.xp, eq: window.__slinger.G.locker.equipped }));
@@ -97,7 +97,7 @@ const after = await ev(() => ({ level: window.__slinger.G.locker.level, xp: wind
 ok(JSON.stringify(before) === JSON.stringify(after), 'progress survives a reload', after);
 
 // tampered save: level 3 with a level-40 title and someone else's skin
-await ev(() => localStorage.setItem('slinger_progress', JSON.stringify({ v: 1, level: 3, xp: 99999, eq: { title: 'slinger', skin: { ember: 'storm_gold', storm: 'ember_blue' }, wrap: 'obsidian', veins: true } })));
+await ev(() => localStorage.setItem('slinger_progress', JSON.stringify({ v: 1, level: 3, xp: 99999, eq: { title: 'karma_master', skin: { ember: 'storm_gold', storm: 'ember_blue' }, wrap: 'obsidian_bands', veins: true } })));
 await boot();
 const tp = await ev(() => { const L = window.__slinger.G.locker; return { level: L.level, xp: L.xp, eq: L.equipped }; });
 ok(tp.level === 3 && tp.xp <= need(3) && tp.eq.title === 'recruit' && !Object.keys(tp.eq.skin).length && tp.eq.wrap === null && tp.eq.veins === false, 'tampered save is clamped and cleaned', tp);
@@ -106,8 +106,8 @@ ok(tp.level === 3 && tp.xp <= need(3) && tp.eq.title === 'recruit' && !Object.ke
 await ev((n) => localStorage.setItem('slinger_progress', JSON.stringify({ v: 1, level: 39, xp: n - 10 })), need(39));
 await boot();
 const x40 = await award({ won: true });
-const m40 = await ev(() => { const L = window.__slinger.G.locker, H = window.__slinger.G.hands; const r = { veins: L.equip('veins', true), title: L.equip('title', 'slinger'), max: L.max, level: L.level, gold: H.goldVeins }; return r; });
-ok(x40.level === 40 && x40.max && x40.xp === x40.need && x40.unlocks.some((u) => u.kind === 'veins') && x40.unlocks.some((u) => u.id === 'slinger'), 'level 40: capped, full bar, Slinger + Gold Veins unlocked', { level: x40.level, xp: x40.xp, unlocks: x40.unlocks });
+const m40 = await ev(() => { const L = window.__slinger.G.locker, H = window.__slinger.G.hands; const r = { veins: L.equip('veins', 'gold'), title: L.equip('title', 'patient_zero'), max: L.max, level: L.level, gold: H.goldVeins }; return r; });
+ok(x40.level === 40 && x40.max && x40.xp === x40.need && x40.unlocks.some((u) => u.kind === 'veins') && x40.unlocks.some((u) => u.id === 'patient_zero'), 'level 40: capped, full bar, Slinger + Gold Veins unlocked', { level: x40.level, xp: x40.xp, unlocks: x40.unlocks });
 ok(m40.veins && m40.title && m40.gold && m40.max, 'gold veins + Slinger title equip, veins reach the hands', m40);
 const x41 = await award({ won: true });
 ok(x41.level === 40 && x41.gain === 150 && !x41.levelUp, 'XP past 40 does not overflow', { level: x41.level, gain: x41.gain });

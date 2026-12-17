@@ -337,7 +337,7 @@ export class Hands {
     W.bracer.color.setHex(w?.bracer ?? d.bracer); W.ring.color.setHex(w?.ring ?? d.ring); W.sleeve.color.setHex(w?.sleeve ?? d.sleeve);
     W.bracer.roughness = w?.rough ?? d.br; W.bracer.metalness = w?.metal ?? d.bm;
   }
-  setGoldVeins(on) { this.goldVeins = !!on; if (on) this.veinMat.color.setHex(0x8a6030); else this.veinMat.color.setHex(0x7a5048); }
+  setGoldVeins(v) { this.goldVeins = v?.tint ? v : null; if (v?.id === 'gold') this.veinMat.color.setHex(0x8a6030); else if (v?.id === 'silver') this.veinMat.color.setHex(0x9aa4b8); else if (v) this.veinMat.color.setHex(0x2a2022); else this.veinMat.color.setHex(0x7a5048); } // equipped Locker veins ({ id, tint }) or null
   setElement(id, instant = false) {
     const e = elook(id); // gameplay 60: my equipped element skin
     this.elementId = id;
@@ -509,7 +509,7 @@ export class Hands {
       const flick = heat > 0.3 ? Math.max(0, Math.sin(t * 13) * Math.sin(t * 7.3)) * heat : 0;
       const gk = bare ? 0 : 1;
       // gameplay 60: level 40 gold veins glow softly even at rest
-      if (this.goldVeins) this.veinMat.emissive.setRGB(1, 0.62, 0.12).multiplyScalar(0.25 + gk * (castP * 1.6 + cb * 0.8 + wr * 1.2));
+      if (this.goldVeins) this.veinMat.emissive.setRGB(...this.goldVeins.tint).multiplyScalar(0.25 + gk * (castP * 1.6 + cb * 0.8 + wr * 1.2));
       else this.veinMat.emissive.copy(this.color).multiplyScalar(gk * (castP * 1.4 + cb * 0.8 + wr * 1.2 + heat * 0.9 + flick * 0.6));
       this.skin.emissive.copy(this.color).multiplyScalar(gk * (castP * 0.12 + wr * 0.3 + cb * 0.12 + heat * 0.15));
     }

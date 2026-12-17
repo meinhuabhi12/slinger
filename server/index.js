@@ -303,7 +303,8 @@ const HOST_MODES = ['auto', '1v1', '2v2', '3v3', '5v5'];
 function applySettings(room, s) {
   const S = room.settings;
   if (HOST_MODES.includes(s.mode)) S.mode = s.mode;
-  if (s.map === 'rotation' || (typeof s.map === 'string' && MAPS[s.map])) S.map = s.map;
+  // maps are never chosen by players: every match takes the next map of the mode's shuffled pool
+  if (s.map === 'rotation') S.map = 'rotation';
   if (s.rounds === null || (Number.isInteger(s.rounds) && s.rounds >= 2 && s.rounds <= 7)) S.rounds = s.rounds;
   if (Number.isFinite(s.karmaSpeed)) S.karmaSpeed = Math.min(1.5, Math.max(0.5, Math.round(s.karmaSpeed * 10) / 10));
   if (typeof s.tide === 'boolean') S.tide = s.tide;
@@ -459,6 +460,7 @@ wss.on('connection', (ws) => {
       room.match.onMsg(me, m);
       if (room.match.wantsRematch()) {
         room.mapIdx++;
+        if (room.maps.length > 1 && room.mapIdx % room.maps.length === 0) { const last = room.maps[room.maps.length - 1]; do room.maps.sort(() => Math.random() - 0.5); while (room.maps[0] === last); } // new shuffle, no back-to-back repeat
         const map = room.maps[room.mapIdx % room.maps.length];
         // same players, same mode; whoever sat out last stays on the rotation
         launch(room, room.pvp, map, { ...(room.opts || {}), bench: [...room.players.values()].filter((p) => p.bench).map((p) => p.id) }, { rematch: true });
