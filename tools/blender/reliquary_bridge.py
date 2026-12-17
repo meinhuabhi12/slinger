@@ -33,7 +33,7 @@ EXPORT_PATH = ""
 GLASS_AS_ALPHA = False
 
 PALETTE = {
-    "SOOT":   "#1c1d21", "BONE":  "#e8dcc0", "TITAN": "#2b303a", "BRASS": "#b89352",
+    "SOOT":   "#4a5064", "BONE":  "#e8dcc0", "TITAN": "#515a6c", "BRASS": "#b89352",
     "GLASS":  "#cfe8f0", "EMBER": "#ff7a2a", "STORM": "#6aa8ff",
 }
 

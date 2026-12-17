@@ -438,7 +438,7 @@ class PvpUI {
     $('pvpPickT').classList.toggle('low', t <= 5);
     const rule = P.mode === '1v1' ? 'Any role' : P.mode === '3v3' ? 'One of each role per team' : 'Up to two of a role per team';
     $('pvpPickSub').textContent = `${P.map || 'Arena'} · ${PVP_MODES[P.mode]?.label || P.mode} · ${rule}`;
-    const mid = P.mapId || Object.keys(MAP_INFO).find((k) => String(P.map || '').toLowerCase().includes(k)) || (/rime/i.test(P.map || '') ? 'rime' : null);
+    const mid = P.mapId || Object.keys(MAP_INFO).find((k) => String(P.map || '').toLowerCase().includes(k));
     $('pvpPickMap').textContent = MAP_INFO[mid]?.line || '';
     // role tiles (1-4)
     const cards = THEME_ORDER.map((th, i) => {

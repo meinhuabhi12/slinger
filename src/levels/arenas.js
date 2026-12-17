@@ -5,13 +5,6 @@ import * as THREE from 'three';
 import { G } from '../game/ctx.js';
 import { M, T as TX, glowMat } from '../engine/materials.js';
 import { cylGeo, mat4 } from '../world/builder.js';
-import CRUCIBLE from '../../server/maps/crucible.json';
-import VAULT from '../../server/maps/vault.json';
-import FOUNDRY from '../../server/maps/foundry.json';
-import CISTERN from '../../server/maps/cistern.json';
-import CINDERWORKS from '../../server/maps/cinderworks.json';
-import GLASSWATER from '../../server/maps/glasswater.json';
-import RIME from '../../server/maps/rime.json';
 import CRUCIBLE2 from '../../server/maps/crucible2.json';
 import CRUCIBLE2_GLB from './crucible2-glb.js';
 import RELIQUARY_BRIDGE from '../../server/maps/reliquary_bridge.json';
@@ -83,6 +76,30 @@ const THEMES = {
   },
 };
 
+// Bright fantasy skies for the Blender maps (one per map, matched to its reference art). Daylight, soft fog, high bloom threshold so
+// ivory walls and glow strips light the scene instead of blooming into a haze. Not a horror game: no stars, no black skies.
+function fan(top, horizon, bottom, sunC, cloudC, fogC, hemiS, hemiG, o = {}) {
+  return {
+    mats: () => THEMES.stone.mats(),
+    env: {
+      sky: { top, horizon, bottom, sun: sunC, clouds: o.clouds ?? 0.7, cloudColor: cloudC, stars: 0 },
+      fog: { color: fogC, density: o.fog ?? 0.0006 }, sun: { color: sunC, intensity: o.sun ?? 1.7, dir: [0, 0.8, 0.5] },
+      hemi: { sky: hemiS, ground: hemiG, intensity: o.hemi ?? 1.25 }, exposure: o.exp ?? 1.0, tint: [1, 1, 1], sat: 1.05,
+      ambient: o.amb ?? 'wind', reverb: o.rev ?? 0.3, envIntensity: 0.7, bloom: [0.22, 1.15],
+    },
+  };
+}
+Object.assign(THEMES, {
+  reliquary_bridge: fan(0x7a8fc0, 0xf2d6b4, 0xa9a4c0, 0xffe2b8, 0xe6dcea, 0xc9c4d8, 0xdfe6ff, 0x9a8f80),
+  cryo_spire_deck: fan(0x9ccaf2, 0xeef8ff, 0xc8dcec, 0xf4fbff, 0xffffff, 0xdcecf8, 0xeaf5ff, 0xa8b8c8, { amb: 'hum', rev: 0.45 }),
+  halcyon_atrium: fan(0x73b6ee, 0xf6faff, 0xd0e0ec, 0xfff4d8, 0xffffff, 0xe4eef6, 0xeaf4ff, 0x9a9a88, { amb: 'hum', rev: 0.4 }),
+  sluiceway: fan(0x5fa8e2, 0xd2eaf4, 0x9cc0c8, 0xfff0d0, 0xffffff, 0xb4d0d4, 0xdcecf4, 0x7c8a84, { amb: 'drip', rev: 0.5, fog: 0.0009 }),
+  aegis_kiln: fan(0x9ea8b8, 0xf2dcb8, 0xb8aa98, 0xffd8a0, 0xe8e0d4, 0xc8bca8, 0xf0e6d4, 0x8a7a68, { amb: 'fire', rev: 0.5, hemi: 1.35 }),
+  sanctum_concourse: fan(0x94b4e2, 0xfff2da, 0xd8d0c0, 0xffefd0, 0xffffff, 0xe6e0d4, 0xf0f0ff, 0x9a9484, { amb: 'hum', rev: 0.5 }),
+  ossuary_spire: fan(0x5b9ce2, 0xd4e6f6, 0xa8b4bc, 0xfff0d0, 0xffffff, 0xc4d4e0, 0xe0ecff, 0x8a8478),
+  helios_relay: fan(0x66aef4, 0xffffff, 0xcfe0f0, 0xfff6e0, 0xffffff, 0xe8f0fa, 0xeef6ff, 0xa8b0b8, { clouds: 1.0, fog: 0.0004 }),
+});
+
 // NINJA's Forge pack maps keep their own palette and sky (map JSON: palette, sky, props). PvP readability rules
 // still apply: near-zero fog, flat bright light, glow kept dim so it never blooms into haze.
 function forgeTheme(MAP) {
@@ -108,7 +125,7 @@ function forgeTheme(MAP) {
 
 // enemy outline colour per map where the team red sits on the palette (#42): white-hot yellow on Cinderworks' red-orange
 // stone, a brighter coral on Rime Signal's dark walls. Default (unset) is the Valorant red in net.js.
-const FOE_OUTLINE = { cinderworks: 0xfff1a0, rime: 0xff7060 };
+const FOE_OUTLINE = {};
 // gameplay 64: the spawns sit at -x (side A) and +x (side B). A sun with an x component lit one side's enemies from the
 // front and backlit the other's (enemy contrast differed up to 3x between sides). Turn it round the vertical axis so it
 // shines across the spawn axis (from +/-z); same height, colour and strength, so each map keeps its look.
@@ -220,10 +237,22 @@ async function gunzipB64(b64) {
   const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
+// Blender PBR looks black without an environment map: keep metals matte, glass as a cheap alpha pane (no transmission pass), glow capped.
+const _soft = new WeakSet();
+const _std = new Map();
+function softenMat(m) { // physical -> standard (the exporter's Physical titanium rendered black here)
+  if (m.isMeshPhysicalMaterial && !m.transmission) { if (!_std.has(m)) { const n = new THREE.MeshStandardMaterial({ name: m.name, color: m.color, roughness: m.roughness, metalness: m.metalness, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, side: m.side, transparent: m.transparent, opacity: m.opacity }); _std.set(m, n); } m = _std.get(m); }
+  if (_soft.has(m)) return m; _soft.add(m);
+  if (m.metalness > 0.25) m.metalness = 0.25;
+  if (m.roughness < 0.55) m.roughness = 0.55;
+  if (m.emissiveIntensity > 1.2) m.emissiveIntensity = 1.2;
+  if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = 0.3; m.depthWrite = false; }
+  return m;
+}
 function loadBlenderGlb(L, id) {
   const root = L.root;
   gunzipB64(BLENDER_GLB[id]).then((buf) => new GLTFLoader().parse(buf, '', (g) => {
-    g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.updateMatrix(); } });
+    g.scene.traverse((o) => { if (o.isMesh) { o.material = softenMat(o.material); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.updateMatrix(); } });
     root.add(g.scene);
   }, (e) => console.warn(id + ' model failed', e)), (e) => console.warn(id + ' model decode failed', e));
 }
@@ -277,5 +306,5 @@ function arena(MAP) {
 }
 
 const BLENDER = [RELIQUARY_BRIDGE, CRYO_SPIRE_DECK, HALCYON_ATRIUM, SLUICEWAY, AEGIS_KILN, SANCTUM_CONCOURSE, OSSUARY_SPIRE, HELIOS_RELAY];
-export const ARENAS = Object.fromEntries([CRUCIBLE, VAULT, FOUNDRY, CISTERN, CINDERWORKS, GLASSWATER, RIME, CRUCIBLE2, ...BLENDER].map((m) => [m.id, arena(m)]));
-export const ARENA_MAPS = { crucible: CRUCIBLE, vault: VAULT, foundry: FOUNDRY, cistern: CISTERN, cinderworks: CINDERWORKS, glasswater: GLASSWATER, rime: RIME, crucible2: CRUCIBLE2, ...Object.fromEntries(BLENDER.map((m) => [m.id, m])) };
+export const ARENAS = Object.fromEntries([CRUCIBLE2, ...BLENDER].map((m) => [m.id, arena(m)]));
+export const ARENA_MAPS = { crucible2: CRUCIBLE2, ...Object.fromEntries(BLENDER.map((m) => [m.id, m])) };

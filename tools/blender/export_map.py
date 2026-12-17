@@ -15,14 +15,14 @@ from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 CELL = 0.25
 META = {  # id: (display name, modes, theme, open spawn sightlines allowed)
-    'reliquary_bridge': ('Reliquary Bridge', ['1v1'], 'stone', 0),
-    'cryo_spire_deck': ('Cryo-Spire Deck', ['1v1'], 'lab', 1),
-    'halcyon_atrium': ('Halcyon Atrium', ['3v3'], 'stone', 2),
-    'sluiceway': ('The Sluiceway', ['3v3'], 'cistern', 0),
-    'aegis_kiln': ('Aegis Kiln', ['3v3'], 'forge', 1),
-    'sanctum_concourse': ('Sanctum Concourse', ['5v5'], 'lab', 2),
-    'ossuary_spire': ('Ossuary Spire', ['5v5'], 'stone', 0),
-    'helios_relay': ('Helios Relay', ['5v5'], 'lab', 0),
+    'reliquary_bridge': ('Reliquary Bridge', ['1v1'], 'THEME', 0),
+    'cryo_spire_deck': ('Cryo-Spire Deck', ['1v1'], 'THEME', 1),
+    'halcyon_atrium': ('Halcyon Atrium', ['3v3'], 'THEME', 2),
+    'sluiceway': ('The Sluiceway', ['3v3'], 'THEME', 0),
+    'aegis_kiln': ('Aegis Kiln', ['3v3'], 'THEME', 1),
+    'sanctum_concourse': ('Sanctum Concourse', ['5v5'], 'THEME', 2),
+    'ossuary_spire': ('Ossuary Spire', ['5v5'], 'THEME', 0),
+    'helios_relay': ('Helios Relay', ['5v5'], 'THEME', 0),
 }
 r2 = lambda v: round(v * 20) / 20  # 5 cm
 
@@ -127,11 +127,11 @@ def main(name):
         if ob.type == 'LIGHT' and ob.data.type == 'POINT':
             p = ob.matrix_world.translation; c = ob.data.color
             hexc = (round(c[0] * 255) << 16) | (round(c[1] * 255) << 8) | round(c[2] * 255)
-            lights.append([round(p.x, 1), round(p.z, 1), round(-p.y, 1), hexc, 16, 22])
+            lights.append([round(p.x, 1), round(p.z, 1), round(-p.y, 1), hexc, 7, 20])
     xs = [b[0] for b in boxes] + [b[3] for b in boxes]; zs = [b[2] for b in boxes] + [b[5] for b in boxes]
     W = 2 * math.ceil(max(abs(v) for v in xs) ); D = 2 * math.ceil(max(abs(v) for v in zs))
     top = max(b[4] for b in boxes)
-    disp, modes, theme, _ = META[name]
+    disp, modes, _t, _ = META[name]; theme = name
     out = {'id': name, 'name': disp, 'size': [W, D], 'height': min(16, math.ceil(top)), 'theme': theme, 'modes': modes,
            'spawns': sp, 'boxes': boxes, 'lights': lights, 'void': True, 'floorY': -4, 'glb': name, 'screened': True, 'sightAllow': META[name][3]}
     # visual glb: drop collision-only objects, lights, empties
