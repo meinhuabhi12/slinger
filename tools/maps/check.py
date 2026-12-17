@@ -88,7 +88,7 @@ def check(path):
     # symmetry: every box has its point mirror
     key = lambda b: tuple(round(v, 2) for v in b[:6])
     S = {key(b) for b in boxes}
-    for b in boxes:
+    for b in ([] if m.get('range') else boxes):  # facility maps (practice range) are not point-symmetric
         mb = (round(-b[3], 2), round(b[1], 2), round(-b[5], 2), round(-b[0], 2), round(b[4], 2), round(-b[2], 2))
         if mb not in S: bad.append(f'asymmetric box {b}')
     print(f"{m['id']:9s} {m['name']:14s} {W}x{D} modes={','.join(m['modes'])} spawns={len(m['spawns']['A'])}/side walkable={walk} reachable={walk_r} ({100*walk_r//max(1,walk)}%) -> {'OK' if not bad else 'FAIL'}")

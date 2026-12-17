@@ -25,6 +25,7 @@ META = {  # id: (display name, modes, theme, open spawn sightlines allowed)
     'helios_relay': ('Helios Relay', ['5v5'], 'THEME', 0),
     'practice_range': ('Practice Range', [], 'THEME', 99),  # no modes: never drawn for a match, used only by the offline range
 }
+ASYM = {'practice_range'}  # facility maps are not point-symmetric: no mirroring of the collision boxes
 r2 = lambda v: round(v * 20) / 20  # 5 cm
 
 def parts_of(ob):
@@ -106,14 +107,17 @@ def main(name):
         for comp in comps:
             pbm = part_bm(bm, comp); boxes += part_boxes(pbm, cells); pbm.free()
         bm.free()
-    # exactly point-symmetric: voxels are merged on the x < 0 half (each cell also stands for its mirror), then every box gets its mirror
-    half = collections.defaultdict(list)
-    for (i, j), ivs in cells.items():
-        for iv in ivs:
-            k = (i, j) if i < 0 else (-i - 1, -j - 1)
-            if iv not in half[k]: half[k].append(iv)
-    nvox = len(half); boxes += merge_cells(half)
-    boxes += [[-b[3], b[1], -b[5], -b[0], b[4], -b[2]] for b in boxes]
+    if name in ASYM:
+        nvox = len(cells); boxes += merge_cells(cells)
+    else:
+        # exactly point-symmetric: voxels are merged on the x < 0 half (each cell also stands for its mirror), then every box gets its mirror
+        half = collections.defaultdict(list)
+        for (i, j), ivs in cells.items():
+            for iv in ivs:
+                k = (i, j) if i < 0 else (-i - 1, -j - 1)
+                if iv not in half[k]: half[k].append(iv)
+        nvox = len(half); boxes += merge_cells(half)
+        boxes += [[-b[3], b[1], -b[5], -b[0], b[4], -b[2]] for b in boxes]
     boxes = [list(b) for b in {tuple(b) for b in boxes}]  # dedupe linked overlaps
     boxes.sort(key=lambda b: (b[1], b[0], b[2]))
     boxes = [b + ['wall'] for b in boxes]
@@ -123,6 +127,28 @@ def main(name):
         if ob.name.startswith('SPAWN_') and ob.type == 'EMPTY':
             p = ob.matrix_world.translation; yaw = -math.pi / 2 + math.radians(ob.get('facing_deg', 0))
             sp[ob.name[6]].append([round(p.x, 2), round(-p.y, 2), round(yaw, 4)])
+    extra = {}
+    if name in ASYM:  # range data from empties (RANGE_VIEW, RANGE_DUMMY_*, TREE, ZONE_VENT_*, ZONE_DASH_*)
+        rng = {'view': None, 'dummies': [], 'zones': []}
+        for ob in sorted(bpy.data.objects, key=lambda o: o.name):
+            if ob.type != 'EMPTY': continue
+            p = ob.matrix_world.translation; gx, gz = round(p.x, 2), round(-p.y, 2)
+            if ob.name == 'RANGE_VIEW': rng['view'] = [gx, gz, round(-math.pi / 2 + math.radians(ob.get('facing_deg', 0)), 4)]
+            elif ob.name == 'TREE': extra['tree'] = [gx, gz]
+            elif ob.name.startswith('RANGE_DUMMY'):
+                d = {'lane': ob['lane'], 'x': gx, 'z': gz}
+                if 'dist' in ob: d['dist'] = ob['dist']
+                if 'half' in ob:
+                    a = math.radians(ob.get('rail_deg', 0)); d['rail'] = {'sx': round(math.cos(a), 4), 'sz': round(-math.sin(a), 4), 'half': ob['half']}
+                if 'path' in ob: d['path'] = [[round(float(a), 2), round(float(c), 2), round(-float(b), 2)] for a, b, c in (q.split(',') for q in ob['path'].split(';'))]
+                if 'speed' in ob: d['speed'] = ob['speed']
+                rng['dummies'].append(d)
+            elif ob.name.startswith('ZONE_'):
+                z = {'type': 'vent' if 'VENT' in ob.name else 'dash', 'x': gx, 'z': gz, 'r': ob['r']}
+                if 'power' in ob: z['power'] = ob['power']
+                if 'dir_deg' in ob: a = math.radians(ob['dir_deg']); z['dx'] = round(math.cos(a), 4); z['dz'] = round(-math.sin(a), 4)
+                rng['zones'].append(z)
+        extra['range'] = rng
     lights = []
     for ob in bpy.data.objects:
         if ob.type == 'LIGHT' and ob.data.type == 'POINT':
@@ -134,7 +160,7 @@ def main(name):
     top = max(b[4] for b in boxes)
     disp, modes, _t, _ = META[name]; theme = name
     out = {'id': name, 'name': disp, 'size': [W, D], 'height': min(16, math.ceil(top)), 'theme': theme, 'modes': modes,
-           'spawns': sp, 'boxes': boxes, 'lights': lights, 'void': True, 'floorY': -4, 'glb': name, 'screened': True, 'sightAllow': META[name][3]}
+           'spawns': sp, 'boxes': boxes, 'lights': lights, 'void': True, 'floorY': -4, 'glb': name, 'screened': True, 'sightAllow': META[name][3], **extra}
     # visual glb: drop collision-only objects, lights, empties
     for ob in list(bpy.data.objects):
         if ob.name.startswith('COL_BARRIER') or ob.name == 'TREE_ZONE' or ob.type in ('EMPTY', 'LIGHT', 'CAMERA'):
