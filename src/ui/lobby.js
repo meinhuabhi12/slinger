@@ -15,14 +15,7 @@ const MODE_LABEL = { auto: 'Auto · fits the player count', quick: 'Quick match'
 
 // one line per arena: pick screen header and the round 1 banner
 export const MAP_INFO = {
-  crucible: { line: 'A sunken fighting pit. Short lanes, nowhere to hide.' },
-  vault: { line: 'Lab 7\'s sealed vault. Glass, steel and long sightlines.' },
-  foundry: { line: 'A dead forge. Hold the catwalks and the fires.' },
-  cistern: { line: 'Flooded cellars under the city. Fight in the echoes.' },
-  cinderworks: { line: 'The smelting yards still burn. Cover melts, so keep moving.' },
-  glasswater: { line: 'A drowned cloister. The water shows every footstep.' },
   crucible2: { line: 'The Crucible over lava. Same pit, new fire.' },
-  rime: { line: 'A frozen relay station. Ice walls, long cold lanes.' },
   reliquary_bridge: { line: 'A narrow reliquary bridge over the dark. One lane, no hiding.' },
   cryo_spire_deck: { line: 'A frozen spire deck above a black drop. Short, sharp duels.' },
   halcyon_atrium: { line: 'A sunlit atrium around a living Tree. Cover in the planters.' },
@@ -357,7 +350,7 @@ class Lobby {
     const pips = $('rdyWho')?.children; if (pips) slots.forEach((s2, i) => pips[i]?.classList.toggle('ok', !!s2.ready));
   }
   patch(id, text) { const e = $(id); if (e && e.textContent !== text) e.textContent = text; }
-  mapName(id) { return { crucible: 'The Crucible', vault: 'The Vault', foundry: 'The Foundry', cistern: 'The Cistern', cinderworks: 'Cinderworks', glasswater: 'Glasswater Cloister', rime: 'Rime Signal', crucible2: 'The Crucible (Lava)', reliquary_bridge: 'Reliquary Bridge', cryo_spire_deck: 'Cryo-Spire Deck', halcyon_atrium: 'Halcyon Atrium', sluiceway: 'The Sluiceway', aegis_kiln: 'Aegis Kiln', sanctum_concourse: 'Sanctum Concourse', ossuary_spire: 'Ossuary Spire', helios_relay: 'Helios Relay' }[id] || id; }
+  mapName(id) { return { crucible2: 'The Crucible (Lava)', reliquary_bridge: 'Reliquary Bridge', cryo_spire_deck: 'Cryo-Spire Deck', halcyon_atrium: 'Halcyon Atrium', sluiceway: 'The Sluiceway', aegis_kiln: 'Aegis Kiln', sanctum_concourse: 'Sanctum Concourse', ossuary_spire: 'Ossuary Spire', helios_relay: 'Helios Relay' }[id] || id; }
   qr(url) { if (!url) return ''; if (this.qrFor !== url) { this.qrFor = url; try { this.qrS = qrSVG(url, 3); } catch { this.qrS = ''; } } return this.qrS; }
   // ---- first-time controls ----
   showCtl() {
@@ -389,8 +382,8 @@ if (LD) {
       state: LD === 'queue' ? 'queue' : LD === 'ready' ? 'ready' : 'room', mode: '3v3', private: LD === 'room' || LD === 'pick', teamPick: LD === 'pick', preview: LD === 'pick' ? '3v2' : null, room: 'KQRT', inviteUrl: 'http://192.168.1.4:8787/?room=KQRT',
       queue: { inQueue: 5, elapsed: 0, estimate: 25 }, size: 6, minToStart: 2, me: 'p0',
       slots: NAMES.slice(0, LD === 'pick' ? 5 : 4).map((n, i) => ({ id: 'p' + i, name: n, team: LD === 'pick' && i === 4 ? null : i % 2 ? 'B' : 'A', ready: i % 3 === 1, host: i === 0, ping: 20 + i * 9 })),
-      readyCheck: { timeLeft: 10, total: 10 }, maps: [{ id: 'glasswater', name: 'Glasswater Cloister', votes: 2 }, { id: 'vault', name: 'The Vault', votes: 1 }, { id: 'foundry', name: 'The Foundry', votes: 0 }, { id: 'rime', name: 'Rime Signal', votes: 1 }],
-      myVote: 'glasswater', voteTimeLeft: 14, settings: { mode: 'auto', map: null, rounds: 5, karmaSpeed: 1, tide: true, uneven: 'rotation' },
+      readyCheck: { timeLeft: 10, total: 10 }, maps: [{ id: 'halcyon_atrium', name: 'Halcyon Atrium', votes: 2 }, { id: 'sluiceway', name: 'The Sluiceway', votes: 1 }, { id: 'aegis_kiln', name: 'Aegis Kiln', votes: 0 }],
+      myVote: 'halcyon_atrium', voteTimeLeft: 14, settings: { mode: 'auto', map: null, rounds: 5, karmaSpeed: 1, tide: true, uneven: 'rotation' },
       cancel() { G.lobby = null; },
       leave() { G.lobby = null; }, ready(on) { L.slots[0].ready = on; }, vote(id) { L.maps.forEach((m) => { if (m.id === L.myVote) m.votes--; }); L.myVote = id; L.maps.find((m) => m.id === id).votes++; },
       switchTeam(t) { L.slots[0].team = t !== undefined ? t : L.slots[0].team === 'A' ? 'B' : 'A'; }, moveTeam(id, t) { const x = L.slots.find((q) => q.id === id); if (x) x.team = t; }, start() { L.state = 'starting'; L.countdown = 3; }, setSettings(o) { Object.assign(L.settings, o); },

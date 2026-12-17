@@ -21,7 +21,8 @@ export const MapPreview = {
     const root = $('mapPrev'); this.id = id;
     if (bd !== false && this.bd !== id) { G.game.loadBackdrop(id); } // fly the title camera over the picked arena
     this.bd = id;
-    $('mpList').innerHTML = Object.keys(ARENAS).map((k) => `<button data-id="${k}" class="${k === id ? 'on' : ''}">${ARENA_MAPS[k].name.replace(/^The /, '')}</button>`).join('');
+    const grp = (m) => (m.modes.includes('1v1') ? '1v1' : m.modes[0]); // Maps screen: grouped Duel 1v1 / 3v3 / 5v5
+    $('mpList').innerHTML = ['1v1', '3v3', '5v5'].map((g) => { const ks = Object.keys(ARENAS).filter((k) => grp(ARENA_MAPS[k]) === g); return ks.length ? `<div class="mp-grp" style="font:600 11px Rajdhani,sans-serif;letter-spacing:.2em;opacity:.7;margin:8px 2px 2px">${g === '1v1' ? 'DUEL 1v1' : g === '3v3' ? 'LAST DOSE 3v3' : 'LAST DOSE 5v5'}</div>` + ks.map((k) => `<button data-id="${k}" class="${k === id ? 'on' : ''}">${ARENA_MAPS[k].name.replace(/^The /, '')}</button>`).join('') : ''; }).join('');
     const first = M.modes.includes('1v1') ? '1v1' : M.modes[0];
     $('mpName').textContent = M.name.toUpperCase();
     $('mpMode').textContent = `MAP PREVIEW | ${first === '1v1' ? 'DUEL [1v1]' : M.modes.join(' / ')}`;

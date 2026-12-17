@@ -1,8 +1,8 @@
 // Slinger PvP (v1): server-authoritative rounds and hit registration for private rooms.
 // Movement is reported by clients (validated loosely); every shot is tested HERE against the target's hitboxes
 // rewound to what the shooter saw (their view time, capped at 200 ms), and walls block. Damage, kills, rounds
-// and the score only change on the server. Map 1 is The Crucible (maps/crucible.json), shared with the client.
-const MAPS = Object.fromEntries(['crucible', 'vault', 'foundry', 'cistern', 'cinderworks', 'glasswater', 'rime', 'crucible2', 'reliquary_bridge', 'cryo_spire_deck', 'halcyon_atrium', 'sluiceway', 'aegis_kiln', 'sanctum_concourse', 'ossuary_spire', 'helios_relay'].map((id) => [id, require(`./maps/${id}.json`)]));
+// and the score only change on the server. Maps live in maps/*.json (made by tools/blender/export_map.py), shared with the client.
+const MAPS = Object.fromEntries(['crucible2', 'reliquary_bridge', 'cryo_spire_deck', 'halcyon_atrium', 'sluiceway', 'aegis_kiln', 'sanctum_concourse', 'ossuary_spire', 'helios_relay'].map((id) => [id, require(`./maps/${id}.json`)]));
 // maps that suit a mode (each map lists its modes; 5v5 needs 5 spawns a side)
 function mapsFor(mode) { const m2 = mode === '2v2' ? '3v3' : mode; return Object.values(MAPS).filter((m) => m.modes.includes(m2)).map((m) => m.id); } // 2v2 plays the 3v3 maps
 const TUNE = require('./pvp-tuning.json');
@@ -71,7 +71,7 @@ function rayOBox(o, d, w, maxT) {
   const lo = [lx * c - lz * s, o[1] - w.y, lx * s + lz * c], ld = [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c];
   return rayBox(lo, ld, [-w.len / 2, 0, -w.th / 2, w.len / 2, w.h, w.th / 2], maxT);
 }
-function rayWorld(o, d, maxT, walls, MAP = MAPS.crucible) {
+function rayWorld(o, d, maxT, walls, MAP = MAPS.crucible2) {
   let t = maxT;
   const fy = MAP.floorY ?? 0; // floor (the lava surface on a chasm map)
   if (d[1] < -1e-6) t = Math.min(t, (fy - o[1]) / d[1]);
@@ -88,7 +88,7 @@ class Match {
   //   rounds (to win), karmaSpeed (x Karma rate), tide (false = no Karma Tide) } — host room settings and the LAN size table
   constructor(room, mode, io, mapId, opts = {}) {
     this.room = room; this.mode = mode; this.io = io; this.opts = opts;
-    this.map = MAPS[mapId] || MAPS[mapsFor(mode)[0]] || MAPS.crucible;
+    this.map = MAPS[mapId] || MAPS[mapsFor(mode)[0]] || MAPS.crucible2;
     this.duelrot = opts.rules === 'duelrot';
     this.win = Number(opts.rounds) || (this.duelrot ? TUNE.duelrotWins || 5 : TUNE.rounds[mode] || 5);
     this.karmaK = Math.min(1.5, Math.max(0.5, Number(opts.karmaSpeed) || 1)); this.tideOn = opts.tide !== false;

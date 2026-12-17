@@ -33,7 +33,7 @@ export const Pvp = {
   begin(net, mapId) {
     const mode = net.pvp;
     G.pvp = {
-      on: true, mode, phase: 'pick', map: ARENAS[mapId]?.title || 'The Crucible', mapId: mapId || 'crucible', round: 1, target: TUNE.rounds[mode] || 5,
+      on: true, mode, phase: 'pick', map: ARENAS[mapId]?.title || 'The Crucible (Lava)', mapId: mapId || 'crucible2', round: 1, target: TUNE.rounds[mode] || 5,
       timeLeft: TUNE.pickS, pickTime: TUNE.pickS, roundTime: TUNE.roundS, freeze: 0, score: { A: 0, B: 0 },
       myTeam: net.team, mySide: net.team, me: net.id, players: [], feed: [], roundWinner: null, roundReason: null, winner: null,
       swapped: false, ult: 0, ultMax: TUNE.ult.cost[mode] || 5, qCd: 0, qMax: 0, revealed: [], lastHit: null,

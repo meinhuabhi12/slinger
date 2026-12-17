@@ -2,6 +2,14 @@
 Newest first. Every thread's finished work is merged here; the current build is always
 /mnt/project-files/main/slinger.html and /mnt/project-files/main/slinger-source.zip.
 
+## 2026-12-17 · main-089
+- Blender maps only: the seven hand-coded maps (Crucible, Vault, Foundry, Cistern, Cinderworks, Glasswater, Rime) and tools/maps/gen.py
+  are gone; the Crucible (Lava) stays. Maps screen is grouped Duel 1v1 / Last Dose 3v3 / 5v5. Defaults now: title backdrops are the
+  Blender maps, practice range = Reliquary Bridge, fallback map = Crucible (Lava).
+- Bright fantasy skies per map (no stars, soft fog), bloom threshold up (blinding glow fixed), map lights 16 -> 7, glow capped,
+  metals matte, glass is a cheap alpha pane. Map palettes lightened to the reference art (slate floors, ivory, brass, teal water).
+  Server changed (map list). Old tests in tools/tests still name the removed maps as defaults.
+
 ## 2026-12-17 · main-088
 - Eight Blender maps playable (tools/blender/export_map.py turns each script into server/maps/<id>.json + src/levels/glb/<id>.js):
   1v1 Reliquary Bridge, Cryo-Spire Deck; 3v3 Halcyon Atrium, The Sluiceway, Aegis Kiln; 5v5 Sanctum Concourse, Ossuary Spire,

@@ -133,10 +133,10 @@ const game = {
     G.hud.show(false);
     G.renderer.handPass.enabled = false;
     // UI 24: with no map given, the title rotates between the brighter arenas (director: the red Cinderworks read too dark)
-    const BD = ['glasswater', 'rime'];
+    const BD = ['halcyon_atrium', 'helios_relay', 'ossuary_spire', 'sanctum_concourse'];
     this.bdI = ((this.bdI ?? Math.floor(Math.random() * BD.length)) + 1) % BD.length;
     const id = mapId || new URLSearchParams(location.search).get('backdrop') || BD[this.bdI];
-    const def = ARENAS[id] || ARENAS.cinderworks || ARENAS.crucible;
+    const def = ARENAS[id] || ARENAS.halcyon_atrium;
     const info = loadLevel(def);
     G.player.spawn(info.spawn.x, info.spawn.z, info.spawn.yaw);
     this.menuCam = { cx: 0, cz: 0, r: 14, h: 5.5, lx: 0, ly: 1.2, lz: 0, speed: 0.04, ...(def.menuCam || {}) };
@@ -159,7 +159,7 @@ const game = {
   },
   // PvP: straight into the arena once the match room fills (Net 'start' with pvp)
   async enterPvp(mapId) {
-    const def = ARENAS[mapId] || ARENAS.crucible;
+    const def = ARENAS[mapId] || ARENAS.crucible2;
     if (texturesPending()) await fillAllTextures();
     this.menus.hideAll();
     G.audio.init();
