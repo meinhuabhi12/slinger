@@ -8,7 +8,7 @@ const INTERVAL = 60, FADE = 1.2, MIN_BTN_PX = 28;
 // Painted buttons are slanted parallelograms. Polygons are [TLx,TLy, TRx,TRy, BRx,BRy, BLx,BLy] in a 2000x1125 frame
 // (both images are 16:9 and share this frame), measured from the art; hotspots clip to exactly that shape.
 const SLIDES = [
-  { w: 2000, h: 1125, b: { play: [97, 481, 515, 481, 490, 570, 60, 570], range: [125, 589, 483, 589, 455, 662, 72, 662], locker: [128, 679, 466, 679, 440, 750, 75, 750], settings: [128, 767, 452, 767, 428, 836, 77, 836], quit: [130, 850, 438, 850, 415, 917, 78, 917] } },
+  { w: 2000, h: 1125, b: { play: [95, 481, 515, 481, 482, 569, 61, 569], range: [102, 589, 482, 589, 455, 662, 72, 662], locker: [102, 679, 465, 679, 435, 750, 75, 750], settings: [102, 766, 452, 766, 425, 836, 76, 836], quit: [102, 850, 440, 850, 412, 916, 79, 916] } },
   { w: 2000, h: 1125, b: { play: [140, 523, 538, 523, 507, 608, 105, 608], range: [140, 626, 505, 626, 480, 696, 113, 696], locker: [140, 714, 493, 714, 465, 784, 112, 784], settings: [138, 803, 485, 803, 460, 873, 108, 873], quit: [138, 893, 478, 893, 450, 963, 108, 963] } },
 ];
 const LABEL = { play: 'Play', range: 'Practice range', locker: 'Slings', settings: 'Settings', quit: 'Quit' };
