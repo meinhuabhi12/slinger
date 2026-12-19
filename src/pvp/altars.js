@@ -63,9 +63,32 @@ export const Altars = {
   list: null, key: null,
   // where the altars stand: an arc in front of the player's practice spot (map.range.view = [x, z, yaw])
   spots(map) {
-    const v = map.range?.view; if (!v) return null;
+    const R = map.range, a = R?.altars;
+    if (a) return THEME_ORDER.map((_, i) => { const t = (a.angles[i] * Math.PI) / 180; return [a.x + Math.sin(t) * a.r, a.z - Math.cos(t) * a.r]; }); // ring round the gallery (0 deg = north, toward the corridor)
+    const v = R?.view; if (!v) return null;
     const [vx, vz, yaw] = v, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
     return THEME_ORDER.map((_, i) => { const o = (i - 2) * SPACING, f = 3.8 - 0.3 * (i - 2) * (i - 2); return [vx + fx * f + rx * o, vz + fz * f + rz * o]; });
+  },
+  // the round gallery wall, its dais, the lane stripes and the moving-target tracks (map.range.gallery / marks): visuals only
+  decor(map) {
+    const R = map.range, root = G.levelRoot, g = R?.gallery; if (!root) return;
+    const stone = new THREE.MeshStandardMaterial({ color: 0x8a8782, roughness: 0.9, side: THREE.DoubleSide });
+    if (g) {
+      const gap = (g.gap * Math.PI) / 180, wall = new THREE.Mesh(new THREE.CylinderGeometry(g.r + 0.5, g.r + 0.5, 8, 48, 1, true, Math.PI + gap, Math.PI * 2 - gap * 2), stone);
+      wall.position.set(g.x, 4, g.z); root.add(wall);
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(g.r, 48), new THREE.MeshStandardMaterial({ color: 0x6e6c68, roughness: 0.95 })); floor.rotation.x = -Math.PI / 2; floor.position.set(g.x, 0.02, g.z); root.add(floor);
+      const dais = new THREE.Mesh(new THREE.RingGeometry(5.6, 6, 48), new THREE.MeshBasicMaterial({ color: 0xc9a45c })); dais.rotation.x = -Math.PI / 2; dais.position.set(g.x, 0.04, g.z); root.add(dais); // the Tree ring
+    }
+    const M = R?.marks; if (!M) return;
+    const line = new THREE.MeshBasicMaterial({ color: 0xe8dcc0 }), track = new THREE.MeshBasicMaterial({ color: 0x40d8ff });
+    const strip = (mat, x, z, w, d) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.03, z); root.add(m); };
+    for (const l of M.lanes) {
+      strip(line, 0, l.z, 20, 0.12);
+      const c = document.createElement('canvas'); c.width = 128; c.height = 48; const x = c.getContext('2d'); x.font = 'bold 34px Rajdhani, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#e8dcc0'; x.fillText(l.label, 64, 36);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.9), new THREE.MeshBasicMaterial({ map: t, transparent: true })); m.rotation.x = -Math.PI / 2; m.position.set(-8.6, 0.04, l.z + 0.7); root.add(m);
+    }
+    for (const t of M.tracks) strip(track, t.x, (t.z0 + t.z1) / 2, 0.12, Math.abs(t.z0 - t.z1));
   },
   build(mapId) {
     const sp = this.spots(MAPS[mapId]); if (!sp || !G.levelRoot || !G.world) return;
@@ -75,6 +98,7 @@ export const Altars = {
       G.levelRoot.add(a.g); G.world.addBoxC(x, 0, z, 1.4, 1.1, 1.4);
       return a;
     });
+    this.decor(MAPS[mapId]);
     this.key = mapId;
   },
   clear() { this.list = null; this.key = null; },
