@@ -1,6 +1,7 @@
 // Practice range gauntlet altars: five octagonal rune pedestals (after NINJA's altar sheet) in an arc in front of the
 // spawn, one per element, each with a gauntlet floating between its four horns. Step up to one and that role is your
 // practice gauntlet (the same switch as keys 1-5). Visual + a client-side collision box; the server never sees them.
+import { dressRange } from './rangedecor.js';
 import * as THREE from 'three';
 import { G } from '../game/ctx.js';
 import { THEMES, THEME_ORDER } from '../player/themes.js';
@@ -72,13 +73,14 @@ export const Altars = {
   // the round gallery wall, its dais, the lane stripes and the moving-target tracks (map.range.gallery / marks): visuals only
   decor(map) {
     const R = map.range, root = G.levelRoot, g = R?.gallery; if (!root) return;
-    const stone = new THREE.MeshStandardMaterial({ color: 0x8a8782, roughness: 0.9, side: THREE.DoubleSide });
+    const stone = new THREE.MeshStandardMaterial({ color: 0xb4b9bf, roughness: 0.75, metalness: 0.1, side: THREE.DoubleSide });
     if (g) {
       const gap = (g.gap * Math.PI) / 180, wall = new THREE.Mesh(new THREE.CylinderGeometry(g.r + 0.5, g.r + 0.5, 8, 48, 1, true, Math.PI + gap, Math.PI * 2 - gap * 2), stone);
       wall.position.set(g.x, 4, g.z); root.add(wall);
       const floor = new THREE.Mesh(new THREE.CircleGeometry(g.r, 48), new THREE.MeshStandardMaterial({ color: 0x6e6c68, roughness: 0.95 })); floor.rotation.x = -Math.PI / 2; floor.position.set(g.x, 0.02, g.z); root.add(floor);
       const dais = new THREE.Mesh(new THREE.RingGeometry(5.6, 6, 48), new THREE.MeshBasicMaterial({ color: 0xc9a45c })); dais.rotation.x = -Math.PI / 2; dais.position.set(g.x, 0.04, g.z); root.add(dais); // the Tree ring
     }
+    dressRange(root, R);
     const M = R?.marks; if (!M) return;
     const line = new THREE.MeshBasicMaterial({ color: 0xe8dcc0 }), track = new THREE.MeshBasicMaterial({ color: 0x40d8ff });
     const strip = (mat, x, z, w, d) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.03, z); root.add(m); };

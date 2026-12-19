@@ -90,6 +90,19 @@ function fan(top, horizon, bottom, sunC, cloudC, fogC, hemiS, hemiG, o = {}) {
     },
   };
 }
+// Practice range (NINJA's 3D render): light grey sci-fi panels, open roof under a blue sky with clouds drifting
+function rangeTheme() {
+  const t = fan(0x2f78d6, 0xcfe6fa, 0xb4c0cc, 0xfff4dc, 0xffffff, 0xd4e2f0, 0xe4f0ff, 0x9a9a98, { amb: 'hum', rev: 0.4, hemi: 1.4, clouds: 1.0, fog: 0.0003 });
+  t.env.sky.drift = 5; // clouds visibly drift (default is a crawl)
+  t.mats = () => {
+    const panel = (base, seam) => { const x = canvasTex(128, (g, S) => { g.fillStyle = base; g.fillRect(0, 0, S, S); g.strokeStyle = seam; g.lineWidth = 3; g.strokeRect(1.5, 1.5, S - 3, S - 3); g.fillStyle = seam; g.fillRect(S / 2 - 1, 8, 2, S - 16); }); return x; };
+    const wall = new THREE.MeshStandardMaterial({ map: panel('#b9bec4', '#7c828a'), roughness: 0.7, metalness: 0.1 });
+    const floor = new THREE.MeshStandardMaterial({ map: panel('#c8ccd0', '#9aa0a8'), roughness: 0.85 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x8e949c, roughness: 0.6, metalness: 0.2 });
+    return { floor, wall, cover: dark, pillar: dark, low: dark, crate: dark, platform: dark, step: dark, trim: new THREE.MeshStandardMaterial({ color: 0xdde1e5, roughness: 0.6 }) };
+  };
+  return t;
+}
 Object.assign(THEMES, {
   reliquary_bridge: fan(0x7a8fc0, 0xf2d6b4, 0xa9a4c0, 0xffe2b8, 0xe6dcea, 0xc9c4d8, 0xdfe6ff, 0x9a8f80),
   cryo_spire_deck: fan(0x9ccaf2, 0xeef8ff, 0xc8dcec, 0xf4fbff, 0xffffff, 0xdcecf8, 0xeaf5ff, 0xa8b8c8, { amb: 'hum', rev: 0.45 }),
@@ -98,7 +111,7 @@ Object.assign(THEMES, {
   aegis_kiln: fan(0x9ea8b8, 0xf2dcb8, 0xb8aa98, 0xffd8a0, 0xe8e0d4, 0xc8bca8, 0xf0e6d4, 0x8a7a68, { amb: 'fire', rev: 0.5, hemi: 1.35 }),
   sanctum_concourse: fan(0x94b4e2, 0xfff2da, 0xd8d0c0, 0xffefd0, 0xffffff, 0xe6e0d4, 0xf0f0ff, 0x9a9484, { amb: 'hum', rev: 0.5 }),
   ossuary_spire: fan(0x5b9ce2, 0xd4e6f6, 0xa8b4bc, 0xfff0d0, 0xffffff, 0xc4d4e0, 0xe0ecff, 0x8a8478),
-  practice_range: fan(0xcfd8e4, 0xfff0d0, 0xb8b0a0, 0xfff0d0, 0xffffff, 0xd8d0c0, 0xf4ecdc, 0x8a8478, { amb: 'hum', rev: 0.55, hemi: 1.45 }),
+  practice_range: rangeTheme(),
   helios_relay: fan(0x66aef4, 0xffffff, 0xcfe0f0, 0xfff6e0, 0xffffff, 0xe8f0fa, 0xeef6ff, 0xa8b0b8, { clouds: 1.0, fog: 0.0004 }),
 });
 
