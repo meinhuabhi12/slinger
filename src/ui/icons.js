@@ -6,7 +6,7 @@ const P = {
     lmb: '<path d="M7 20c-2-2-2-5 0-7l3-4 1 4 2-2c2 3 1 7-1 9"/><path d="M15 9l5-5M17 4h3v3"/>', // ember bolts
     rmb: '<circle cx="14" cy="14" r="5"/><path d="M10 10C7 7 5 7 3 8M10 13H4M11 17c-2 1-4 2-6 1"/>', // fireball
     q: '<path d="M4 6l6 6-6 6M11 6l6 6-6 6"/><path d="M19 9c2 1 2 5 0 6"/>', // flame dash
-    f: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>', // inferno
+    f: '<circle cx="5" cy="12" r="3"/><path d="M9 9.5h13v5H9z"/><path d="M12 6l1-3M17 6l1-3M12 18l1 3M17 18l1 3"/>', // solar lance
   },
   conductor: {
     e: '<path d="M3 5l5 4-3 3 6 3-2 5"/><path d="M14 4l4 5-3 2 5 4"/>', // arc snap
@@ -33,7 +33,7 @@ const P = {
 P.bulwark = {
   lmb: '<path d="M5 15l3-6 4 3 3-6 4 9z"/><path d="M4 19h16"/>', // stone shards
   rmb: '<path d="M12 3v6M8 5l2 4M16 5l-2 4"/><path d="M3 21l4-8 3 4 3-6 3 5 5-1"/>', // rockfall
-  q: '<path d="M7 21V8l5-4 5 4v13z"/><path d="M7 13h10M12 8v5"/>', // stone pillar
+  q: '<path d="M12 2l5 19H7z"/><path d="M3 21h18M9.5 13l2.5 2 2.5-3"/>', // rock spire
   e: '<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M8 11l4-3 4 3M8 15l4-3 4 3"/>', // stone skin
   f: '<path d="M3 21V9h4v4h3V6h4v7h3V9h4v12z"/><path d="M3 21h18"/>', // bastion
 };

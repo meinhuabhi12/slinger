@@ -28,7 +28,7 @@ const PHASE = { pick: 'pick', freeze: 'live', live: 'live', end: 'round', over: 
 const round3 = (v) => [v.x, v.y, v.z].map((n) => +n.toFixed(3));
 
 export const Pvp = {
-  spread: 0, cd: 0, cd2: 0, qLocal: 0, eLocal: 0, mines: [], tracers: [], fields: [], trails: [], spawnAt: null, feedId: 0, lockAt: 0,
+  spread: 0, cd: 0, cd2: 0, qLocal: 0, eLocal: 0, mines: [], spires: [], lances: new Map(), lanceSend: 0, tracers: [], fields: [], trails: [], spawnAt: null, feedId: 0, lockAt: 0,
 
   begin(net, mapId) {
     const mode = net.pvp;
@@ -48,7 +48,7 @@ export const Pvp = {
       rules: mode === '1v1' ? 'duel' : 'lastdose',
     };
     LastDose.clear(); Ring.clear(); Spectate.reset();
-    this.fields = []; this.trails = []; this.mines = []; this.spawnAt = null;
+    this.fields = []; this.trails = []; this.mines = []; this.spires = []; this.spawnAt = null;
     // 'start' can arrive while the game is still initialising; wait until it can load a level
     // a spawn that lands while the arena is still loading (a rejoin mid-round) is applied once it has loaded
     this.entering = true; this.pendingSpawn = null;
@@ -208,11 +208,13 @@ export const Pvp = {
       else if (m.theme === 'warden') { const c = new THREE.Vector3(...m.p); G.spells.spawnIceWall(c, m.yaw, m.s); G.audio?.play('lance', c, 0.8, 0.7); }
       else if (m.theme === 'vanguard') { this.trails.push({ peer, t: 0.35 }); G.audio?.play('dash', o, 0.7); }
       else if (m.theme === 'mender') { G.fx.ring(_b.set(at.x, at.y + 0.1, at.z), 0.5, TUNE.q.mender.r, 0.7, new THREE.Color(0.4, 2, 1.5), 0.8); G.audio?.play('chime', o, 0.6, 1.2); }
-      else if (m.theme === 'bulwark') { const c = new THREE.Vector3(...m.p), Q = TUNE.q.bulwark; G.spells.spawnIceWall(c, m.yaw, m.s, { len: Q.len, h: Q.h, th: Q.th, stone: true }); G.audio?.play('explosion', c, 0.5, 0.6); }
+      else if (m.theme === 'bulwark') this.addSpire(new THREE.Vector3(...m.p), m.delay, m.r);
     } else if (m.a === 'e') this.onE(m, at, o, self);
+    else if (m.a === 'lancebeam') { const l = this.lances.get(m.from); if (l && !l.self) { l.dir.set(...m.d); l.len = m.len; } }
+    else if (m.a === 'lanceoff') this.endLance(m.from, m.why);
     else if (m.a === 'drink') G.audio?.play('inject', o, 0.5, 1.3, { maxD: 25 });
     else if (m.a === 'f') {
-      if (m.theme === 'vanguard') { G.fx.explosion(_b.set(at.x, at.y + 1, at.z), TUNE.f.vanguard.r, 'fire'); G.audio?.play('wrath', o, 1); }
+      if (m.theme === 'vanguard') this.startLance(m.from, m.charge, m.s, m.d, self);
       else if (m.theme === 'warden') { G.fx.ring(_b.set(at.x, at.y + 0.15, at.z), 1, TUNE.f.warden.r, 0.8, new THREE.Color(1.5, 4, 5), 1); G.audio?.play('lance', o, 1, 0.5); }
       else if (m.theme === 'conductor') this.addField('tempest', new THREE.Vector3(...m.p), m.s);
       else if (m.theme === 'mender') this.addField('rain', new THREE.Vector3(...m.p), m.s);
@@ -255,6 +257,86 @@ export const Pvp = {
       if ((m.ids || []).includes(G.pvp?.me)) { G.player.addShield?.(m.absorb || 35, m.s); G.hud?.toast(`Stone Skin: ${m.absorb} damage soaked`); }
     }
   },
+  // Rock Spire: a warning ring for `delay` s (dodge it), then a rock spike bursts up and sinks back
+  addSpire(c, delay, r) {
+    const geo = new THREE.ConeGeometry(r * 0.55, 8, 7, 1), mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x7a6646, emissive: new THREE.Color(0.14, 0.09, 0.03), roughness: 0.95, flatShading: true }));
+    mesh.position.set(c.x, c.y - 4.2, c.z); mesh.visible = false; G.levelRoot.add(mesh);
+    this.spires.push({ c: c.clone(), r, t: -delay, mesh, ring: 0, boom: false });
+    G.audio?.play('rumble', c, 0.7, 1);
+  },
+  updateSpires(dt) {
+    for (let i = this.spires.length - 1; i >= 0; i--) {
+      const s = this.spires[i]; s.t += dt;
+      if (s.t < 0) { // telegraph
+        s.ring -= dt; if (s.ring <= 0) { s.ring = 0.18; G.fx.ring(_b.copy(s.c).setY(s.c.y + 0.1), s.r * 0.6, s.r, 0.3, new THREE.Color(4, 2.2, 0.6), 0.9); }
+        continue;
+      }
+      if (!s.boom) {
+        s.boom = true; s.mesh.visible = true;
+        G.fx.explosion(_b.copy(s.c).setY(s.c.y + 0.4), s.r * 1.2, 'fire');
+        G.fx.add.burst(_a.copy(s.c).setY(s.c.y + 0.5), 90, { speed: 9, life: [0.4, 1.2], size: [0.35, 0.08], c0: [2.2, 1.7, 0.9], c1: [0.4, 0.32, 0.2], grav: 12, drag: 0.8, radius: s.r });
+        G.audio?.play('explosion', s.c, 1, 0.5);
+        if (Math.hypot(G.player.pos.x - s.c.x, G.player.pos.z - s.c.z) < s.r + 6) G.player.addTrauma?.(0.45);
+      }
+      const rise = Math.min(1, s.t / 0.12), sink = s.t > 1.3 ? Math.min(1, (s.t - 1.3) / 0.6) : 0;
+      s.mesh.position.y = s.c.y - 4.2 + (1 - Math.pow(1 - rise, 3)) * 7.2 - sink * 7.4;
+      if (s.t > 1.95) { s.mesh.parent?.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); this.spires.splice(i, 1); }
+    }
+  },
+  // Solar Lance: charge (growing fireball between the palms) then a beam. Mine is drawn from my own aim (turn-limited like the
+  // server's), everyone else's from the server's beam direction.
+  startLance(id, charge, beamS, d, self) {
+    this.endLance(id, 'restart');
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(8, 3.4, 0.8), transparent: true, opacity: 0.95, depthWrite: false }));
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(7, 2.8, 0.6), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(10, 8, 5), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+    beam.visible = core.visible = false; orb.visible = false; G.levelRoot.add(orb, beam, core);
+    this.lances.set(id, { self, t: 0, charge, beamS, dir: new THREE.Vector3(...(d || [0, 0, -1])), len: TUNE.f.vanguard.range, orb, beam, core, tick: 0, fired: false });
+    G.audio?.play('fireball', null, 0.6, 0.5);
+  },
+  endLance(id, why) {
+    const l = this.lances.get(id); if (!l) return;
+    for (const m of [l.orb, l.beam, l.core]) { m.parent?.remove(m); m.geometry.dispose(); m.material.dispose(); }
+    this.lances.delete(id);
+    if (why === 'hit') { G.audio?.play('empty'); if (l.self) G.hud?.toast('Solar Lance broken'); }
+  },
+  updateLances(dt) {
+    const F = TUNE.f.vanguard, P = G.player;
+    for (const [id, l] of [...this.lances]) {
+      l.t += dt;
+      if (l.t > l.charge + l.beamS + 0.3) { this.endLance(id, 'end'); continue; }
+      let from;
+      if (l.self) {
+        if (!P.alive) { this.endLance(id, 'dead'); continue; }
+        const aim = this.aimRay(0), a = G.hands.palmWorld(1, _a), b = G.hands.palmWorld(-1, _b);
+        from = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5).addScaledVector(aim.d, 0.35);
+        if (l.t >= l.charge) { // steer: turn toward the crosshair at most F.turn rad/s (same rule as the server)
+          const ang = l.dir.angleTo(aim.d), mx = F.turn * dt;
+          if (ang <= mx) l.dir.copy(aim.d); else l.dir.lerp(aim.d, mx / ang).normalize();
+          this.lanceSend -= dt; if (this.lanceSend <= 0) { this.lanceSend = 0.05; G.net.send({ t: 'lance', d: [aim.d.x, aim.d.y, aim.d.z].map((v) => +v.toFixed(4)) }); }
+          const hit = G.world.raycast(from.x, from.y, from.z, l.dir.x, l.dir.y, l.dir.z, F.range); l.len = hit ? hit.t : F.range;
+        } else l.dir.copy(aim.d);
+        P.recoil += l.t >= l.charge ? 0.15 : 0;
+      } else {
+        const peer = G.net.peers.get(id); if (!peer) { this.endLance(id, 'gone'); continue; }
+        from = new THREE.Vector3(peer.x, peer.y + 1.3, peer.z).addScaledVector(l.dir, 0.5);
+      }
+      if (l.t < l.charge) { // growing fireball
+        const k = l.t / l.charge;
+        l.orb.visible = true; l.orb.position.copy(from); l.orb.scale.setScalar(0.04 + k * 0.38 + Math.sin(l.t * 40) * 0.015);
+        if (Math.random() < 0.6) G.fx.add.emit(from.x + (Math.random() - 0.5) * 1.2, from.y + (Math.random() - 0.5) * 1.2, from.z + (Math.random() - 0.5) * 1.2, 0, 0, 0, 0.3, 0.08, 0.02, [4, 1.8, 0.4], [1, 0.3, 0.05], 0.5, 0, 0);
+        if (Math.random() < 0.08) G.audio?.play('ember', from, 0.3, 0.6 + k);
+      } else {
+        if (!l.fired) { l.fired = true; l.orb.visible = false; l.beam.visible = l.core.visible = true; G.audio?.play('wrath', from, 1, 0.8); G.renderer.U.uFlash.value = Math.max(G.renderer.U.uFlash.value, 0.1); G.renderer.U.uFlashColor.value.setRGB(1, 0.5, 0.15); }
+        const flick = 1 + Math.sin(l.t * 55) * 0.08, len = Math.max(0.5, l.len);
+        for (const [m, r] of [[l.beam, 0.42 * flick], [l.core, 0.18 * flick]]) {
+          m.position.copy(from).addScaledVector(l.dir, len / 2); m.scale.set(r, len, r); m.quaternion.setFromUnitVectors(_v.set(0, 1, 0), l.dir);
+        }
+        l.tick -= dt; if (l.tick <= 0) { l.tick = 0.07; const end = _b.copy(from).addScaledVector(l.dir, len); G.fx.impact(end, null, 'ember'); G.fx.add.burst(end, 6, { speed: 5, life: [0.2, 0.5], size: [0.3, 0.05], c0: [5, 2.5, 0.6], c1: [1, 0.2, 0.02], drag: 2 }); G.audio?.play('ember', end, 0.3, 0.7); }
+      }
+    }
+  },
+  onKnock(m) { const P = G.player; P.vel.y = m.v; P.onGround = false; G.audio?.play('step', null, 0.8, 0.6); },
   onPull(m) { const P = G.player; P.dashDir.set(m.x, 0, m.z); P.dashSpeed = 14; P.dashT = Math.max(0.1, m.d / 14); G.audio?.play('splash', null, 0.6, 1.2); },
   addField(kind, c, secs, r) {
     const F = kind === 'rime' ? { r } : TUNE.f[kind === 'tempest' ? 'conductor' : 'mender'];
@@ -263,7 +345,7 @@ export const Pvp = {
     else G.audio?.play('splash', c, 1, 0.8);
     this.fields.push({ kind, c, r: F.r, t: secs, tick: 0 });
   },
-  clearFx() { for (const m of this.mines) m.mesh.parent?.remove(m.mesh); this.fields = []; this.trails = []; this.mines = []; },
+  clearFx() { for (const id of [...this.lances.keys()]) this.endLance(id, 'clear'); for (const s of this.spires) s.mesh.parent?.remove(s.mesh); this.spires = []; for (const m of this.mines) m.mesh.parent?.remove(m.mesh); this.fields = []; this.trails = []; this.mines = []; },
   updateFx(dt) {
     for (let i = this.fields.length - 1; i >= 0; i--) {
       const f = this.fields[i]; f.t -= dt; f.tick -= dt;
@@ -285,6 +367,7 @@ export const Pvp = {
       }
       if (f.t <= 0) this.fields.splice(i, 1);
     }
+    this.updateSpires(dt); this.updateLances(dt);
     for (const mn of this.mines) { mn.t += dt; mn.disc.material.opacity = mn.t < mn.arm ? 0.25 : 0.5 + 0.3 * Math.sin(mn.t * 8); }
     // other Vanguards' Flame Dash trails (drawn by spells' trail loop)
     for (let i = this.trails.length - 1; i >= 0; i--) {
@@ -321,6 +404,7 @@ export const Pvp = {
     S.qCd = pv.qCd; P.wrath = Math.min(100, (pv.ult / Math.max(1, pv.ultMax)) * 100);
     // frozen at the spawn until the round goes live
     if (this.srvPhase === 'freeze' && this.spawnAt) { P.pos.x = this.spawnAt.x; P.pos.z = this.spawnAt.z; P.vel.x = 0; P.vel.z = 0; }
+    if (pv.rules !== 'lastdose') pv.injectT = Math.max(0, (pv.injectT || 0) - dt); // Duel: healing vial / Solar Lance keep the hands busy
     if (pv.rules === 'lastdose') {
       LastDose.update(dt);
       pv.injectT = Math.max(0, (pv.injectT || 0) - dt); pv.immuneT = Math.max(0, (pv.immuneT || 0) - dt);
@@ -406,8 +490,7 @@ export const Pvp = {
     G.pvp.ult = 0;
     const P = G.player, S = G.spells;
     S._ultStart(elook(THEMES[th].element).color);
-    if (th === 'vanguard') G.fx.explosion(_a.set(P.pos.x, P.pos.y + 1, P.pos.z), TUNE.f.vanguard.r, 'fire');
-    else if (th === 'warden') {
+    if (th === 'warden') {
       const pos = _a.set(P.pos.x, P.pos.y + 0.15, P.pos.z);
       G.fx.ring(pos, 1, TUNE.f.warden.r, 0.8, new THREE.Color(1.5, 4, 5), 1);
       G.fx.add.burst(pos, 160, { speed: 14, life: [0.5, 1.3], size: [0.3, 0.06], c0: [2.5, 6, 8], c1: [0.6, 1, 1.2], drag: 2.2, radius: 2 });

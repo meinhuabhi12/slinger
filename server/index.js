@@ -456,7 +456,7 @@ wss.on('connection', (ws) => {
       if (st !== merged || st.x !== merged.x) { d.x = st.x; d.y = st.y; d.z = st.z; } // PvP snapped them back
       me.state = st; me.dirty = d; me.stateAt = Date.now(); // gameplay 65b: when this position arrived (= the hitbox history time)
     }
-    else if (['pick', 'shot', 'blast', 'skill', 'rematch', 'inject', 'drink'].includes(m.t) && room.match) { // PvP: tested and applied here
+    else if (['pick', 'shot', 'blast', 'skill', 'rematch', 'inject', 'drink', 'lance'].includes(m.t) && room.match) { // PvP: tested and applied here
       room.match.onMsg(me, m);
       if (room.match.wantsRematch()) {
         room.mapIdx++;

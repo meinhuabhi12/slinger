@@ -5,7 +5,7 @@ import { G, saveData, loadData } from '../game/ctx.js';
 export const THEMES = {
   vanguard: {
     id: 'vanguard', name: 'Vanguard', element: 'ember', job: 'Goes in first and does the damage',
-    skills: { lmb: 'Ember Bolts', rmb: 'Fireball (30 mana)', q: 'Flame Dash: dash and leave a burning trail', e: 'Cinder Mine: plant a trap that blows when an enemy steps on it', f: 'Inferno: a fire nova that sets everything alight' },
+    skills: { lmb: 'Ember Bolts', rmb: 'Fireball (30 mana)', q: 'Flame Dash: dash and leave a burning trail', e: 'Cinder Mine: plant a trap that blows when an enemy steps on it', f: 'Solar Lance: cup your hands to charge, then burn a steerable beam through everything in line' },
   },
   conductor: {
     id: 'conductor', name: 'Conductor', element: 'storm', job: 'Opens fights and sets up kills',
@@ -21,7 +21,7 @@ export const THEMES = {
   },
   bulwark: {
     id: 'bulwark', name: 'Bulwark', element: 'earth', job: 'Holds the ground and shapes the cover',
-    skills: { lmb: 'Stone Shards: heavy, slower rock shots', rmb: 'Rockfall (40 mana)', q: 'Stone Pillar: raise a block of stone for cover', e: 'Stone Skin: soak 35 damage for you and nearby allies', f: 'Bastion: a stone fort rises round you and the ground shakes' },
+    skills: { lmb: 'Stone Shards: heavy, slower rock shots', rmb: 'Rockfall (40 mana)', q: 'Rock Spire: a mountain spike erupts where you aim (dodge the warning ring), knocking foes up', e: 'Stone Skin: soak 35 damage for you and nearby allies', f: 'Bastion: a stone fort rises round you and the ground shakes' },
   },
 };
 export const THEME_ORDER = ['vanguard', 'conductor', 'warden', 'mender', 'bulwark'];

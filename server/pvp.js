@@ -113,7 +113,7 @@ class Match {
     // gameplay 60: match stats for the end-of-match summary (pvsum: local XP and challenges)
     const keep = full ? { theme: null, locked: false, k: 0, d: 0, a: 0, ult: 0, serumsTaken: 0, turnedN: 0, dmg: 0, heads: 0, hsBest: 0, treeS: 0, longK: 0, sweeps: 0, lastBreath: 0, ghost: 0, roundsWon: 0, roundsPlayed: 0 } : {};
     const LD = TUNE.lastdose;
-    p.pv = { ...(p.pv || {}), hp: this.hpMax || TUNE.hp, alive: true, lastShot: 0, lastBlast: 0, qAt: -1e9, eAt: -1e9, dashAt: -1e9, pullAt: -1e9, pullD: 0, absorb: 0, absorbUntil: 0, heals: this.rules === 'duel' ? TUNE.heal.vials : 0, drinkUntil: 0, hitBy: new Set(), slowUntil: 0, good: null,
+    p.pv = { ...(p.pv || {}), hp: this.hpMax || TUNE.hp, alive: true, lastShot: 0, lastBlast: 0, qAt: -1e9, eAt: -1e9, dashAt: -1e9, pullAt: -1e9, pullD: 0, absorb: 0, absorbUntil: 0, heals: this.rules === 'duel' ? TUNE.heal.vials : 0, drinkUntil: 0, lance: null, hitBy: new Set(), slowUntil: 0, good: null,
       karma: 0, serums: LD.serumStart, immuneUntil: 0, injectUntil: 0, turned: false, rate: 0, inTide: false, healAcc: 0, protUntil: 0, taken: new Map(), hsR: 0, kR: 0, kPeak: 0, hurtR: false, ...keep };
   }
   side(team) { return this.swapped ? other(team) : team; }
@@ -212,6 +212,7 @@ class Match {
     else if (m.t === 'skill') this.skill(p, m);
     else if (m.t === 'inject') this.inject(p);
     else if (m.t === 'drink') this.drink(p);
+    else if (m.t === 'lance') { const d = this.dir(m.d); if (d && p.pv?.lance) p.pv.lance.want = d; }
     else if (m.t === 'rematch') { if (this.phase === 'over') { p.rematch = true; this.broadcastState(); } }
   }
   wantsRematch() { const all = [...this.room.players.values()].filter((p) => p.pv || p.bench); return this.phase === 'over' && all.length >= 2 && all.length === this.room.players.size && all.every((p) => p.rematch); }
@@ -256,8 +257,9 @@ class Match {
       const dist = Math.hypot(body[0] - c.x, body[1] - cy, body[2] - c.z);
       if (dist > r) continue;
       const v = [body[0] - c.x, body[1] - cy, body[2] - c.z], L = dist || 1e-6;
-      if (rayWorld([c.x, cy, c.z], v.map((x) => x / L), L, this.liveWalls(), this.map) < L - 0.05) continue; // behind cover
+      if (!opts.noCover && rayWorld([c.x, cy, c.z], v.map((x) => x / L), L, this.liveWalls(), this.map) < L - 0.05) continue; // behind cover
       if (opts.slowS) this.slow(q, opts.slowS);
+      if (opts.knock && Date.now() >= (q.pv.protUntil || 0)) this.io.send(q.ws, { t: 'pvknock', v: opts.knock });
       if (dmg > 0) this.damage(p, q, minDmg + (dmg - minDmg) * (1 - dist / r), 'blast', slot);
     }
   }
@@ -305,10 +307,10 @@ class Match {
         this.walls.push(w); fx.p = [c.x, 0, c.z]; fx.yaw = yaw; fx.s = Q.s;
       } else if (th === 'mender') {
         for (const q of this.players()) if (q.team === p.team) { const s = this.at(q.id, now); if (s && dist2(s, me) < Q.r * Q.r) this.heal(q, Q.heal); }
-      } else if (th === 'bulwark') { // Stone Pillar: a short, thick block of stone for cover
+      } else if (th === 'bulwark') { // Rock Spire: a telegraphed mountain spike erupts at the aimed spot (dodge it), knocks up and hurts
         const c = this.aimPoint(p, m, Q.range); if (!c) return;
-        const yaw = num(m.yaw);
-        this.walls.push({ x: c.x, y: 0, z: c.z, yaw, len: Q.len, h: Q.h, th: Q.th, until: now + Q.s * 1000, stone: true }); fx.p = [c.x, 0, c.z]; fx.yaw = yaw; fx.s = Q.s;
+        this.fields.push({ owner: p, team: p.team, kind: 'spire', x: c.x, z: c.z, next: now + Q.delayS * 1000, until: now + Q.delayS * 1000 + 400, every: 1e9, slot: 'q' });
+        fx.p = [c.x, 0, c.z]; fx.delay = Q.delayS; fx.r = Q.r;
       }
     } else if (m.slot === 'e') {
       if (!this.skillE(p, m, fx, me, now)) { this.io.send(p.ws, { t: 'pvfx', from: p.id, a: 'eno' }); return; }
@@ -316,7 +318,12 @@ class Match {
       if (p.pv.ult < this.ultCost) return;
       p.pv.ult = 0;
       const F = TUNE.f[th];
-      if (th === 'vanguard') this.area(p, { x: me.x, y: me.y + 1, z: me.z }, F.r, F.dmg, F.minDmg, 'f');
+      if (th === 'vanguard') { // Solar Lance: charge, then a steerable beam (see tickLance)
+        const d0 = this.dir(m.d) || [0, 0, -1], total = F.chargeS + F.beamS;
+        p.pv.lance = { chargeUntil: now + F.chargeS * 1000, endAt: now + total * 1000, next: now + F.chargeS * 1000, dir: d0, want: d0, hit: 0 };
+        p.pv.injectUntil = now + total * 1000; this.slow(p, total);
+        fx.charge = F.chargeS; fx.s = F.beamS; fx.d = d0.map((v) => +v.toFixed(3));
+      }
       else if (th === 'warden') this.area(p, { x: me.x, y: me.y + 1, z: me.z }, F.r, F.dmg, F.dmg, 'f', null, { slowS: F.slowS });
       else if (th === 'conductor') {
         const c = this.aimPoint(p, m, F.range); if (!c) return;
@@ -335,7 +342,7 @@ class Match {
       }
       this.broadcastState();
     } else return;
-    this.io.broadcast(this.room, fx, m.slot === 'e' ? null : m.slot === 'f' && th !== 'bulwark' || m.slot === 'q' && (th === 'vanguard' || th === 'mender') ? p : null);
+    this.io.broadcast(this.room, fx, m.slot === 'e' ? null : m.slot === 'f' && th !== 'bulwark' && th !== 'vanguard' || m.slot === 'q' && (th === 'vanguard' || th === 'mender') ? p : null);
   }
   // E: the utility skill of each role. Returns false when it did nothing (no target: no cooldown spent).
   skillE(p, m, fx, me, now) {
@@ -407,7 +414,35 @@ class Match {
     this.io.broadcast(this.room, { t: 'pvfx', from: p.id, a: 'drink', theme: pv.theme }, p);
     this.broadcastState();
   }
+  // Solar Lance beam: runs every server tick while a Vanguard's lance is out
+  tickLance(now, dtS) {
+    const F = TUNE.f.vanguard;
+    for (const p of this.players()) {
+      const L = p.pv.lance; if (!L) continue;
+      const stop = (why) => { p.pv.lance = null; p.pv.injectUntil = Math.min(p.pv.injectUntil, now); this.io.broadcast(this.room, { t: 'pvfx', from: p.id, a: 'lanceoff', theme: 'vanguard', why }); };
+      if (!p.pv.alive) { stop('dead'); continue; }
+      if (now >= L.endAt) { stop('end'); continue; }
+      if (now < L.chargeUntil) continue;
+      // steer: turn toward the aim at most F.turn rad/s
+      const dot = Math.max(-1, Math.min(1, L.dir[0] * L.want[0] + L.dir[1] * L.want[1] + L.dir[2] * L.want[2])), ang = Math.acos(dot), mx = F.turn * dtS;
+      if (ang <= mx) L.dir = L.want.slice(); else { const k = mx / ang, v = L.dir.map((c, i) => c + (L.want[i] - c) * k), l = Math.hypot(...v) || 1; L.dir = v.map((c) => c / l); }
+      if (now < L.next) continue;
+      L.next = now + F.tick * 1000;
+      const me = this.at(p.id, now); if (!me) continue;
+      const o = [me.x, me.y + 1.5, me.z], d = L.dir, wallT = rayWorld(o, d, F.range, this.liveWalls(), this.map);
+      this.io.broadcast(this.room, { t: 'pvfx', from: p.id, a: 'lancebeam', theme: 'vanguard', d: d.map((v) => +v.toFixed(3)), len: +wallT.toFixed(1) });
+      for (const q of this.players()) {
+        if (q.team === p.team || !q.pv.alive) continue;
+        const s = this.at(q.id, now); if (!s) continue;
+        const v = [s.x - o[0], s.y + 1.1 - o[1], s.z - o[2]], t = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
+        if (t < 0 || t > wallT) continue;
+        const px = v[0] - d[0] * t, py = v[1] - d[1] * t, pz = v[2] - d[2] * t;
+        if (Math.hypot(px, py, pz) < F.r + 0.3) this.damage(p, q, F.dmg, 'body', 'f');
+      }
+    }
+  }
   tickFields(now) {
+    this.lanceT = this.lanceT || now; const dtL = Math.min(0.25, (now - this.lanceT) / 1000); this.lanceT = now; this.tickLance(now, dtL);
     if (this.rules === 'duel') for (const p of this.players()) { const pv = p.pv; if (pv.drinkUntil && now >= pv.drinkUntil) { pv.drinkUntil = 0; if (pv.alive) this.heal(p, TUNE.heal.heal); } }
     for (const f of this.fields) {
       if (f.kind === 'trail' && now < f.until - (TUNE.q.vanguard.trailS - 0.35) * 1000) { const s = this.at(f.owner.id, now); if (s) f.pts.push({ x: s.x, y: s.y, z: s.z }); }
@@ -419,7 +454,10 @@ class Match {
           const s = this.at(q.id, now); if (s && f.pts.some((pt) => dist2(s, pt) < f.r * f.r)) this.damage(f.owner, q, f.dmg, 'burn', f.slot);
         }
       } else if (f.kind === 'tempest') this.area(f.owner, { x: f.x, y: 0, z: f.z }, f.r, f.dmg, f.dmg, f.slot, null, { ground: true, slowS: f.slowS });
-      else if (f.kind === 'rime') {
+      else if (f.kind === 'spire') {
+        const Q = TUNE.q.bulwark, c = { x: f.x, y: 0, z: f.z };
+        this.area(f.owner, c, Q.r, Q.dmg, Q.minDmg, 'q', null, { ground: true, slowS: Q.slowS, noCover: true, knock: Q.knock });
+      } else if (f.kind === 'rime') {
         for (const q of this.players()) { if (q.team === f.team || !q.pv.alive) continue; const s = this.at(q.id, now); if (s && dist2(s, f) < f.r * f.r) this.slow(q, f.slowS); }
       } else if (f.kind === 'rain') {
         for (const q of this.players()) {
@@ -452,6 +490,8 @@ class Match {
     if (to.pv.absorb > 0) { // Stone Skin soaks a fixed amount, then ends
       if (Date.now() < to.pv.absorbUntil) { const a = Math.min(to.pv.absorb, dmg); to.pv.absorb -= a; dmg -= a; } else to.pv.absorb = 0;
     }
+    const Lc = to.pv.lance; // Solar Lance charge is broken by enough damage
+    if (Lc && Date.now() < Lc.chargeUntil && from !== to) { Lc.hit += dmg; if (Lc.hit >= TUNE.f.vanguard.interruptDmg) { to.pv.lance = null; to.pv.injectUntil = 0; to.pv.slowUntil = 0; this.io.broadcast(this.room, { t: 'pvfx', from: to.id, a: 'lanceoff', theme: 'vanguard', why: 'hit' }); } }
     to.pv.hp -= dmg;
     const real = Math.min(dmg, dmg + to.pv.hp);
     if (from !== to) { to.pv.hitBy.add(from); from.pv.dmg = (from.pv.dmg || 0) + real; if (part === 'head') { from.pv.heads++; from.pv.hsBest = Math.max(from.pv.hsBest, ++from.pv.hsR); } }
