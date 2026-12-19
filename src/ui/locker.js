@@ -120,7 +120,9 @@ const CSS = `
 #locker .idc h5{margin:0 0 8px;font:700 clamp(15px,1.7vw,22px) Cinzel,serif;color:#f0dcae;word-break:break-word}
 #locker .idc .plaque{margin:0 auto 10px;width:80%;min-height:46px;font-size:clamp(16px,2vw,26px)}
 #locker .idc dl{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;margin:0;font-size:12px;color:var(--dim);text-align:left;text-transform:uppercase}#locker .idc dd{margin:0;color:var(--ink);font-weight:700;text-align:right}
-#locker .ring{width:clamp(110px,11vw,150px);aspect-ratio:1;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:conic-gradient(#f0c868 var(--p),rgba(255,255,255,.1) 0)}
+#locker .lkPv .stage.chst{flex-direction:column;justify-content:flex-start;align-items:stretch;gap:12px;padding:14px 10px;overflow-y:auto;scrollbar-width:thin}
+#locker .lkPv .stage.chst>*{flex:none}
+#locker .ring{width:clamp(96px,min(11vw,20vh),150px);aspect-ratio:1;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:conic-gradient(#f0c868 var(--p),rgba(255,255,255,.1) 0)}
 #locker .ring div{width:84%;aspect-ratio:1;border-radius:50%;background:#14100c;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 clamp(24px,3vw,38px) Cinzel,serif;color:#f0dcae}#locker .ring small{font:500 11px Rajdhani,sans-serif;color:var(--dim);text-transform:uppercase;text-align:center}
 #locker .ms{display:grid;gap:6px;width:92%;margin:0 auto 10px}
 #locker .ms button{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 12px;border:1px solid rgba(232,220,192,.25);border-radius:4px;background:rgba(255,255,255,.04);color:var(--ink);font:inherit;cursor:pointer}
@@ -280,7 +282,7 @@ export class LockerUI {
       const done = this.chDone ?? L.challenges().filter((q) => q.done).length, n = this.chN || 10, pc = Math.round((done / n) * 100);
       const ms = [['veteran', 3], ['halcyon_def', 6], ['grand_slinger', 10]].map(([id, k]) => { const ti = C.titles.find((q) => q.id === id); return `<button data-key="ms:${id}" data-k="title" data-id="${id}" class="${ti?.equipped ? 'eq' : ti?.owned ? 'done' : ''}"><div><small>${k} challenges</small><b>${esc(ti?.name || id)}</b></div></button>`; }).join('');
       pv.style.removeProperty('--c');
-      pv.innerHTML = `<h3>${PV_TITLE[t]}</h3><div class="stage" style="flex-direction:column;gap:14px"><div class="ring" style="--p:${pc}%"><div>${pc}%<small>${done} / ${n} challenges<br>completed</small></div></div><h4 style="margin:0;text-align:center">Milestone rewards</h4><div class="ms">${ms}</div></div>`;
+      pv.innerHTML = `<h3>${PV_TITLE[t]}</h3><div class="stage chst"><div class="ring" style="--p:${pc}%"><div>${pc}%<small>${done} / ${n} challenges<br>completed</small></div></div><h4 style="margin:0;text-align:center">Milestone rewards</h4><div class="ms">${ms}</div></div>`;
       return;
     }
     if (x?.kind === 'title' && key.startsWith('ms:')) x = null;
