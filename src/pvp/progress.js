@@ -11,6 +11,8 @@ import { CHARACTERS } from '../player/characters.js';
 
 export const MAX_LEVEL = 40;
 export const XP = { win: 150, loss: 75, kill: 15, assist: 5, serum: 5, tree10: 5, daily: 100 };
+// Everything in the Locker is open (owner request 2026-12-19). Set false to restore level/challenge gating.
+export const UNLOCK_ALL = true;
 export const need = (lvl) => 300 + 60 * lvl; // XP from level lvl to lvl+1
 
 // ---- catalog (cosmetic only) ----
@@ -125,6 +127,7 @@ export const Locker = {
 
   // ---- ownership ----
   owns(kind, id) {
+    if (UNLOCK_ALL) return this.catalogHas(kind, id);
     const L = this.S.level;
     if (kind === 'skin') { const s = SKINS.find((x) => x.id === id); return !!s && L >= s.level; }
     if (kind === 'wrap') { const w = WRAPS.find((x) => x.id === id); return !!w && L >= w.level; }
@@ -133,6 +136,11 @@ export const Locker = {
     if (kind === 'veins') { const v = VEINS.find((x) => x.id === id); return !!v && L >= v.level; }
     if (kind === 'title') { const t = titleById(id); if (!t) return false; if (t.milestone) return Object.keys(this.S.ch).length >= t.milestone; return t.challenge ? !!this.S.ch[t.challenge] : L >= t.level; }
     return false;
+  },
+  catalogHas(kind, id) {
+    const lists = { skin: SKINS, wrap: WRAPS, bloom: BLOOMS, look: LOOKS, veins: VEINS };
+    if (kind === 'title') return !!titleById(id);
+    return !!lists[kind]?.some((x) => x.id === id);
   },
   // drop anything equipped that isn't owned (old saves, tampering)
   clean() {
