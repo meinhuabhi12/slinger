@@ -466,10 +466,12 @@ export class Hands {
       // wrath pose
       x += s * 0.06 * wr; z -= 0.14 * wr; y += 0.05 * wr; rz += s * 0.3 * wr;
       // inspect pose: hands rise toward the middle of the view, palms turned up
-      x = x + (s * 0.11 - x) * ik; y += 0.07 * ik; z += 0.02 * ik; rx += 0.75 * ik; rz += -s * 0.35 * ik;
+      if (this.inspectY) { // pushed out and tipped down so the whole gauntlet and forearm (wrist to elbow) sit in view
+        x += (s * 0.16 - x) * ik; y += (0.13 - y) * ik; z += (-0.84 - z) * ik; rx += (1.2 - rx) * ik; ry += (s * 0.25 - ry) * ik; rz += (-s * 0.25 - rz) * ik;
+      } else { x = x + (s * 0.11 - x) * ik; y += 0.07 * ik; z += 0.02 * ik; rx += 0.75 * ik; rz += -s * 0.35 * ik; }
       if (this.inspectY) { // slow turn: palm up, then roll to show the back of the gauntlet
         const w = ik * Math.sin(this.inspectT * 1.1 - 0.4);
-        rz += -s * 0.9 * w; ry += s * 0.5 * w; rx += 0.25 * Math.sin(this.inspectT * 0.8) * ik; y += 0.015 * ik;
+        rz += -s * 0.9 * w; ry += s * 0.35 * w; rx += 0.12 * Math.sin(this.inspectT * 0.8) * ik;
       }
       x += Math.sin(t * 9 + s) * 0.003 * ik; y += Math.sin(t * 11.3 + s * 2) * 0.003 * ik;
       // dash, switch, death
