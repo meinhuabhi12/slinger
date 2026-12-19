@@ -429,16 +429,20 @@ export class Spells {
     G.fx.ring(new THREE.Vector3(pos.x, pos.y + 0.1, pos.z), 0.5, 14, 0.8, new THREE.Color(0.5, 0.8, 2), 0.8);
   }
   // Ice Wall: a 7 m wall centred at pos, across the caster's view (yaw), with collision
-  spawnIceWall(pos, yaw, secs = 8) {
-    const len = 7, ux = Math.cos(yaw), uz = -Math.sin(yaw);
-    const mat = new THREE.MeshStandardMaterial({ color: 0x9fe8ff, emissive: new THREE.Color(0.15, 0.45, 0.6), roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.82 });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, 3.2, 0.7), mat);
-    mesh.position.set(pos.x, pos.y + 1.6, pos.z); mesh.rotation.y = yaw; mesh.castShadow = true;
+  // o (PvP Earth): { len, h, th, stone: true } builds a block of stone instead of ice (Stone Pillar, Bastion)
+  spawnIceWall(pos, yaw, secs = 8, o = null) {
+    const len = o?.len ?? 7, h = o?.h ?? 3.2, th = o?.th ?? 0.7, ux = Math.cos(yaw), uz = -Math.sin(yaw);
+    const mat = o?.stone
+      ? new THREE.MeshStandardMaterial({ color: 0x8a7552, emissive: new THREE.Color(0.12, 0.08, 0.02), roughness: 0.95, metalness: 0 })
+      : new THREE.MeshStandardMaterial({ color: 0x9fe8ff, emissive: new THREE.Color(0.15, 0.45, 0.6), roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.82 });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, h, th), mat);
+    mesh.position.set(pos.x, pos.y + h / 2, pos.z); mesh.rotation.y = yaw; mesh.castShadow = true;
     G.levelRoot.add(mesh);
     const cols = [];
-    for (let k = -len / 2; k <= len / 2 + 0.01; k += 0.5) cols.push(G.world.addCircle(pos.x + ux * k, pos.z + uz * k, 0.42, pos.y - 1, pos.y + 3.2));
+    const rad = Math.max(0.42, th / 2);
+    for (let k = -len / 2; k <= len / 2 + 0.01; k += Math.max(0.5, rad)) cols.push(G.world.addCircle(pos.x + ux * k, pos.z + uz * k, rad, pos.y - 1, pos.y + h));
     this.walls.push({ mesh, cols, t: secs, pos: mesh.position.clone() });
-    G.fx.add.burst(mesh.position, 80, { speed: 4, life: [0.3, 0.9], size: [0.2, 0.04], c0: [2.5, 6, 8], c1: [0.3, 0.8, 1.2], drag: 2.5, radius: 2.5 });
+    G.fx.add.burst(mesh.position, 80, o?.stone ? { speed: 4, life: [0.3, 0.9], size: [0.25, 0.05], c0: [3, 2.2, 1], c1: [0.5, 0.4, 0.2], drag: 2.5, radius: 2.5 } : { speed: 4, life: [0.3, 0.9], size: [0.2, 0.04], c0: [2.5, 6, 8], c1: [0.3, 0.8, 1.2], drag: 2.5, radius: 2.5 });
   }
   // drop every lingering skill object (PvP round reset)
   clearSkills() {

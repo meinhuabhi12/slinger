@@ -12,7 +12,7 @@ const TIER = [ // speed m/s -> stride m, volume, pitch, audible range m
   { v: 4.4, stride: 2.2, vol: 0.5, p: 0.9, maxD: 24 }, // run (6.2 m/s)
   { v: 0.6, stride: 1.6, vol: 0.12, p: 0.8, maxD: 12 }, // walk (3.4 m/s, hold C) or a half-pushed stick
 ];
-export const TELL = { ember: 'tellEmber', storm: 'tellStorm', frost: 'tellFrost', tide: 'tellTide' };
+export const TELL = { ember: 'tellEmber', storm: 'tellStorm', frost: 'tellFrost', tide: 'tellTide', earth: 'tellEmber' };
 export const TELL_RANGE = 32; // gain falls to ~9% at 25 m: clearly audible, not loud
 export const footVol = () => Math.max(0, Math.min(1, +(G.settings?.footsteps ?? 1)));
 export const tierOf = (sp) => TIER.find((t) => sp > t.v) || null;

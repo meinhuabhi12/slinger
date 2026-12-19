@@ -26,6 +26,11 @@
    "dmg": 18,
    "rate": 0.13,
    "range": 50
+  },
+  "bulwark": {
+   "dmg": 30,
+   "rate": 0.27,
+   "range": 55
   }
  },
  "rmb": {
@@ -89,7 +94,23 @@
    "cd": 20,
    "heal": 35,
    "r": 10
+  },
+  "bulwark": {
+   "cd": 16,
+   "range": 18,
+   "s": 6,
+   "len": 2.6,
+   "h": 3.6,
+   "th": 2.6
   }
+ },
+ "e": {
+  "_doc": "E = utility skill (one per role). Counters: mines are visible and expire, Arc Snap needs line of sight, Rime Field is a patch you can leave, Riptide needs a clear line, Stone Skin soaks a fixed amount then ends. No E kills on its own.",
+  "vanguard": { "cd": 14, "range": 20, "max": 2, "armS": 1, "s": 25, "r": 2.6, "trigR": 2.2, "dmg": 45, "minDmg": 20 },
+  "conductor": { "cd": 12, "range": 26, "cone": 0.93, "chain": 2, "hop": 9, "dmg": 12, "slowS": 1.5 },
+  "warden": { "cd": 16, "range": 20, "s": 6, "r": 4.5, "tick": 0.4, "slowS": 0.7 },
+  "mender": { "cd": 16, "range": 24, "pull": 7, "dmg": 8, "slowS": 1 },
+  "bulwark": { "cd": 24, "r": 6, "absorb": 35, "s": 6 }
  },
  "f": {
   "vanguard": {
@@ -117,6 +138,16 @@
    "tick": 0.5,
    "regen": 3,
    "slowS": 0.7
+  },
+  "bulwark": {
+   "r": 7,
+   "dmg": 25,
+   "slowS": 2,
+   "dist": 3.4,
+   "len": 6,
+   "h": 3.4,
+   "th": 0.8,
+   "s": 8
   }
  },
  "ult": {
@@ -164,5 +195,6 @@
   "hp": 150,
   "serumLife": 30
  },
+ "heal": { "_doc": "Duel (1v1) only: healing vials per round, H to drink (hands busy, slowed). Last Dose has serums instead.", "vials": 2, "heal": 40, "drinkS": 1.5 },
  "duelrotWins": 5
 }

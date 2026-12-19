@@ -214,7 +214,7 @@ const HTML = `
   <div class="ag-body"><div id="pvpMates"></div><div id="pvpDetail"></div></div>
   <div id="pvpCards"></div>
   <div class="ag-ft"><span id="pvpComp"></span><button class="btn2" id="pvpLock" disabled>Lock in</button></div>
-  <div class="lk-note" id="pvpLkNote">Click a role or press 1-4, then Enter</div>
+  <div class="lk-note" id="pvpLkNote">Click a role or press 1-5, then Enter</div>
 </div></div>
 <div id="pvpRound" class="scrn hide"><div class="card" id="pvpRoundC"></div></div>
 <div id="pvpTab" class="scrn hide"><div class="card" id="pvpTabC"></div></div>
@@ -250,9 +250,9 @@ class PvpUI {
     const P = G.pvp; if (!P) return;
     if (e.code === 'Tab') { e.preventDefault(); this.tab = down && P.phase === 'live'; return; }
     if (!down || P.phase !== 'pick') return;
-    const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
+    const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code);
     if (i >= 0) { const th = THEME_ORDER[i]; if (this.allowed(th)) this.choose(th); }
-    if (e.code === 'Enter' || e.code === 'KeyE') this.lock();
+    if (e.code === 'Enter') this.lock();
   }
   taken(th) { // teammates (not me) who picked th
     const P = G.pvp;
@@ -440,7 +440,7 @@ class PvpUI {
     $('pvpPickSub').textContent = `${P.map || 'Arena'} · ${PVP_MODES[P.mode]?.label || P.mode} · ${rule}`;
     const mid = P.mapId || Object.keys(MAP_INFO).find((k) => String(P.map || '').toLowerCase().includes(k));
     $('pvpPickMap').textContent = MAP_INFO[mid]?.line || '';
-    // role tiles (1-4)
+    // role tiles (1-5)
     const cards = THEME_ORDER.map((th, i) => {
       const T = THEMES[th], tk = this.taken(th), full = tk.length >= lim && !(m?.theme === th && m?.locked);
       const sel = m?.theme === th;
@@ -451,10 +451,10 @@ class PvpUI {
     this.set('pvpCards', cards);
     // the highlighted role in full: job + all four skills with their descriptions
     const th = this.sel || m?.theme, T = th && THEMES[th];
-    const KEY = { lmb: 'LMB', rmb: 'RMB', q: 'Q', f: 'F' }, TAG = { lmb: 'Primary', rmb: 'Secondary', q: 'Skill', f: 'Ultimate' };
+    const KEY = { lmb: 'LMB', rmb: 'RMB', q: 'Q', e: 'E', f: 'F' }, TAG = { lmb: 'Primary', rmb: 'Secondary', q: 'Skill', e: 'Utility', f: 'Ultimate' };
     const desc = (txt) => { const s2 = String(txt), i = s2.search(/[:(]/); return i < 0 ? '' : s2.slice(i).replace(/^[:\s]+/, '').replace(/^\(|\)$/g, '').replace(/\(([^)]*)\)/, '$1'); };
     this.set('pvpDetail', T ? `<div class="big-ico">${skillIcon(th, 'f')}</div><div class="rn">${T.name}</div><div class="re">${ELEMENTS[T.element].name} · ${esc(T.job)}</div><div class="rj"></div>
-      <div class="sks">${['lmb', 'rmb', 'q', 'f'].map((s) => `<div class="skr">${skillIcon(th, s)}<div><b><kbd>${KEY[s]}</kbd>${esc(short(T.skills[s]))}</b><span>${esc((desc(T.skills[s]) || TAG[s]).trim())}</span></div></div>`).join('')}</div>` : 'Pick a role below');
+      <div class="sks">${['lmb', 'rmb', 'q', 'e', 'f'].map((s) => `<div class="skr">${skillIcon(th, s)}<div><b><kbd>${KEY[s]}</kbd>${esc(short(T.skills[s]))}</b><span>${esc((desc(T.skills[s]) || TAG[s]).trim())}</span></div></div>`).join('')}</div>` : 'Pick a role below');
     $('pvpDetail').style.setProperty('--c', col(th)); $('pvpDetail').classList.toggle('none', !T);
     // your team down the left
     const mates = (P.players || []).filter((p) => p.team === P.myTeam);
@@ -463,8 +463,8 @@ class PvpUI {
     let comp = '';
     if (P.mode !== '1v1') {
       const has = new Set(mates.filter((p) => p.theme && (p.locked || p.id === P.me)).map((p) => p.theme));
-      const miss = THEME_ORDER.filter((x) => !has.has(x)), why = { mender: 'nobody heals', vanguard: 'no damage lead', warden: 'no walls or slows', conductor: 'no reveal' };
-      comp = miss.length && miss.length < 4 ? `Team still needs: ${miss.map((x) => `<b>${THEMES[x].name}</b> (${why[x]})`).join(', ')}` : miss.length ? '' : 'Full team: every role covered';
+      const miss = THEME_ORDER.filter((x) => !has.has(x)), why = { mender: 'nobody heals', vanguard: 'no damage lead', warden: 'no walls or slows', conductor: 'no reveal', bulwark: 'no cover or soak' };
+      comp = miss.length && miss.length < THEME_ORDER.length ? `Team still needs: ${miss.map((x) => `<b>${THEMES[x].name}</b> (${why[x]})`).join(', ')}` : miss.length ? '' : 'Full team: every role covered';
     }
     this.set('pvpComp', comp);
     const lk = $('pvpLock'), can = !!(m && !m.locked && this.sel && this.allowed(this.sel));

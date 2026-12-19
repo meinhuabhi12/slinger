@@ -105,7 +105,7 @@ class Match {
     if (this.rules === 'lastdose') this.initLD();
     this.hpMax = this.rules === 'lastdose' ? TUNE.lastdose.hp || TUNE.hp : TUNE.hp; // gameplay 59b: Last Dose has its own Life (longer fights)
     this.hist = new Map(); // player id -> [{t, x, y, z}]
-    this.walls = []; this.beacons = []; this.fields = [];
+    this.walls = []; this.beacons = []; this.fields = []; this.mines = []; this.mineId = 0;
     for (const p of room.players.values()) { p.pv = null; p.rematch = false; this.reset(p, true); }
     this.broadcastState();
   }
@@ -113,7 +113,7 @@ class Match {
     // gameplay 60: match stats for the end-of-match summary (pvsum: local XP and challenges)
     const keep = full ? { theme: null, locked: false, k: 0, d: 0, a: 0, ult: 0, serumsTaken: 0, turnedN: 0, dmg: 0, heads: 0, hsBest: 0, treeS: 0, longK: 0, sweeps: 0, lastBreath: 0, ghost: 0, roundsWon: 0, roundsPlayed: 0 } : {};
     const LD = TUNE.lastdose;
-    p.pv = { ...(p.pv || {}), hp: this.hpMax || TUNE.hp, alive: true, lastShot: 0, lastBlast: 0, qAt: -1e9, dashAt: -1e9, hitBy: new Set(), slowUntil: 0, good: null,
+    p.pv = { ...(p.pv || {}), hp: this.hpMax || TUNE.hp, alive: true, lastShot: 0, lastBlast: 0, qAt: -1e9, eAt: -1e9, dashAt: -1e9, pullAt: -1e9, pullD: 0, absorb: 0, absorbUntil: 0, heals: this.rules === 'duel' ? TUNE.heal.vials : 0, drinkUntil: 0, hitBy: new Set(), slowUntil: 0, good: null,
       karma: 0, serums: LD.serumStart, immuneUntil: 0, injectUntil: 0, turned: false, rate: 0, inTide: false, healAcc: 0, protUntil: 0, taken: new Map(), hsR: 0, kR: 0, kPeak: 0, hurtR: false, ...keep };
   }
   side(team) { return this.swapped ? other(team) : team; }
@@ -138,7 +138,7 @@ class Match {
       bench: this.benchList().map((p) => ({ id: p.id, name: p.name })), duelrot: this.duelrot || undefined, winnerId: this.winnerId || undefined,
       duelWins: this.duelrot ? Object.fromEntries([...this.room.players.values()].map((p) => [p.id, p.duelWins || 0])) : undefined,
       revealed: viewer ? this.revealedFor(viewer.team) : [],
-      me: viewer ? { prot: +Math.max(0, ((viewer.pv.protUntil || 0) - now) / 1000).toFixed(1), ult: viewer.pv.ult, qCd: Math.max(0, Math.ceil((viewer.pv.qAt + TUNE.q[viewer.pv.theme || 'vanguard'].cd * 1000 - now) / 1000)) } : null,
+      me: viewer ? { prot: +Math.max(0, ((viewer.pv.protUntil || 0) - now) / 1000).toFixed(1), ult: viewer.pv.ult, qCd: Math.max(0, Math.ceil((viewer.pv.qAt + TUNE.q[viewer.pv.theme || 'vanguard'].cd * 1000 - now) / 1000)), heals: viewer.pv.heals, eCd: Math.max(0, Math.ceil((viewer.pv.eAt + TUNE.e[viewer.pv.theme || 'vanguard'].cd * 1000 - now) / 1000)) } : null,
       players: this.players().map((p) => {
         const mask = hide && viewer && p.team !== viewer.team; // enemy picks stay secret until the round starts
         const row = { id: p.id, name: p.name, team: p.team, theme: mask ? null : p.pv.theme, locked: mask ? false : p.pv.locked, hp: Math.max(0, Math.round(p.pv.hp)), alive: p.pv.alive, k: p.pv.k, d: p.pv.d, a: p.pv.a, prot: now < (p.pv.protUntil || 0) || undefined };
@@ -159,8 +159,8 @@ class Match {
     if (process.env.PVP_NO_MOVECHECK) bad = false; // tests only: lets scripts place players
     else if (!bad && g) {
       const dt = Math.min(1, (now - g.t) / 1000), dash = now - pv.dashAt < TUNE.q.vanguard.dashS * 1000 ? M.dash : 0;
-      const slow = now < pv.slowUntil ? 0.55 : 1;
-      if (Math.hypot(s.x - g.x, s.z - g.z) > M.maxSpeed * slow * M.slack * dt + dash + 0.6) bad = true;
+      const slow = now < pv.slowUntil ? 0.55 : 1, pull = now - pv.pullAt < 900 ? pv.pullD + 1 : 0; // Riptide drags the victim a few metres
+      if (Math.hypot(s.x - g.x, s.z - g.z) > M.maxSpeed * slow * M.slack * dt + dash + pull + 0.6) bad = true;
       if (this.phase === 'freeze' && pv.spawn && Math.hypot(s.x - pv.spawn.x, s.z - pv.spawn.z) > M.freezeR) bad = true;
     }
     if (bad && g) {
@@ -211,6 +211,7 @@ class Match {
     else if (m.t === 'blast') this.blast(p, m);
     else if (m.t === 'skill') this.skill(p, m);
     else if (m.t === 'inject') this.inject(p);
+    else if (m.t === 'drink') this.drink(p);
     else if (m.t === 'rematch') { if (this.phase === 'over') { p.rematch = true; this.broadcastState(); } }
   }
   wantsRematch() { const all = [...this.room.players.values()].filter((p) => p.pv || p.bench); return this.phase === 'over' && all.length >= 2 && all.length === this.room.players.size && all.every((p) => p.rematch); }
@@ -285,7 +286,7 @@ class Match {
     if (this.phase !== 'live' || !p.pv.alive || !p.pv.theme || Date.now() < p.pv.injectUntil) return;
     const th = p.pv.theme, now = Date.now(), me = this.at(p.id, now); if (!me) return;
     const fx = { t: 'pvfx', from: p.id, a: m.slot, theme: th };
-    if (th !== 'mender' || m.slot === 'f') p.pv.protUntil = 0; // any attack skill ends spawn protection (a Mender heal doesn't)
+    if (!((th === 'mender' && m.slot !== 'f') || (th === 'bulwark' && m.slot === 'e'))) p.pv.protUntil = 0; // any attack skill ends spawn protection (a Mender heal and Stone Skin don't)
     if (m.slot === 'q') {
       const Q = TUNE.q[th];
       if (now - p.pv.qAt < Q.cd * 1000 * 0.95) return;
@@ -304,7 +305,13 @@ class Match {
         this.walls.push(w); fx.p = [c.x, 0, c.z]; fx.yaw = yaw; fx.s = Q.s;
       } else if (th === 'mender') {
         for (const q of this.players()) if (q.team === p.team) { const s = this.at(q.id, now); if (s && dist2(s, me) < Q.r * Q.r) this.heal(q, Q.heal); }
+      } else if (th === 'bulwark') { // Stone Pillar: a short, thick block of stone for cover
+        const c = this.aimPoint(p, m, Q.range); if (!c) return;
+        const yaw = num(m.yaw);
+        this.walls.push({ x: c.x, y: 0, z: c.z, yaw, len: Q.len, h: Q.h, th: Q.th, until: now + Q.s * 1000, stone: true }); fx.p = [c.x, 0, c.z]; fx.yaw = yaw; fx.s = Q.s;
       }
+    } else if (m.slot === 'e') {
+      if (!this.skillE(p, m, fx, me, now)) { this.io.send(p.ws, { t: 'pvfx', from: p.id, a: 'eno' }); return; }
     } else if (m.slot === 'f') {
       if (p.pv.ult < this.ultCost) return;
       p.pv.ult = 0;
@@ -319,12 +326,89 @@ class Match {
         for (const q of this.players()) if (q.team === p.team) { const s = this.at(q.id, now); if (s && dist2(s, me) < F.r * F.r) this.heal(q, F.heal); }
         this.fields.push({ owner: p, team: p.team, kind: 'rain', x: me.x, z: me.z, until: now + F.s * 1000, every: F.tick * 1000, next: now + F.tick * 1000, r: F.r, regen: F.regen, slowS: F.slowS, slot: 'f' });
         fx.p = [me.x, 0, me.z]; fx.s = F.s;
+      } else if (th === 'bulwark') { // Bastion: three stone walls round you (open toward where you look) and the ground shakes
+        this.area(p, { x: me.x, y: me.y + 1, z: me.z }, F.r, F.dmg, F.dmg, 'f', null, { slowS: F.slowS });
+        const yaw = num(m.yaw), cx = Math.cos(yaw), cz = -Math.sin(yaw); // cx,cz: along a wall facing you; the walls sit F.dist away
+        for (const [dx, dz, wy] of [[Math.sin(yaw), Math.cos(yaw), yaw], [cx, cz, yaw + Math.PI / 2], [-cx, -cz, yaw + Math.PI / 2]])
+          this.walls.push({ x: me.x + dx * F.dist, y: 0, z: me.z + dz * F.dist, yaw: wy, len: F.len, h: F.h, th: F.th, until: now + F.s * 1000, stone: true });
+        fx.p = [me.x, 0, me.z]; fx.yaw = yaw; fx.s = F.s;
       }
       this.broadcastState();
     } else return;
-    this.io.broadcast(this.room, fx, m.slot === 'f' || th === 'vanguard' || th === 'mender' ? p : null);
+    this.io.broadcast(this.room, fx, m.slot === 'e' ? null : m.slot === 'f' && th !== 'bulwark' || m.slot === 'q' && (th === 'vanguard' || th === 'mender') ? p : null);
+  }
+  // E: the utility skill of each role. Returns false when it did nothing (no target: no cooldown spent).
+  skillE(p, m, fx, me, now) {
+    const th = p.pv.theme, E = TUNE.e[th]; if (!E || now - p.pv.eAt < E.cd * 1000 * 0.95) return false;
+    const o = this.origin(p, m.o), d = this.dir(m.d), tv = this.viewTime(m.at);
+    const foes = () => this.players().filter((q) => q.team !== p.team && q.pv.alive);
+    if (th === 'vanguard') { // Cinder Mine: visible, arms after a second, blows when an enemy walks over it
+      const c = this.aimPoint(p, m, E.range); if (!c) return false;
+      const mine = { id: ++this.mineId, owner: p, team: p.team, x: c.x, z: c.z, armAt: now + E.armS * 1000, until: now + E.s * 1000 };
+      const mine0 = this.mines.filter((x) => x.owner === p);
+      if (mine0.length >= E.max) { this.mines = this.mines.filter((x) => x !== mine0[0]); this.io.broadcast(this.room, { t: 'pvfx', a: 'e', theme: th, off: mine0[0].id }); }
+      this.mines.push(mine); fx.p = [c.x, 0, c.z]; fx.id = mine.id; fx.arm = E.armS; fx.s = E.s;
+    } else if (th === 'conductor') { // Arc Snap: the foe nearest your crosshair, then it jumps on to the closest ones (line of sight each hop)
+      if (!o || !d) return false;
+      let best = null;
+      for (const q of foes()) {
+        const s = this.at(q.id, tv); if (!s) continue;
+        const v = [s.x - o[0], s.y + 1.2 - o[1], s.z - o[2]], L = Math.hypot(...v); if (L > E.range || L < 0.5) continue;
+        const dot = (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / L; if (dot < E.cone || (best && dot <= best.dot)) continue;
+        if (rayWorld(o, v.map((x) => x / L), L, this.liveWalls(), this.map) < L - 0.4) continue;
+        best = { q, dot, s };
+      }
+      if (!best) return false;
+      const hit = [best.q], pts = [o, [best.s.x, best.s.y + 1.2, best.s.z]];
+      for (let i = 0; i < E.chain; i++) {
+        const last = pts[pts.length - 1]; let nx = null;
+        for (const q of foes()) {
+          if (hit.includes(q)) continue;
+          const s = this.at(q.id, tv); if (!s) continue;
+          const v = [s.x - last[0], s.y + 1.2 - last[1], s.z - last[2]], L = Math.hypot(...v); if (L > E.hop || L < 0.1) continue;
+          if (rayWorld(last, v.map((x) => x / L), L, this.liveWalls(), this.map) < L - 0.4) continue;
+          if (!nx || L < nx.L) nx = { q, L, s };
+        }
+        if (!nx) break; hit.push(nx.q); pts.push([nx.s.x, nx.s.y + 1.2, nx.s.z]);
+      }
+      for (const q of hit) { this.damage(p, q, E.dmg, 'body', 'e'); this.slow(q, E.slowS); }
+      fx.pts = pts.map((a) => a.map((v) => +v.toFixed(2)));
+    } else if (th === 'warden') { // Rime Field: a frost patch on the floor
+      const c = this.aimPoint(p, m, E.range); if (!c) return false;
+      this.fields.push({ owner: p, team: p.team, kind: 'rime', x: c.x, z: c.z, until: now + E.s * 1000, every: E.tick * 1000, next: now, r: E.r, slowS: E.slowS, slot: 'e' });
+      fx.p = [c.x, 0, c.z]; fx.s = E.s; fx.r = E.r;
+    } else if (th === 'mender') { // Riptide: drag one enemy a few metres toward you
+      if (!o || !d) return false;
+      const wallT = rayWorld(o, d, E.range, this.liveWalls(), this.map);
+      let best = null;
+      for (const q of foes()) { const s = this.at(q.id, tv); if (!s) continue; const h = hitPlayer(o, d, s, wallT); if (h && (!best || h.t < best.h.t)) best = { q, h, s }; }
+      if (!best) return false;
+      const q = best.q, s = this.at(q.id, now) || best.s, dx = me.x - s.x, dz = me.z - s.z, L = Math.hypot(dx, dz) || 1, pull = Math.min(E.pull, Math.max(0, L - 2));
+      if (now >= (q.pv.protUntil || 0) && pull > 0.5) { q.pv.pullAt = now; q.pv.pullD = pull; this.io.send(q.ws, { t: 'pvpull', x: +(dx / L).toFixed(3), z: +(dz / L).toFixed(3), d: +pull.toFixed(2) }); }
+      this.damage(p, q, E.dmg, 'body', 'e'); this.slow(q, E.slowS);
+      fx.pts = [[+o[0].toFixed(2), +(o[1] - 0.3).toFixed(2), +o[2].toFixed(2)], [+s.x.toFixed(2), +(s.y + 1.2).toFixed(2), +s.z.toFixed(2)]];
+    } else if (th === 'bulwark') { // Stone Skin: soaks a fixed amount for you and the allies near you
+      fx.ids = [];
+      for (const q of this.players()) {
+        if (q.team !== p.team || !q.pv.alive) continue;
+        const s = this.at(q.id, now); if (!s || dist2(s, me) > E.r * E.r) continue;
+        q.pv.absorb = E.absorb; q.pv.absorbUntil = now + E.s * 1000; fx.ids.push(q.id);
+      }
+      fx.s = E.s; fx.r = E.r; fx.absorb = E.absorb;
+    } else return false;
+    p.pv.eAt = now;
+    return true;
+  }
+  // Duel healing vials: 2 a round, H to drink; heals when the drink ends (hands busy and slowed meanwhile)
+  drink(p) {
+    const H = TUNE.heal, now = Date.now(), pv = p.pv;
+    if (this.rules !== 'duel' || this.phase !== 'live' || !pv.alive || pv.heals <= 0 || now < pv.injectUntil || pv.hp >= this.hpMax) return;
+    pv.heals--; pv.drinkUntil = now + H.drinkS * 1000; pv.injectUntil = pv.drinkUntil; this.slow(p, H.drinkS);
+    this.io.broadcast(this.room, { t: 'pvfx', from: p.id, a: 'drink', theme: pv.theme }, p);
+    this.broadcastState();
   }
   tickFields(now) {
+    if (this.rules === 'duel') for (const p of this.players()) { const pv = p.pv; if (pv.drinkUntil && now >= pv.drinkUntil) { pv.drinkUntil = 0; if (pv.alive) this.heal(p, TUNE.heal.heal); } }
     for (const f of this.fields) {
       if (f.kind === 'trail' && now < f.until - (TUNE.q.vanguard.trailS - 0.35) * 1000) { const s = this.at(f.owner.id, now); if (s) f.pts.push({ x: s.x, y: s.y, z: s.z }); }
       if (now < f.next || now > f.until) continue;
@@ -335,13 +419,25 @@ class Match {
           const s = this.at(q.id, now); if (s && f.pts.some((pt) => dist2(s, pt) < f.r * f.r)) this.damage(f.owner, q, f.dmg, 'burn', f.slot);
         }
       } else if (f.kind === 'tempest') this.area(f.owner, { x: f.x, y: 0, z: f.z }, f.r, f.dmg, f.dmg, f.slot, null, { ground: true, slowS: f.slowS });
-      else if (f.kind === 'rain') {
+      else if (f.kind === 'rime') {
+        for (const q of this.players()) { if (q.team === f.team || !q.pv.alive) continue; const s = this.at(q.id, now); if (s && dist2(s, f) < f.r * f.r) this.slow(q, f.slowS); }
+      } else if (f.kind === 'rain') {
         for (const q of this.players()) {
           const s = this.at(q.id, now); if (!s || dist2(s, f) > f.r * f.r) continue;
           if (q.team === f.team) this.heal(q, f.regen); else if (q.pv.alive) this.slow(q, f.slowS);
         }
       }
     }
+    const ME = TUNE.e.vanguard;
+    for (const mn of this.mines) {
+      if (mn.until <= now) { this.io.broadcast(this.room, { t: 'pvfx', a: 'e', theme: 'vanguard', off: mn.id }); mn.dead = true; continue; }
+      if (now < mn.armAt) continue;
+      const trig = this.players().some((q) => { if (q.team === mn.team || !q.pv.alive) return false; const s = this.at(q.id, now); return s && dist2(s, mn) < ME.trigR * ME.trigR && s.y < 2.5; });
+      if (!trig) continue;
+      mn.dead = true; this.area(mn.owner, { x: mn.x, y: 0, z: mn.z }, ME.r, ME.dmg, ME.minDmg, 'e', null, { ground: true });
+      this.io.broadcast(this.room, { t: 'pvfx', a: 'e', theme: 'vanguard', off: mn.id, boom: [mn.x, 0, mn.z] });
+    }
+    this.mines = this.mines.filter((x) => !x.dead);
     this.fields = this.fields.filter((f) => f.until > now);
     this.walls = this.walls.filter((w) => w.until > now);
     this.beacons = this.beacons.filter((b) => b.until > now);
@@ -353,6 +449,9 @@ class Match {
     if (from !== to && Date.now() < (to.pv.protUntil || 0)) { this.io.send(from.ws, { t: 'pvh', from: from.id, to: to.id, dmg: 0, part, hp: Math.round(to.pv.hp), kill: false, slot, theme: from.pv.theme, prot: true }); return; }
     const marked = this.revealedFor(from.team).includes(to.id);
     if (marked) dmg *= TUNE.q.conductor.mark;
+    if (to.pv.absorb > 0) { // Stone Skin soaks a fixed amount, then ends
+      if (Date.now() < to.pv.absorbUntil) { const a = Math.min(to.pv.absorb, dmg); to.pv.absorb -= a; dmg -= a; } else to.pv.absorb = 0;
+    }
     to.pv.hp -= dmg;
     const real = Math.min(dmg, dmg + to.pv.hp);
     if (from !== to) { to.pv.hitBy.add(from); from.pv.dmg = (from.pv.dmg || 0) + real; if (part === 'head') { from.pv.heads++; from.pv.hsBest = Math.max(from.pv.hsBest, ++from.pv.hsR); } }
@@ -622,7 +721,7 @@ class Match {
     if (this.round === 1) { this.autoPick(); for (const p of this.benchList()) this.io.send(p.ws, { t: 'pvbench', on: true }); }
     // halftime: swap sides after win-1 rounds
     if (this.round === this.win && !this.swapped) this.swapped = true;
-    this.walls = []; this.beacons = []; this.fields = []; this.vials = []; this.claimed = {}; // gameplay 67: claims are per round
+    this.walls = []; this.beacons = []; this.fields = []; this.mines = []; this.vials = []; this.claimed = {}; // gameplay 67: claims are per round
     for (const p of this.players()) this.reset(p, false);
     const idx = { A: 0, B: 0 };
     for (const p of this.players()) {

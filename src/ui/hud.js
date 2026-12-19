@@ -280,10 +280,10 @@ export class HUD {
     const short = (t) => t.split(':')[0].replace(/\s*\(.*\)/, '');
     const glyph = (t) => short(t).split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase();
     const slot = (k, key, t) => `<div class="sk" id="sk_${k}"><div class="sk-key">${key}</div><div class="sk-box"><div class="sk-fill"></div><div class="sk-glyph">${skillIcon(th.id, k) || glyph(t)}</div><div class="sk-cd"></div><div class="sk-sec"></div></div><div class="sk-name" title="${t}">${short(t)}</div></div>`;
-    $('skills').innerHTML = th ? slot('lmb', 'LMB', th.skills.lmb) + slot('rmb', 'RMB', th.skills.rmb) + slot('q', 'Q', th.skills.q) + slot('f', 'F', th.skills.f) : '';
+    $('skills').innerHTML = th ? slot('lmb', 'LMB', th.skills.lmb) + slot('rmb', 'RMB', th.skills.rmb) + slot('q', 'Q', th.skills.q) + (th.skills.e && G.pvp?.on ? slot('e', 'E', th.skills.e) : '') + slot('f', 'F', th.skills.f) + (G.pvp?.on && G.pvp.rules !== 'lastdose' && !G.range ? slot('h', 'H', 'Healing vial: drink to restore Life') : '') : '';
     const m = th && /\((\d+) mana/.exec(th.skills.rmb);
     this.co.rmbCost = m ? +m[1] : 0;
-    this.co.sk = {}; this.co.qMax = 1;
+    this.co.sk = {}; this.co.qMax = 1; this.co.eMax = 1; this.co.eLast = 0;
   }
   setSk(k, prop, v, fn) { const c = this.co.sk; const key = k + prop; if (c[key] === v) return; c[key] = v; fn($('sk_' + k), v); }
   updateCoop(dt) {
@@ -299,6 +299,14 @@ export class HUD {
       const deg = Math.round((q / co.qMax) * 72) * 5;
       this.setSk('q', 'cd', deg, (e, v) => { e.querySelector('.sk-cd').style.setProperty('--cd', v + 'deg'); e.classList.toggle('cool', v > 0); });
       this.setSk('q', 's', q > 0 ? Math.ceil(q) : '', (e, v) => { e.querySelector('.sk-sec').textContent = v; });
+      if ($('sk_e')) {
+        const pe = G.pvp, e = Math.max(0, pe?.eCd || 0);
+        if (e > co.eLast + 0.05) co.eMax = e;
+        co.eLast = e;
+        this.setSk('e', 'cd', Math.round((e / (co.eMax || 1)) * 72) * 5, (el, v) => { el.querySelector('.sk-cd').style.setProperty('--cd', v + 'deg'); el.classList.toggle('cool', v > 0); });
+        this.setSk('e', 's', e > 0 ? Math.ceil(e) : '', (el, v) => { el.querySelector('.sk-sec').textContent = v; });
+      }
+      if ($('sk_h')) { const n = G.pvp?.heals ?? 0; this.setSk('h', 'n', n, (el, v) => { el.querySelector('.sk-sec').textContent = '×' + v; el.classList.toggle('cool', v <= 0); }); }
       this.setSk('rmb', 'nm', P.mana < co.rmbCost, (e, v) => e.classList.toggle('nomana', v));
       const wr = Math.floor(P.wrath);
       this.setSk('f', 'w', wr, (e, v) => { e.querySelector('.sk-fill').style.setProperty('--f', Math.min(100, v) + '%'); e.classList.toggle('ready', v >= 100); });

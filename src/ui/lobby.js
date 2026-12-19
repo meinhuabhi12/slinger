@@ -361,8 +361,8 @@ class Lobby {
     const k = (key, name, what) => `<div class="k"><kbd>${key}</kbd><b>${name}</b><span>${what}</span></div>`;
     const sk = (s) => esc(String(T?.skills?.[s] || '').split(/[:(]/)[0].trim());
     const keys = touch
-      ? [k('FIRE', 'Primary', sk('lmb')), k('AIM', 'Secondary', sk('rmb')), k('Q', 'Skill', sk('q')), k('F', 'Ultimate', sk('f')), ld ? k('G', 'Serum', 'Inject to lower Mana Deviation') : k('JUMP', 'Jump', 'Hop onto cover'), k('Left stick', 'Move', G.range ? 'Drag right side to look' : 'Half push walks quietly · drag right to look')]
-      : [k('LMB', 'Primary', sk('lmb')), k('RMB', 'Secondary', sk('rmb')), k('Q', 'Skill', sk('q')), k('F', 'Ultimate', sk('f')), ld ? k('G', 'Serum', 'Inject to lower Mana Deviation') : k('Tab', 'Score', 'Hold for the scoreboard'), (G.range ? k('Shift · Space', 'Move', 'Sprint and jump') : k('Shift · C · Space', 'Move', 'Sprint, quiet walk, jump'))]; // gameplay 65: hold C = quiet walk (PvP only; the range uses C for cooldowns)
+      ? [k('FIRE', 'Primary', sk('lmb')), k('AIM', 'Secondary', sk('rmb')), k('Q', 'Skill', sk('q')), k('E', 'Utility', sk('e')), k('F', 'Ultimate', sk('f')), ld ? k('G', 'Serum', 'Inject to lower Mana Deviation') : k('H', 'Vial', 'Drink a healing vial (2 a round)'), k('Left stick', 'Move', G.range ? 'Drag right side to look' : 'Half push walks quietly · drag right to look')]
+      : [k('LMB', 'Primary', sk('lmb')), k('RMB', 'Secondary', sk('rmb')), k('Q', 'Skill', sk('q')), k('E', 'Utility', sk('e')), k('F', 'Ultimate', sk('f')), ld ? k('G', 'Serum', 'Inject to lower Mana Deviation') : k('H', 'Vial', 'Drink a healing vial (2 a round)'), (G.range ? k('Shift · Space', 'Move', 'Sprint and jump') : k('Shift · C · Space', 'Move', 'Sprint, quiet walk, jump'))]; // gameplay 65: hold C = quiet walk (PvP only; the range uses C for cooldowns)
     this.set('ctlFirstC', `<h2 style="color:${c}">${esc(T?.name || 'Your role')}</h2><div class="g">${keys.join('')}</div><div class="x">${touch ? 'Tap' : 'Press any key'} to fight · Controls are in the pause menu</div>`);
     $('ctlFirst').classList.add('on');
     this.ctlAt = performance.now();
