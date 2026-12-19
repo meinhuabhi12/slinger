@@ -88,7 +88,6 @@ class RangeHUD {
     $('rng').style.setProperty('--rc', c);
     const ttk = (v) => (v > 0 ? v.toFixed(2) + 's' : '–');
     this.set('rngP', `<h4>Practice range${R.map ? `<span class="mp">${esc(G.lobbyUI?.mapName?.(R.map) || R.map)}</span>` : ''}</h4>
-      <div class="dps"><b>${Math.round(R.dps || 0)}</b><span>DPS</span></div><div class="peak">Peak ${Math.round(R.dpsPeak || 0)} · ${Math.round(R.dmg || 0)} damage</div>
       <div class="g"><div><small>Accuracy</small><b>${pct(R.hits || 0, R.shots || 0)}</b></div><div><small>Headshots</small><b>${pct(R.heads || 0, R.hits || 0)}</b></div>
       <div><small>Time to kill</small><b>${ttk(R.ttk?.last)}</b></div><div><small>Best TTK</small><b>${ttk(R.ttk?.best)}</b></div></div>`);
     const ph = $('rngP').offsetHeight; if (ph && this.cache.ph !== ph) { this.cache.ph = ph; $('rngK').style.setProperty('--ph', ph + 8 + 'px'); }
