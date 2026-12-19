@@ -6,10 +6,10 @@ import { MENU_ART } from './menuart-data.js';
 
 const INTERVAL = 60, FADE = 1.2, MIN_BTN_PX = 28;
 // Painted buttons are slanted parallelograms. Polygons are [TLx,TLy, TRx,TRy, BRx,BRy, BLx,BLy] in a 2000x1125 frame
-// (both images are 16:9 and share this frame), measured from the art; hotspots clip to exactly that shape.
+// (both images are 16:9 and share this frame), measured from the art (the painted PRACTICE button was removed and the buttons below moved up); hotspots clip to exactly that shape.
 const SLIDES = [
-  { w: 2000, h: 1125, b: { play: [95, 481, 515, 481, 482, 569, 61, 569], range: [102, 589, 482, 589, 455, 662, 72, 662], locker: [102, 679, 465, 679, 435, 750, 75, 750], settings: [102, 766, 452, 766, 425, 836, 76, 836], quit: [102, 850, 440, 850, 412, 916, 79, 916] } },
-  { w: 2000, h: 1125, b: { play: [140, 523, 538, 523, 507, 608, 105, 608], range: [140, 626, 505, 626, 480, 696, 113, 696], locker: [140, 714, 493, 714, 465, 784, 112, 784], settings: [138, 803, 485, 803, 460, 873, 108, 873], quit: [138, 893, 478, 893, 450, 963, 108, 963] } },
+  { w: 2000, h: 1125, b: { play: [95, 481, 515, 481, 482, 569, 61, 569], locker: [102, 589, 465, 589, 435, 660, 75, 660], settings: [102, 676, 452, 676, 425, 746, 76, 746], quit: [102, 760, 440, 760, 412, 826, 79, 826] } },
+  { w: 2000, h: 1125, b: { play: [140, 523, 538, 523, 507, 608, 105, 608], locker: [140, 626, 493, 626, 465, 696, 112, 696], settings: [138, 715, 485, 715, 460, 785, 108, 785], quit: [138, 805, 478, 805, 450, 875, 108, 875] } },
 ];
 const LABEL = { play: 'Play', locker: 'Slings', settings: 'Settings', quit: 'Quit' };
 const TARGET = { play: 'btnPlay', locker: 'btnLocker', settings: 'btnSettings' };
