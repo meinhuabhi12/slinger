@@ -29,7 +29,8 @@ export class Menus {
     document.querySelectorAll('#modeRow [data-mode]').forEach((b) => b.addEventListener('click', (e) => {
       e.preventDefault(); G.audio.init(); G.audio.play('ui');
       if (b.dataset.mode === 'private') { this.back = 'menu'; this.privMode = this.onMode === 'quick' ? '3v3' : this.onMode; this.renderOnline(); this.show('online'); return; }
-      this.onMode = this.onMode === b.dataset.mode ? 'quick' : b.dataset.mode; saveData('pvpMode', this.onMode);
+      this.onMode = b.dataset.mode; saveData('pvpMode', this.onMode);
+      if (!partyUI.blockPlay()) lobbyUI.queueMode(this.onMode); // pick a mode = straight to the queue page
     }));
     click('btnRange', () => lobbyUI.startRange());
     document.querySelectorAll('#onModes [data-mode]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); G.audio.play('ui'); this.privMode = b.dataset.mode; this.renderOnline(); }));

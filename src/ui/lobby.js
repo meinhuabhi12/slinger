@@ -176,7 +176,7 @@ body.touch #ctlFirst{pointer-events:none}
 .qCard .pt svg.sil{position:absolute;left:12%;right:12%;bottom:0;width:76%;opacity:.35;color:var(--c)}
 .qCard .crown{position:absolute;left:6px;top:6px;font-size:18px;line-height:1;color:#ffd88a;text-shadow:0 1px 4px #000}
 .qCard .role{position:absolute;right:6px;top:6px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--c);background:rgba(0,0,0,.6);color:var(--c);font:700 13px/1 Rajdhani}
-.qCard .nm{padding:6px 4px 2px;text-align:center;font:700 clamp(13px,1.5vw,18px)/1.05 Rajdhani;letter-spacing:.06em;text-transform:uppercase;background:var(--c);color:#14100a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qCard .nm{padding:6px 4px 2px;text-align:center;font:700 clamp(12px,1.3vw,18px)/1.05 Rajdhani;letter-spacing:.03em;text-transform:uppercase;background:var(--c);color:#14100a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qCard .lv{padding:0 4px 4px;text-align:center;font:600 11px/1.2 Rajdhani;letter-spacing:.16em;background:var(--c);color:rgba(20,16,10,.8)}
 .qCard .rd{padding:7px 4px 9px;text-align:center;font:700 13px/1 Rajdhani;letter-spacing:.2em;color:#7ff0b0}
 .qCard .rd.w{color:rgba(232,220,192,.5);animation:qPulse 1.4s ease-in-out infinite}
@@ -189,6 +189,7 @@ body.touch #ctlFirst{pointer-events:none}
 #qLobby .qlDock b{font-size:20px;letter-spacing:.1em;color:#ffd88a}
 #qLobby .qlDock small{display:block;font-size:12px;opacity:.65;letter-spacing:.1em;text-transform:uppercase}
 #qLobby .qlCancel{padding:11px 22px;min-height:44px;border:1px solid #ff6a4a;background:rgba(120,30,20,.55);color:#ffd8cc;font:700 15px Rajdhani;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+#qLobby .qlCancel.go{border-color:#ffd88a;background:rgba(60,40,14,.6);color:#ffd88a}
 #qLobby .qlCancel:hover{background:rgba(170,40,26,.75)}
 @media (max-height:520px){#qLobby{gap:8px;padding:10px 14px}#qLobby h2{font-size:22px}.qCard{width:clamp(80px,13vw,120px);aspect-ratio:3/4}.qCard .rd{padding:4px 2px 5px;font-size:11px}#qLobby .qlDock{padding:6px 10px 6px 14px}}
 @media (max-height:520px){#lobby .maps{grid-template-columns:repeat(4,1fr)}#lobby .maps button{padding:5px 6px;font-size:12px}#lobby .box h4{margin-bottom:4px}#lobby .inv .url{display:none}#lobby .side{gap:8px}}
@@ -209,7 +210,7 @@ class Lobby {
       <div id="ctlFirst"><div class="c" id="ctlFirstC"></div></div>`);
     $('qCancel').addEventListener('click', () => { G.audio?.play('ui'); this.cancel(); });
     $('lobby').addEventListener('click', (e) => this.click(e));
-    $('qLobby').addEventListener('click', (e) => { if (e.target.closest('[data-l=qcancel]')) { G.audio?.play('ui'); this.cancel(); } });
+    $('qLobby').addEventListener('click', (e) => { const b = e.target.closest('[data-l]'); if (!b) return; if (b.dataset.l === 'qcancel') { G.audio?.play('ui'); this.cancel(); } else if (b.dataset.l === 'range') { G.audio?.play('ui'); this.startRange(); } });
     $('lobby').addEventListener('change', (e) => this.change(e));
     $('rdy').addEventListener('pointerdown', (e) => { if (e.target.closest('.acc') && !this.accepted) { this.accepted = true; G.audio?.play('unlock'); this.L()?.ready?.(true); } });
     $('ctlFirst').addEventListener('click', () => this.closeCtl());
@@ -245,8 +246,16 @@ class Lobby {
   }
   // no server: Net has no URL, the last join failed, or gameplay 58 says the socket is down
   isOffline() { const n = G.net; if (G.lobbyApi) return G.lobbyApi.online === false; return !n?.serverUrl?.() || (!!n?.error && !n?.room) || !!this.offline; }
-  cancel() { const L = this.L(); if (L?.cancel) L.cancel(); else if (L?.leave) L.leave(); else G.net?.leave?.(); this.menus?.showMenu(); }
+  // a mode pick (1v1 / 3v3 / 5v5) always lands on the queue page. No server: a local "offline" queue page with the same cards.
+  queueMode(mode) {
+    this.menus && (this.menus.onMode = mode);
+    if (this.isOffline()) { this.qOff = { mode, t0: performance.now() }; this.menus?.hideAll(); return; }
+    this.qOff = null; this.quick(mode);
+  }
+  offL() { const o = this.qOff; return { state: 'queue', mode: o.mode, size: CAP[o.mode] || 2, queue: { elapsed: (performance.now() - o.t0) / 1000 }, offline: true, me: 'me' }; }
+  cancel() { if (this.qOff) { this.qOff = null; this.menus?.showMenu(); return; } const L = this.L(); if (L?.cancel) L.cancel(); else if (L?.leave) L.leave(); else G.net?.leave?.(); this.menus?.showMenu(); }
   startRange() {
+    this.qOff = null;
     const g = G.game;
     // gameplay 57: G.game.enterRange(mapId?, { theme?, drill? }) works offline; first visit runs the drill
     if (g?.enterRange) { this.menus?.hideAll(); g.enterRange(); }
@@ -278,7 +287,8 @@ class Lobby {
     const now = performance.now(), dt = (now - this.lastT) / 1000; this.lastT = now;
     this.build(); if (!this.built) return;
     this.tipT += dt; if (this.tipT > 7) { this.tipT = 0; this.tipI++; const h = $('loadHint'); if (h) h.textContent = this.tip(); }
-    const L = this.L(), st = G.game?.state, inMatch = !!G.pvp || !!G.range;
+    let L = this.L(); if (L) this.qOff = null; else if (this.qOff) L = this.offL();
+    const st = G.game?.state, inMatch = !!G.pvp || !!G.range;
     const q = L && L.state === 'queue' && (!G.pvp || !!G.range); // the range sets G.pvp too (practice): keep the pill over it
     // queue pill: over the title, and over the range while queued from there
     // full queue lobby on the title; the small pill only while queued from the practice range
@@ -324,14 +334,15 @@ class Lobby {
       return `<div class="qCard ${p.me ? 'me' : ''}" style="--c:${col}"><div class="pt">${img ? `<img src="${img}" alt="" draggable="false">` : '<svg class="sil" viewBox="0 0 100 100"><path fill="currentColor" d="M10 100C12 72 30 64 50 64s38 8 40 36z"/><circle fill="currentColor" cx="50" cy="38" r="19"/></svg>'}${p.lead && list.length > 1 ? '<span class="crown" title="Party leader">&#9818;</span>' : ''}<span class="role" title="${esc(ELNAME[el] || 'Role picked in the match')}">${el ? esc(ELEMENTS[el].name[0]) : '?'}</span></div>
         <div class="nm">${esc(p.name || 'Player')}</div><div class="lv">${lvl ? `LVL ${lvl | 0}` : p.me ? 'YOU' : '&nbsp;'}${p.ping != null ? ` · ${p.ping} ms` : ''}</div><div class="rd">&#10003; READY</div></div>`;
     });
-    while (cards.length < size) cards.push('<div class="qCard empty"><div class="pt">?</div><div class="nm">Searching</div><div class="lv">&nbsp;</div><div class="rd w">FINDING PLAYER</div></div>');
+    while (cards.length < size) cards.push(`<div class="qCard empty"><div class="pt">?</div><div class="nm">${L.offline ? "Empty" : "Searching"}</div><div class="lv">&nbsp;</div><div class="rd w">${L.offline ? 'OFFLINE' : 'FINDING PLAYER'}</div></div>`);
     const net = G.net, ping = net?.ping ?? net?.latency, party = pt ? `Party ${pt.members?.length || 1}/5` : 'Solo';
     const html = `<h2>${esc(MODE_LABEL[mode] || mode)} queue</h2>
       <div class="qlBar"><span class="qlChip">${esc(MODE_LABEL[mode] || mode)}</span><span class="qlMeta">${esc(party)}${ping ? ` · ${Math.round(ping)} ms` : ''}</span></div>
       <div class="qlSub">Lobby · ${Math.min(list.length, size)}/${size} players</div>
       <div class="qlCards">${cards.join('')}</div>
-      <div class="qlDock"><span class="spin"></span><div><b id="qlT"></b><small id="qlS"></small></div><button class="qlCancel" data-l="qcancel">Cancel queue</button></div>`;
+      <div class="qlDock">${L.offline ? '' : '<span class="spin"></span>'}<div><b id="qlT"></b><small id="qlS"></small></div>${L.offline ? '<button class="qlCancel go" data-l="range">Practice range</button>' : ''}<button class="qlCancel" data-l="qcancel">${L.offline ? 'Back' : 'Cancel queue'}</button></div>`;
     this.set('qLobby', html + `<button class="backArrow" data-l="qcancel" aria-label="Cancel queue" title="Cancel queue">${BACK_SVG}</button>`);
+    if (L.offline) { this.patch('qlT', 'Server offline'); this.patch('qlS', "Can't reach the Slinger server, so no match can be found. Warm up in the practice range."); return; }
     this.patch('qlT', `Searching for match… ${mmss(qq.elapsed)}`);
     this.patch('qlS', `${qq.estimate ? `Estimated ${mmss(qq.estimate)} · ` : ''}${qq.inQueue ?? 1} in queue`);
   }
