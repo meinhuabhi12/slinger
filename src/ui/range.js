@@ -13,7 +13,7 @@ const TGT = { moving: 'All', static: 'Static', strafe: 'Moving' };
 const CSS = `
 #rng{position:fixed;inset:0;pointer-events:none;z-index:13;font-family:Rajdhani,sans-serif;color:var(--ink,#f3ece0);display:none}
 #rng.on{display:block}
-#rngP{position:absolute;left:22px;top:20px;width:236px;padding:10px 14px 12px;background:linear-gradient(180deg,rgba(12,10,10,.82),rgba(12,10,10,.6));border:1px solid rgba(232,220,192,.16);border-left:3px solid var(--rc,#ffd88a)}
+#rngP{display:none;position:absolute;left:22px;top:20px;width:236px;padding:10px 14px 12px;background:linear-gradient(180deg,rgba(12,10,10,.82),rgba(12,10,10,.6));border:1px solid rgba(232,220,192,.16);border-left:3px solid var(--rc,#ffd88a)}
 #rngP h4 .mp{display:block;font-size:13px;letter-spacing:.12em;opacity:.9;color:var(--ink,#f3ece0);margin-top:2px;overflow:hidden;text-overflow:ellipsis}#rngP h4{white-space:nowrap;margin:0 0 6px;font:700 11px Rajdhani;letter-spacing:.3em;text-transform:uppercase;opacity:.6}
 #rngP .dps{display:flex;align-items:baseline;gap:8px}
 #rngP .dps b{font:700 46px/1 Rajdhani;letter-spacing:.02em;color:var(--rc,#ffd88a);min-width:2.2ch}
@@ -23,7 +23,7 @@ const CSS = `
 #rngP .g div{display:flex;flex-direction:column}
 #rngP .g small{font-size:10px;letter-spacing:.22em;text-transform:uppercase;opacity:.55}
 #rngP .g b{font:700 20px/1.1 Rajdhani}
-#rngK{position:absolute;left:22px;top:calc(20px + var(--ph,198px));display:grid;gap:4px;width:236px}
+#rngK{position:absolute;left:22px;top:172px;display:grid;gap:4px;width:236px}
 #rngK button{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:5px 10px;border:1px solid rgba(232,220,192,.14);background:rgba(12,10,10,.6);color:inherit;font:600 14px Rajdhani;text-align:left;cursor:pointer}
 #rngK button:hover{border-color:rgba(255,216,138,.5)}
 #rngK kbd{font:700 11px Rajdhani;min-width:26px;text-align:center;padding:1px 4px;border:1px solid rgba(232,220,192,.4);border-radius:2px}
@@ -87,14 +87,8 @@ class RangeHUD {
     const th = R.theme || 'vanguard', c = ELEMENTS[THEMES[th]?.element]?.css || '#ffd88a';
     $('rng').style.setProperty('--rc', c);
     const ttk = (v) => (v > 0 ? v.toFixed(2) + 's' : '–');
-    this.set('rngP', `<h4>Practice range${R.map ? `<span class="mp">${esc(G.lobbyUI?.mapName?.(R.map) || R.map)}</span>` : ''}</h4>
-      <div class="g"><div><small>Accuracy</small><b>${pct(R.hits || 0, R.shots || 0)}</b></div><div><small>Headshots</small><b>${pct(R.heads || 0, R.hits || 0)}</b></div>
-      <div><small>Time to kill</small><b>${ttk(R.ttk?.last)}</b></div><div><small>Best TTK</small><b>${ttk(R.ttk?.best)}</b></div></div>`);
-    const ph = $('rngP').offsetHeight; if (ph && this.cache.ph !== ph) { this.cache.ph = ph; $('rngK').style.setProperty('--ph', ph + 8 + 'px'); }
-    this.set('rngK', `<div class="roles">${THEME_ORDER.map((t, i) => `<button data-r="theme" data-th="${t}" class="${t === th ? 'on' : ''}" style="--c:${ELEMENTS[THEMES[t].element].css}" title="${THEMES[t].name}">${skillIcon(t, 'f')}<kbd>${i + 1}</kbd></button>`).join('')}</div>
-      <button data-r="tgt"><kbd>T</kbd>Targets<span class="v">${TGT[R.targets?.mode] || 'All'}</span></button>
+    this.set('rngK', `<button data-r="tgt"><kbd>T</kbd>Targets<span class="v">${TGT[R.targets?.mode] || 'All'}</span></button>
       <button data-r="cd"><kbd>C</kbd>Cooldowns<span class="v">${R.cooldowns === 'real' ? 'Real' : 'Fast'}</span></button>
-      <button data-r="reset"><kbd>R</kbd>Hold to reset stats</button>
       <button disabled style="cursor:default"><kbd>U</kbd>Charge ultimate</button>`);
     const D = R.drill;
     $('rngD').classList.toggle('on', !!D); $('rngD').classList.toggle('done', !!D?.done);
