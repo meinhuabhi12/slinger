@@ -30,8 +30,6 @@ const BLOOM_STD = '#7fe08a', VEIN_STD = '#ff9a5a';
 
 const TABS = [
   { id: 'skins', label: 'Element skins', kinds: ['skin'] },
-  { id: 'wraps', label: 'Hand wraps', kinds: ['wrap'] },
-  { id: 'titles', label: 'Titles', kinds: ['title'] },
   { id: 'looks', label: 'Avatar', kinds: ['look'] },
   { id: 'bloom', label: 'Bloom & veins', kinds: ['bloom', 'veins'] },
   { id: 'challenges', label: 'Challenges', kinds: [] },
@@ -169,13 +167,13 @@ export class LockerUI {
   title() {
     const L = this.L(), b = $('btnLocker'); if (!b) return;
     if (!L) { b.style.display = 'none'; return; }
-    const k = `${L.level}|${L.title}|${L.fresh().length > 0}`;
+    const k = `${L.level}|${L.fresh().length > 0}`;
     if (this.tCache === k) return; this.tCache = k;
-    $('lkTag').innerHTML = `Level ${L.level} · ${esc(L.title)}${L.fresh().length ? '<i class="nd" title="New unlocks"></i>' : ''}`;
+    $('lkTag').innerHTML = `Level ${L.level}${L.fresh().length ? '<i class="nd" title="New unlocks"></i>' : ''}`;
   }
   // the next thing the player will unlock, for the header ("Next unlock: Blue Flame at Level 2")
   next(C, lvl) {
-    const all = [...C.skins, ...C.wraps, ...C.titles.filter((t) => t.level), ...C.blooms, ...C.veins, ...C.looks.filter((l) => l.level > 1)].filter((x) => x.level > lvl).sort((a, b) => a.level - b.level);
+    const all = [...C.skins, ...C.blooms, ...C.veins, ...C.looks.filter((l) => l.level > 1)].filter((x) => x.level > lvl).sort((a, b) => a.level - b.level);
     return all[0] || null;
   }
   statusOf(x) { return x.equipped ? 'Equipped' : x.owned ? 'Unlocked' : x.unlock; }
@@ -192,7 +190,7 @@ export class LockerUI {
         <button class="backArrow inl" data-lkback aria-label="Back" title="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="lkLogo">${LOGO}<h2>Locker</h2></div>
         <div class="lkLvl" style="--p:${(p * 100).toFixed(1)}%"><b>${L.level}</b></div>
-        <div class="lkWho"><h3 class="${gold ? 'gold' : ''}">${esc(L.title)}</h3>
+        <div class="lkWho"><h3>Level ${L.level}</h3>
           <div class="lkBar"><i style="width:${(p * 100).toFixed(1)}%"></i></div>
           <div class="lkMeta">${L.max ? '<b>Max level</b>' : `${Math.round(L.xp)} / ${Math.round(L.need)} XP to level ${L.level + 1}`}${nx ? ` · Next unlock: <b>${esc(nx.name)}</b> at level ${nx.level}` : ''}</div></div>
         <div class="lkStats"><div><b>${S.matches}</b>Matches</div><div><b>${S.wins}</b>Wins</div><div><b>${S.duelWins}</b>Duel wins</div></div>
