@@ -33,7 +33,7 @@ const PHASE = { pick: 'pick', freeze: 'live', live: 'live', end: 'round', over: 
 const round3 = (v) => [v.x, v.y, v.z].map((n) => +n.toFixed(3));
 
 export const Pvp = {
-  spread: 0, cd: 0, cd2: 0, qLocal: 0, eLocal: 0, mines: [], spires: [], lances: new Map(), lanceSend: 0, orbs: new Map(), traps: new Map(), trap: null, stun: null, charges: new Map(), balls: new Map(), chargeSend: 0, stunFx2: new Map(), prisons: new Map(), tracers: [], fields: [], trails: [], spawnAt: null, feedId: 0, lockAt: 0,
+  spread: 0, cd: 0, cd2: 0, qLocal: 0, eLocal: 0, mines: [], spires: [], lances: new Map(), lanceSend: 0, orbs: new Map(), traps: new Map(), trap: null, stun: null, charges: new Map(), balls: new Map(), waves: new Map(), chargeSend: 0, stunFx2: new Map(), prisons: new Map(), tracers: [], fields: [], trails: [], spawnAt: null, feedId: 0, lockAt: 0,
 
   begin(net, mapId) {
     const mode = net.pvp;
@@ -218,6 +218,8 @@ export const Pvp = {
     else if (m.a === 'stun') this.stunFx(m);
     else if (m.a === 'fcharge') { if (!self) this.startCharge(m.from, m.theme, m.s, false); }
     else if (m.a === 'fcancel') this.endCharge(m.from, true);
+    else if (m.a === 'waveend') this.endWave(m.from, new THREE.Vector3(...m.p));
+    else if (m.a === 'wavehit') this.waveHit(new THREE.Vector3(...m.p));
     else if (m.a === 'ballend') this.endBall(m.from, m.p ? new THREE.Vector3(...m.p) : null);
     else if (m.a === 'fno') { G.hud?.toast('No target under the crosshair: ultimate kept'); G.audio?.play('empty'); }
     else if (m.a === 'prisonhit') this.prisonHit(m);
@@ -245,7 +247,7 @@ export const Pvp = {
       ws.push(G.spells.walls[G.spells.walls.length - 1]);
     }
     this.prisons.set(m.id, ws);
-    G.fx.ring(_a.set(c.x, c.y + 0.15, c.z), 1, 4, 0.8, new THREE.Color(3, 2.2, 0.8), 1);
+    G.fx.ring(_a.set(c.x, c.y + 0.15, c.z), 1, 4, 0.8, new THREE.Color(1, 0.75, 0.3), 0.6);
     G.audio?.play('explosion', c, 1, 0.5);
     if (Math.hypot(G.player.pos.x - c.x, G.player.pos.z - c.z) < 12) G.player.addTrauma?.(0.4);
     if (m.to === G.pvp?.me) G.hud?.toast('Trapped in a Stone Prison: shoot the walls to break out');
@@ -266,7 +268,7 @@ export const Pvp = {
     if (m.off != null) { // a Cinder Mine went off or expired
       const i = this.mines.findIndex((x) => x.id === m.off);
       if (i >= 0) { this.mines[i].mesh.parent?.remove(this.mines[i].mesh); this.mines.splice(i, 1); }
-      if (m.boom) { const c = new THREE.Vector3(...m.boom); G.fx.explosion(_b.copy(c).setY(c.y + 0.3), E.vanguard.r, 'fire'); G.audio?.play('explosion', c, 0.9, 1); }
+      if (m.boom) { const c = new THREE.Vector3(...m.boom); G.fx.explosion(_b.copy(c).setY(c.y + 0.3), E.vanguard.r, 'fire', true); G.audio?.play('explosion', c, 0.9, 1); }
       return;
     }
     if (m.theme === 'vanguard') {
@@ -275,14 +277,15 @@ export const Pvp = {
       g.add(disc); g.position.set(c.x, c.y + 0.05, c.z); G.levelRoot.add(g);
       this.mines.push({ id: m.id, mesh: g, disc, t: 0, arm: m.arm });
       G.audio?.play('dash', c, 0.5, 0.7);
-    } else if (m.theme === 'conductor' || m.theme === 'mender') {
+    } else if (m.theme === 'mender') this.startWave(m.from, new THREE.Vector3(...m.o), new THREE.Vector3(...m.d), m.speed, m.range);
+    else if (m.theme === 'conductor') {
       const pts = (m.pts || []).map((a) => new THREE.Vector3(...a));
-      const col = m.theme === 'conductor' ? [2.5, 4, 10] : [1.2, 5, 4];
+      const col = [2.5, 4, 10];
       for (let i = 1; i < pts.length; i++) G.fx.lightning([pts[i - 1], pts[i]], col, 0.05, 0.25);
-      if (pts.length) { G.fx.impact(pts[pts.length - 1], null, m.theme === 'conductor' ? 'storm' : 'tide'); G.audio?.play(m.theme === 'conductor' ? 'thunderclap' : 'splash', pts[pts.length - 1], 0.7, 1.4); }
+      if (pts.length) { G.fx.impact(pts[pts.length - 1], null, 'storm'); G.audio?.play('thunderclap', pts[pts.length - 1], 0.7, 1.4); }
     } else if (m.theme === 'warden') this.addField('rime', new THREE.Vector3(...m.p), m.s, m.r);
     else if (m.theme === 'bulwark') {
-      G.fx.ring(_b.set(at.x, at.y + 0.1, at.z), 0.5, m.r, 0.6, new THREE.Color(3, 2.3, 0.9), 0.8); G.audio?.play('orb', o, 0.7, 0.6);
+      G.fx.ring(_b.set(at.x, at.y + 0.1, at.z), 0.5, m.r, 0.6, new THREE.Color(1, 0.8, 0.3), 0.6); G.audio?.play('orb', o, 0.7, 0.6);
       if ((m.ids || []).includes(G.pvp?.me)) { G.player.addShield?.(m.absorb || 35, m.s); G.hud?.toast(`Stone Skin: ${m.absorb} damage soaked`); }
     }
   },
@@ -297,12 +300,12 @@ export const Pvp = {
     for (let i = this.spires.length - 1; i >= 0; i--) {
       const s = this.spires[i]; s.t += dt;
       if (s.t < 0) { // telegraph
-        s.ring -= dt; if (s.ring <= 0) { s.ring = 0.18; G.fx.ring(_b.copy(s.c).setY(s.c.y + 0.1), s.r * 0.6, s.r, 0.3, new THREE.Color(4, 2.2, 0.6), 0.9); }
+        s.ring -= dt; if (s.ring <= 0) { s.ring = 0.18; G.fx.ring(_b.copy(s.c).setY(s.c.y + 0.1), s.r * 0.6, s.r, 0.3, new THREE.Color(1.4, 0.8, 0.2), 0.7); }
         continue;
       }
       if (!s.boom) {
         s.boom = true; s.mesh.visible = true;
-        G.fx.explosion(_b.copy(s.c).setY(s.c.y + 0.4), s.r * 1.2, 'fire');
+        G.fx.explosion(_b.copy(s.c).setY(s.c.y + 0.4), s.r * 1.2, 'fire', true);
         G.fx.add.burst(_a.copy(s.c).setY(s.c.y + 0.5), 90, { speed: 9, life: [0.4, 1.2], size: [0.35, 0.08], c0: [2.2, 1.7, 0.9], c1: [0.4, 0.32, 0.2], grav: 12, drag: 0.8, radius: s.r });
         G.audio?.play('explosion', s.c, 1, 0.5);
         if (Math.hypot(G.player.pos.x - s.c.x, G.player.pos.z - s.c.z) < s.r + 6) G.player.addTrauma?.(0.45);
@@ -316,9 +319,9 @@ export const Pvp = {
   // server's), everyone else's from the server's beam direction.
   startLance(id, charge, beamS, d, self) {
     this.endLance(id, 'restart');
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(8, 3.4, 0.8), transparent: true, opacity: 0.95, depthWrite: false }));
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(7, 2.8, 0.6), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(10, 8, 5), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.9, 0.2), transparent: true, opacity: 0.8, depthWrite: false }));
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 0.7, 0.15), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.9, 1.1), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
     beam.visible = core.visible = false; orb.visible = false; G.levelRoot.add(orb, beam, core);
     this.lances.set(id, { self, t: 0, charge, beamS, dir: new THREE.Vector3(...(d || [0, 0, -1])), len: TUNE.f.vanguard.range, orb, beam, core, tick: 0, fired: false });
     G.audio?.play('fireball', null, 0.6, 0.5);
@@ -338,7 +341,7 @@ export const Pvp = {
       if (l.self) {
         if (!P.alive) { this.endLance(id, 'dead'); continue; }
         const aim = this.aimRay(0), a = G.hands.palmWorld(1, _a), b = G.hands.palmWorld(-1, _b);
-        from = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5).addScaledVector(aim.d, 0.35);
+        from = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5); from.y -= 0.1;
         if (l.t >= l.charge) { // steer: turn toward the crosshair at most F.turn rad/s (same rule as the server)
           const ang = l.dir.angleTo(aim.d), mx = F.turn * dt;
           if (ang <= mx) l.dir.copy(aim.d); else l.dir.lerp(aim.d, mx / ang).normalize();
@@ -352,23 +355,23 @@ export const Pvp = {
       }
       if (l.t < l.charge) { // growing fireball
         const k = l.t / l.charge;
-        l.orb.visible = true; l.orb.position.copy(from); l.orb.scale.setScalar(0.04 + k * 0.38 + Math.sin(l.t * 40) * 0.015);
-        if (Math.random() < 0.6) G.fx.add.emit(from.x + (Math.random() - 0.5) * 1.2, from.y + (Math.random() - 0.5) * 1.2, from.z + (Math.random() - 0.5) * 1.2, 0, 0, 0, 0.3, 0.08, 0.02, [4, 1.8, 0.4], [1, 0.3, 0.05], 0.5, 0, 0);
+        l.orb.visible = true; l.orb.position.copy(from); l.orb.scale.setScalar(0.04 + k * 0.2);
+        if (Math.random() < 0.3) G.fx.add.emit(from.x + (Math.random() - 0.5) * 1.2, from.y + (Math.random() - 0.5) * 1.2, from.z + (Math.random() - 0.5) * 1.2, 0, 0, 0, 0.3, 0.05, 0.015, [1.2, 0.5, 0.1], [0.5, 0.15, 0.03], 0.35, 0, 0);
         if (Math.random() < 0.08) G.audio?.play('ember', from, 0.3, 0.6 + k);
       } else {
-        if (!l.fired) { l.fired = true; l.orb.visible = false; l.beam.visible = l.core.visible = true; G.audio?.play('wrath', from, 1, 0.8); G.renderer.U.uFlash.value = Math.max(G.renderer.U.uFlash.value, 0.1); G.renderer.U.uFlashColor.value.setRGB(1, 0.5, 0.15); }
+        if (!l.fired) { l.fired = true; l.orb.visible = false; l.beam.visible = l.core.visible = true; G.audio?.play('wrath', from, 0.8, 0.8); }
         const flick = 1 + Math.sin(l.t * 55) * 0.08, len = Math.max(0.5, l.len);
-        for (const [m, r] of [[l.beam, 0.42 * flick], [l.core, 0.18 * flick]]) {
+        for (const [m, r] of [[l.beam, 0.22 * flick], [l.core, 0.09 * flick]]) {
           m.position.copy(from).addScaledVector(l.dir, len / 2); m.scale.set(r, len, r); m.quaternion.setFromUnitVectors(_v.set(0, 1, 0), l.dir);
         }
-        l.tick -= dt; if (l.tick <= 0) { l.tick = 0.07; const end = _b.copy(from).addScaledVector(l.dir, len); G.fx.impact(end, null, 'ember'); G.fx.add.burst(end, 6, { speed: 5, life: [0.2, 0.5], size: [0.3, 0.05], c0: [5, 2.5, 0.6], c1: [1, 0.2, 0.02], drag: 2 }); G.audio?.play('ember', end, 0.3, 0.7); }
+        l.tick -= dt; if (l.tick <= 0) { l.tick = 0.07; const end = _b.copy(from).addScaledVector(l.dir, len); G.fx.add.burst(end, 4, { speed: 5, life: [0.2, 0.5], size: [0.2, 0.04], c0: [1.5, 0.8, 0.2], c1: [0.5, 0.1, 0.01], drag: 2 }); G.audio?.play('ember', end, 0.3, 0.7); }
       }
     }
   },
   // Maelstrom: the launched sphere (drawn from the server's start/direction, ends on the server's word), and the whirlpool trap
   startOrb(id, o, d, speed, range) {
     this.endOrb(id);
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 3.6, 6), transparent: true, opacity: 0.8, depthWrite: false }));
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.2, 2), transparent: true, opacity: 0.6, depthWrite: false }));
     mesh.scale.setScalar(0.7); mesh.position.copy(o).addScaledVector(d, 0.8); G.levelRoot.add(mesh);
     this.orbs.set(id, { mesh, d: d.clone(), speed, left: range });
     G.audio?.play('splash', o, 0.8, 0.7);
@@ -380,7 +383,7 @@ export const Pvp = {
   },
   orbHit(m) {
     this.endOrb(m.from);
-    const peer = G.net.peers.get(m.to), mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.6, 4.2), transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+    const peer = G.net.peers.get(m.to), mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 1, 1.6), transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
     mesh.scale.setScalar(1.7);
     if (m.to === G.pvp?.me) { G.audio?.play('splash', null, 1, 0.6); return; } // my own view: the screen tint (updateTrap)
     if (!peer) return;
@@ -390,7 +393,7 @@ export const Pvp = {
   // Tempest stun: I can't move, cast or shoot; others see sparks round the stunned player
   onStun(m) {
     const P = G.player; this.stun = { t: 0, s: m.s, x: P.pos.x, z: P.pos.z }; G.pvp.injectT = Math.max(G.pvp.injectT || 0, m.s);
-    G.renderer.U.uFlash.value = 0.5; G.renderer.U.uFlashColor.value.setRGB(0.6, 0.8, 1); P.addTrauma?.(0.7);
+    G.renderer.U.uFlash.value = 0.1; G.renderer.U.uFlashColor.value.setRGB(0.5, 0.7, 1); P.addTrauma?.(0.35);
     G.audio?.play('thunder', null, 1, 1.3); G.hud?.toast('STUNNED');
   },
   stunFx(m) {
@@ -416,7 +419,7 @@ export const Pvp = {
     if (SU) {
       SU.t += dt;
       if (SU.t >= SU.s || !P0.alive) this.stun = null;
-      else { P0.pos.x = SU.x; P0.pos.z = SU.z; P0.vel.x = 0; P0.vel.z = 0; G.pvp.injectT = Math.max(G.pvp.injectT || 0, SU.s - SU.t); G.renderer.U.uFlash.value = Math.max(G.renderer.U.uFlash.value, 0.07 + 0.05 * Math.sin(SU.t * 30)); G.renderer.U.uFlashColor.value.setRGB(0.5, 0.75, 1); }
+      else { P0.pos.x = SU.x; P0.pos.z = SU.z; P0.vel.x = 0; P0.vel.z = 0; G.pvp.injectT = Math.max(G.pvp.injectT || 0, SU.s - SU.t); G.renderer.U.uFlash.value = Math.max(G.renderer.U.uFlash.value, 0.025); G.renderer.U.uFlashColor.value.setRGB(0.5, 0.75, 1); }
     }
     const T = this.trap, P = G.player;
     if (T) { // I am the one in the whirlpool: held in the air, spinning, blue tint
@@ -424,7 +427,7 @@ export const Pvp = {
       if (T.t >= T.s || !P.alive) this.trap = null;
       else {
         const k = Math.min(1, T.t / 0.4); P.pos.set(T.x, T.y + T.h * (1 - Math.pow(1 - k, 2)), T.z); P.vel.set(0, 0, 0); P.onGround = false; P.yaw += dt * 2.2;
-        G.renderer.U.uFlash.value = Math.max(G.renderer.U.uFlash.value, 0.12); G.renderer.U.uFlashColor.value.setRGB(0.2, 0.7, 1);
+        G.renderer.U.uFlash.value = Math.max(G.renderer.U.uFlash.value, 0.03); G.renderer.U.uFlashColor.value.setRGB(0.2, 0.7, 1);
         G.pvp.injectT = Math.max(G.pvp.injectT || 0, T.s - T.t);
       }
     }
@@ -433,14 +436,13 @@ export const Pvp = {
   // lens pushes in with a rising shake and a rising charge tone. Everyone sees it on the caster's chest.
   releaseFx(th) { // the moment the energy lets go (mine only; others see the effect itself)
     const col = elook(THEMES[th].element).color;
-    G.audio.play('wrath', null, 1, 0.9); G.player.addTrauma(0.5, 'ult');
-    G.renderer.U.uFlash.value = 0.14; G.renderer.U.uFlashColor.value.setRGB(...col); G.renderer.shock(new THREE.Color(...col));
+    G.audio.play('wrath', null, 0.7, 0.9); G.player.addTrauma(0.25, 'ult'); // no full-screen flash: the crosshair stays readable
   },
   startCharge(id, th, s, self) {
     this.endCharge(id);
     const C = CHARGE[th]; if (!C) return;
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, color: new THREE.Color(...C.c).multiplyScalar(0.5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-    glow.scale.setScalar(0.2); G.levelRoot.add(glow);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, color: new THREE.Color(...C.c).multiplyScalar(0.1), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }));
+    glow.scale.setScalar(0.15); G.levelRoot.add(glow);
     this.charges.set(id, { th, s, t: 0, self, glow, snd: 0, wrath: false, C });
     if (self) { G.hands?.onWrath(); G.hands?.castBoth(0.5); }
   },
@@ -458,26 +460,61 @@ export const Pvp = {
       const k = Math.min(1, c.t / c.s), C = c.C; let o;
       if (c.self) {
         const aim = this.aimRay(0), a = G.hands.palmWorld(1, _a), b = G.hands.palmWorld(-1, _b);
-        o = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5).addScaledVector(aim.d, 0.3);
-        P.chargeK = k; P.addTrauma(dt * (0.25 + 0.9 * k));
+        o = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5); o.y -= 0.12; // low and out of the crosshair
+        P.chargeK = k; P.addTrauma(dt * (0.08 + 0.3 * k));
         if (!c.wrath && c.t > 0.45) { c.wrath = true; G.hands?.onWrath(); }
         if (c.th !== 'vanguard') { this.chargeSend -= dt; if (this.chargeSend <= 0) { this.chargeSend = 0.05; G.net.send({ t: 'lance', d: [aim.d.x, aim.d.y, aim.d.z].map((v) => +v.toFixed(4)), o: round3(aim.o), yaw: +P.yaw.toFixed(4) }); } }
       } else {
         const p = G.net.peers.get(id); if (!p) { this.endCharge(id); continue; }
         const yaw = p.yaw || 0; o = new THREE.Vector3(p.x - Math.sin(yaw) * 0.45, p.y + 1.25, p.z - Math.cos(yaw) * 0.45);
       }
-      c.glow.position.copy(o); c.glow.scale.setScalar(0.25 + k * 2.2 + Math.sin(c.t * 30) * 0.05);
-      const R = 2.6 * (1 - 0.8 * k) + 0.25, n = 2 + Math.floor(k * 5);
+      c.glow.position.copy(o); c.glow.scale.setScalar(0.15 + k * (c.self ? 0.7 : 1.1));
+      const R = 2.2 * (1 - 0.8 * k) + 0.25, n = 1 + Math.floor(k * 3), dim = c.self ? 0.22 : 0.35;
       for (let i = 0; i < n; i++) { // sparks spiral inward
         const u = _v.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), sp = R / 0.4;
         const px = o.x + u.x * R, py = o.y + u.y * R, pz = o.z + u.z * R;
-        G.fx.add.emit(px, py, pz, -u.x * sp - u.z * 3.5, -u.y * sp, -u.z * sp + u.x * 3.5, 0.4, 0.09, 0.02, C.c, C.c1, 0.6, 0, 0);
+        G.fx.add.emit(px, py, pz, -u.x * sp - u.z * 3.5, -u.y * sp, -u.z * sp + u.x * 3.5, 0.4, 0.06, 0.015, C.c.map((v) => v * dim), C.c1, 0.35, 0, 0);
       }
       if (c.th === 'conductor' && Math.random() < 0.3) G.fx.lightning([o.clone(), o.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 2.4))], C.c, 0.03, 0.1);
       if (c.th === 'bulwark' && Math.random() < 0.3) G.fx.add.emit(o.x + (Math.random() - 0.5) * 2, o.y - 1.1, o.z + (Math.random() - 0.5) * 2, 0, 3 + Math.random() * 3, 0, 0.5, 0.18, 0.04, C.c, C.c1, 0.8, 9, 0); // pebbles rise from the floor
-      G.lights.flash(o, new THREE.Color(C.c[0] / 6, C.c[1] / 6, C.c[2] / 6), 6 + 28 * k, 8, 0.1);
-      c.snd -= dt; if (c.snd <= 0) { c.snd = 0.2; G.audio?.play(C.snd, c.self ? null : o, (c.self ? 0.35 : 0.5) + 0.35 * k, 0.55 + k * 0.9); }
-      if (c.t >= c.s && !c.done) { c.done = true; G.fx.ring(_b.copy(o), 0.3, 3.2, 0.35, new THREE.Color(...C.c), 1); }
+      G.lights.flash(o, new THREE.Color(C.c[0] / 6, C.c[1] / 6, C.c[2] / 6), 2 + 6 * k, 5, 0.1);
+      c.snd -= dt; if (c.snd <= 0) { c.snd = 0.2; G.audio?.play(C.snd, c.self ? null : o, (c.self ? 0.25 : 0.4) + 0.2 * k, 0.55 + k * 0.9); }
+      if (c.t >= c.s && !c.done) { c.done = true; G.fx.ring(_b.copy(o), 0.3, 2.4, 0.35, new THREE.Color(...C.c).multiplyScalar(0.3), 0.5); }
+    }
+  },
+  // Tidal Wave: a tall wall of water with a curling crest. It surges forward (drawn from the server's start/direction), shoves
+  // what it meets, and when it is spent the crest falls forward and collapses into spray.
+  startWave(id, o, d, speed, range) {
+    this.endWave(id);
+    const W = TUNE.e.mender.half * 2, sh = new THREE.Shape(); // side profile: a swell rising to a crest that curls over the front
+    sh.moveTo(-1.6, 0); sh.bezierCurveTo(-1.2, 0.6, -0.8, 2.0, -0.2, 3.1); sh.bezierCurveTo(0.2, 3.7, 0.9, 3.7, 1.2, 3.2); sh.bezierCurveTo(1.3, 2.9, 1.0, 2.7, 0.7, 2.9);
+    sh.bezierCurveTo(0.5, 2.2, 0.4, 1.2, 0.5, 0); sh.lineTo(-1.6, 0);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: W, bevelEnabled: false, curveSegments: 10 }); geo.translate(0, 0, -W / 2);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x2f9fd0, emissive: new THREE.Color(0.02, 0.12, 0.2), roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
+    const mesh = new THREE.Mesh(geo, mat), g = new THREE.Group(); g.add(mesh);
+    const foam = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, W), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.75, 0.85), transparent: true, opacity: 0.6, depthWrite: false })); foam.position.set(1.0, 3.3, 0); g.add(foam);
+    g.position.set(o.x + d.x * 1.5, o.y, o.z + d.z * 1.5); g.rotation.y = Math.atan2(-d.z, d.x); g.scale.y = 0.05; G.levelRoot.add(g); // local +x is the travel direction
+    this.waves.set(id, { g, mesh, foam, d: d.clone(), speed, t: 0, left: range, dying: 0, W });
+    G.audio?.play('rumble', o, 0.7, 1.4); G.audio?.play('splash', o, 0.7, 0.6);
+  },
+  waveHit(p) { G.fx.add.burst(p.clone().setY(p.y + 1), 40, { speed: 6, life: [0.3, 0.8], size: [0.3, 0.06], c0: [0.8, 2, 2.6], c1: [0.1, 0.4, 0.6], grav: 9, drag: 1.2, radius: 0.8 }); G.audio?.play('splash', p, 0.8, 1); },
+  endWave(id, at) {
+    const w = this.waves.get(id); if (!w) return;
+    if (at && !w.dying) { w.dying = 0.01; return; } // crash first, remove after
+    w.g.parent?.remove(w.g); w.mesh.geometry.dispose(); w.mesh.material.dispose(); w.foam.geometry.dispose(); w.foam.material.dispose(); this.waves.delete(id);
+  },
+  updateWaves(dt) {
+    for (const [id, w] of [...this.waves]) {
+      w.t += dt;
+      if (!w.dying) { w.g.position.addScaledVector(w.d, w.speed * dt); w.g.scale.y = Math.min(1, w.g.scale.y + dt * 6); w.mesh.rotation.z = Math.sin(w.t * 9) * 0.02;
+        if (Math.random() < 0.8) G.fx.add.emit(w.g.position.x + w.d.x * 1.0 + (Math.random() - 0.5) * 0.4, w.g.position.y + 3.2, w.g.position.z + w.d.z * 1.0 + (Math.random() - 0.5) * 0.4 + (Math.random() - 0.5) * w.W, w.d.x * 5, 1.5, w.d.z * 5, 0.5, 0.2, 0.04, [0.6, 1.4, 1.8], [0.15, 0.35, 0.5], 0.5, 6, 0);
+        if (w.g.scale.y >= 1 && Math.random() < 0.05) G.audio?.play('splash', w.g.position, 0.3, 0.8);
+      } else { // the crest falls forward and the wall collapses into spray
+        w.dying += dt; const k = Math.min(1, w.dying / 0.55);
+        w.g.position.addScaledVector(w.d, w.speed * 0.4 * dt); w.g.scale.y = Math.max(0.02, 1 - k); w.mesh.material.opacity = 0.6 * (1 - k * 0.7); w.g.rotation.z = 0;
+        if (w.dying < 0.1 || Math.random() < 0.3) G.fx.add.burst(_a.set(w.g.position.x, w.g.position.y + 0.8, w.g.position.z), 12, { speed: 5, life: [0.3, 0.9], size: [0.4, 0.08], c0: [0.8, 1.8, 2.2], c1: [0.15, 0.4, 0.55], grav: 8, drag: 1.2, radius: w.W / 2 });
+        if (w.dying > 0.6) { w.g.parent?.remove(w.g); w.mesh.geometry.dispose(); w.mesh.material.dispose(); w.foam.geometry.dispose(); w.foam.material.dispose(); this.waves.delete(id); G.audio?.play('splash', _a, 0.8, 0.7); }
+      }
     }
   },
   // Avalanche snowball (drawn from the server's start/direction, ends on the server's word)
@@ -509,7 +546,7 @@ export const Pvp = {
     else G.audio?.play('splash', c, 1, 0.8);
     this.fields.push({ kind, c, r: F.r, t: secs, tick: 0 });
   },
-  clearFx() { for (const id of [...this.charges.keys()]) this.endCharge(id); for (const id of [...this.balls.keys()]) this.endBall(id); this.stun = null; this.stunFx2.clear(); this.prisons.clear(); for (const id of [...this.orbs.keys()]) this.endOrb(id); for (const t of this.traps.values()) t.mesh.parent?.remove(t.mesh); this.traps.clear(); this.trap = null; for (const id of [...this.lances.keys()]) this.endLance(id, 'clear'); for (const s of this.spires) s.mesh.parent?.remove(s.mesh); this.spires = []; for (const m of this.mines) m.mesh.parent?.remove(m.mesh); this.fields = []; this.trails = []; this.mines = []; },
+  clearFx() { for (const id of [...this.waves.keys()]) this.endWave(id); for (const id of [...this.charges.keys()]) this.endCharge(id); for (const id of [...this.balls.keys()]) this.endBall(id); this.stun = null; this.stunFx2.clear(); this.prisons.clear(); for (const id of [...this.orbs.keys()]) this.endOrb(id); for (const t of this.traps.values()) t.mesh.parent?.remove(t.mesh); this.traps.clear(); this.trap = null; for (const id of [...this.lances.keys()]) this.endLance(id, 'clear'); for (const s of this.spires) s.mesh.parent?.remove(s.mesh); this.spires = []; for (const m of this.mines) m.mesh.parent?.remove(m.mesh); this.fields = []; this.trails = []; this.mines = []; },
   updateFx(dt) {
     for (let i = this.fields.length - 1; i >= 0; i--) {
       const f = this.fields[i]; f.t -= dt; f.tick -= dt;
@@ -531,7 +568,7 @@ export const Pvp = {
       }
       if (f.t <= 0) this.fields.splice(i, 1);
     }
-    this.updateSpires(dt); this.updateLances(dt); this.updateOrbs(dt); this.updateCharges(dt); this.updateBalls(dt);
+    this.updateSpires(dt); this.updateLances(dt); this.updateOrbs(dt); this.updateCharges(dt); this.updateBalls(dt); this.updateWaves(dt);
     for (const mn of this.mines) { mn.t += dt; mn.disc.material.opacity = mn.t < mn.arm ? 0.25 : 0.5 + 0.3 * Math.sin(mn.t * 8); }
     // other Vanguards' Flame Dash trails (drawn by spells' trail loop)
     for (let i = this.trails.length - 1; i >= 0; i--) {
@@ -581,11 +618,6 @@ export const Pvp = {
     const w = TUNE.lmb[th];
     if (!Input.left) this.cd = Math.max(this.cd, 0);
     if (Input.left && this.cd <= 0) { this.cd += w.rate; this.shoot(th, w); } // carried cooldown: same rate at any Hz
-    if (Input.rightPressed) {
-      if (this.cd2 > 0) G.audio?.play('empty');
-      else if (P.mana < TUNE.rmb.mana) { G.audio?.play('empty'); G.hud?.flashMana?.(); }
-      else { P.mana -= TUNE.rmb.mana; this.cd2 = TUNE.rmb.cd; this.blast(); }
-    }
     if (Input.hit('KeyQ')) {
       if (this.qLocal > 0) { G.audio?.play('empty'); G.hud?.toast(`${THEMES[th].name} skill ready in ${Math.ceil(this.qLocal)}s`); }
       else this.castQ(th);

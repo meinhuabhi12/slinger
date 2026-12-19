@@ -81,7 +81,7 @@ function tick() {
   }
   const fb = el.querySelector('.tc-btn[data-act=f]'), w = Math.min(100, Math.floor(P.wrath || 0));
   if (fb) setC('fw', w, (v) => { fb.querySelector('.tring').style.setProperty('--f', v + '%'); fb.classList.toggle('ready', v >= 100); });
-  const ab = el.querySelector('.tc-btn[data-act=aim]');
+  const ab = el.querySelector('.tc-btn[data-act=aim]'); if (ab) { ab.style.display = 'none'; }
   const cost = { vanguard: 30, conductor: 25, warden: 35, mender: 30, bulwark: 40 }[th] || 30;
   if (ab) setC('nm', (P.mana ?? 100) < cost, (v) => ab.classList.toggle('nomana', v));
 }

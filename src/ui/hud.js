@@ -280,7 +280,7 @@ export class HUD {
     const short = (t) => t.split(':')[0].replace(/\s*\(.*\)/, '');
     const glyph = (t) => short(t).split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase();
     const slot = (k, key, t) => `<div class="sk" id="sk_${k}"><div class="sk-key">${key}</div><div class="sk-box"><div class="sk-fill"></div><div class="sk-glyph">${skillIcon(th.id, k) || glyph(t)}</div><div class="sk-cd"></div><div class="sk-sec"></div></div><div class="sk-name" title="${t}">${short(t)}</div></div>`;
-    $('skills').innerHTML = th ? slot('lmb', 'LMB', th.skills.lmb) + slot('rmb', 'RMB', th.skills.rmb) + slot('q', 'Q', th.skills.q) + (th.skills.e && G.pvp?.on ? slot('e', 'E', th.skills.e) : '') + slot('f', 'F', th.skills.f) + (G.pvp?.on && G.pvp.rules !== 'lastdose' && !G.range ? slot('h', 'H', 'Healing vial: drink to restore Life') : '') : '';
+    $('skills').innerHTML = th ? slot('lmb', 'LMB', th.skills.lmb) + slot('q', 'Q', th.skills.q) + (th.skills.e && G.pvp?.on ? slot('e', 'E', th.skills.e) : '') + slot('f', 'F', th.skills.f) + (G.pvp?.on && G.pvp.rules !== 'lastdose' && !G.range ? slot('h', 'H', 'Healing vial: drink to restore Life') : '') : '';
     const m = th && /\((\d+) mana/.exec(th.skills.rmb);
     this.co.rmbCost = m ? +m[1] : 0;
     this.co.sk = {}; this.co.qMax = 1; this.co.eMax = 1; this.co.eLast = 0;
@@ -307,7 +307,7 @@ export class HUD {
         this.setSk('e', 's', e > 0 ? Math.ceil(e) : '', (el, v) => { el.querySelector('.sk-sec').textContent = v; });
       }
       if ($('sk_h')) { const n = G.pvp?.heals ?? 0; this.setSk('h', 'n', n, (el, v) => { el.querySelector('.sk-sec').textContent = '×' + v; el.classList.toggle('cool', v <= 0); }); }
-      this.setSk('rmb', 'nm', P.mana < co.rmbCost, (e, v) => e.classList.toggle('nomana', v));
+      if ($('sk_rmb')) this.setSk('rmb', 'nm', P.mana < co.rmbCost, (e, v) => e.classList.toggle('nomana', v));
       const wr = Math.floor(P.wrath);
       this.setSk('f', 'w', wr, (e, v) => { e.querySelector('.sk-fill').style.setProperty('--f', Math.min(100, v) + '%'); e.classList.toggle('ready', v >= 100); });
     }
@@ -397,7 +397,7 @@ export class HUD {
     if (co.alt !== sig) {
       co.alt = sig;
       const e = ELEMENTS[th.element];
-      const rows = [['LMB', th.skills.lmb], ['RMB', th.skills.rmb], ['Q', th.skills.q], ['F', th.skills.f]].map(([k, t]) => {
+      const rows = [['LMB', th.skills.lmb], ['Q', th.skills.q], ['E', th.skills.e || ''], ['F', th.skills.f]].map(([k, t]) => {
         const [name, ...rest] = t.split(':');
         return `<div class="ac-sk"><kbd>${k}</kbd><div><b>${name.trim()}</b>${rest.length ? `<span>${rest.join(':').trim()}</span>` : ''}</div></div>`;
       }).join('');

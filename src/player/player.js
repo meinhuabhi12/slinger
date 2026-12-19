@@ -199,7 +199,7 @@ export class Player {
     }
     // ultimate charge-up: the lens pushes in a few degrees as the energy gathers (set by the PvP charge animation)
     if ((this.chargeK || 0) > 0.01 && !G.cine?.active) {
-      cam.fov = (this.fovT !== undefined || this.zoomOn ? cam.fov : G.settings.fov) + 7 * this.chargeK; cam.updateProjectionMatrix(); this._cf = true;
+      cam.fov = (this.fovT !== undefined || this.zoomOn ? cam.fov : G.settings.fov) + 4 * this.chargeK; cam.updateProjectionMatrix(); this._cf = true;
     } else if (this._cf) { this._cf = false; if (this.fovT === undefined && !this.zoomOn) { cam.fov = G.settings.fov; cam.updateProjectionMatrix(); } }
     // hold-Z zoom: the base FOV narrows by up to 58 %
     if ((this.zoomK || 0) > 0.003 || this.zoomOn) {

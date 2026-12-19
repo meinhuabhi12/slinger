@@ -111,7 +111,7 @@
   "vanguard": { "cd": 14, "range": 20, "max": 2, "armS": 1, "s": 25, "r": 2.6, "trigR": 2.2, "dmg": 45, "minDmg": 20 },
   "conductor": { "cd": 12, "range": 26, "cone": 0.93, "chain": 2, "hop": 9, "dmg": 12, "slowS": 1.5 },
   "warden": { "cd": 16, "range": 20, "s": 6, "r": 4.5, "tick": 0.4, "slowS": 0.7 },
-  "mender": { "cd": 16, "range": 24, "pull": 7, "dmg": 8, "slowS": 1 },
+  "mender": { "_doc": "Tidal Wave: a tall wall of water surges forward and crashes over everyone in its path (push, damage, slow); allies in it are healed. Walls stop it.", "cd": 14, "speed": 15, "range": 24, "half": 2.8, "dmg": 12, "push": 6, "slowS": 1.8, "heal": 12 },
   "bulwark": { "cd": 24, "r": 6, "absorb": 35, "s": 6 }
  },
  "f": {
