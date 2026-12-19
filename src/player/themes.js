@@ -17,7 +17,7 @@ export const THEMES = {
   },
   mender: {
     id: 'mender', name: 'Mender', element: 'tide', job: 'Keeps the team alive',
-    skills: { lmb: 'Tide Bolts: light damage, heal allies they touch', rmb: 'Tide Shield (30 mana): bubble on the ally you aim at, or yourself', q: 'Lifeline: revive a downed ally at range (or a quick heal pulse)', e: 'Riptide: drag one enemy a few metres toward you', f: 'Maelstrom: launch a water sphere; it traps a foe in a whirlpool, lifts them and wears them down' },
+    skills: { lmb: 'Tide Bolts: light damage, heal allies they touch', rmb: 'Tide Shield (30 mana): bubble on the ally you aim at, or yourself', q: 'Lifeline: revive a downed ally at range (or a quick heal pulse)', e: 'Tidal Wave: a tall wave surges forward and crashes over foes, shoving and slowing them; allies in it are healed', f: 'Maelstrom: launch a water sphere; it traps a foe in a whirlpool, lifts them and wears them down' },
   },
   bulwark: {
     id: 'bulwark', name: 'Bulwark', element: 'earth', job: 'Holds the ground and shapes the cover',

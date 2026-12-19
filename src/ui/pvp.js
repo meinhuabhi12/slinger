@@ -454,7 +454,7 @@ class PvpUI {
     const KEY = { lmb: 'LMB', rmb: 'RMB', q: 'Q', e: 'E', f: 'F' }, TAG = { lmb: 'Primary', rmb: 'Secondary', q: 'Skill', e: 'Utility', f: 'Ultimate' };
     const desc = (txt) => { const s2 = String(txt), i = s2.search(/[:(]/); return i < 0 ? '' : s2.slice(i).replace(/^[:\s]+/, '').replace(/^\(|\)$/g, '').replace(/\(([^)]*)\)/, '$1'); };
     this.set('pvpDetail', T ? `<div class="big-ico">${skillIcon(th, 'f')}</div><div class="rn">${T.name}</div><div class="re">${ELEMENTS[T.element].name} · ${esc(T.job)}</div><div class="rj"></div>
-      <div class="sks">${['lmb', 'rmb', 'q', 'e', 'f'].map((s) => `<div class="skr">${skillIcon(th, s)}<div><b><kbd>${KEY[s]}</kbd>${esc(short(T.skills[s]))}</b><span>${esc((desc(T.skills[s]) || TAG[s]).trim())}</span></div></div>`).join('')}</div>` : 'Pick a role below');
+      <div class="sks">${['lmb', 'q', 'e', 'f'].map((s) => `<div class="skr">${skillIcon(th, s)}<div><b><kbd>${KEY[s]}</kbd>${esc(short(T.skills[s]))}</b><span>${esc((desc(T.skills[s]) || TAG[s]).trim())}</span></div></div>`).join('')}</div>` : 'Pick a role below');
     $('pvpDetail').style.setProperty('--c', col(th)); $('pvpDetail').classList.toggle('none', !T);
     // your team down the left
     const mates = (P.players || []).filter((p) => p.team === P.myTeam);

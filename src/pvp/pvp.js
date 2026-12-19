@@ -33,7 +33,7 @@ const PHASE = { pick: 'pick', freeze: 'live', live: 'live', end: 'round', over: 
 const round3 = (v) => [v.x, v.y, v.z].map((n) => +n.toFixed(3));
 
 export const Pvp = {
-  spread: 0, cd: 0, cd2: 0, qLocal: 0, eLocal: 0, mines: [], spires: [], lances: new Map(), lanceSend: 0, orbs: new Map(), traps: new Map(), trap: null, stun: null, charges: new Map(), balls: new Map(), chargeSend: 0, stunFx2: new Map(), prisons: new Map(), tracers: [], fields: [], trails: [], spawnAt: null, feedId: 0, lockAt: 0,
+  spread: 0, cd: 0, cd2: 0, qLocal: 0, eLocal: 0, mines: [], spires: [], lances: new Map(), lanceSend: 0, orbs: new Map(), traps: new Map(), trap: null, stun: null, charges: new Map(), balls: new Map(), waves: new Map(), chargeSend: 0, stunFx2: new Map(), prisons: new Map(), tracers: [], fields: [], trails: [], spawnAt: null, feedId: 0, lockAt: 0,
 
   begin(net, mapId) {
     const mode = net.pvp;
@@ -218,6 +218,8 @@ export const Pvp = {
     else if (m.a === 'stun') this.stunFx(m);
     else if (m.a === 'fcharge') { if (!self) this.startCharge(m.from, m.theme, m.s, false); }
     else if (m.a === 'fcancel') this.endCharge(m.from, true);
+    else if (m.a === 'waveend') this.endWave(m.from, new THREE.Vector3(...m.p));
+    else if (m.a === 'wavehit') this.waveHit(new THREE.Vector3(...m.p));
     else if (m.a === 'ballend') this.endBall(m.from, m.p ? new THREE.Vector3(...m.p) : null);
     else if (m.a === 'fno') { G.hud?.toast('No target under the crosshair: ultimate kept'); G.audio?.play('empty'); }
     else if (m.a === 'prisonhit') this.prisonHit(m);
@@ -275,11 +277,12 @@ export const Pvp = {
       g.add(disc); g.position.set(c.x, c.y + 0.05, c.z); G.levelRoot.add(g);
       this.mines.push({ id: m.id, mesh: g, disc, t: 0, arm: m.arm });
       G.audio?.play('dash', c, 0.5, 0.7);
-    } else if (m.theme === 'conductor' || m.theme === 'mender') {
+    } else if (m.theme === 'mender') this.startWave(m.from, new THREE.Vector3(...m.o), new THREE.Vector3(...m.d), m.speed, m.range);
+    else if (m.theme === 'conductor') {
       const pts = (m.pts || []).map((a) => new THREE.Vector3(...a));
-      const col = m.theme === 'conductor' ? [2.5, 4, 10] : [1.2, 5, 4];
+      const col = [2.5, 4, 10];
       for (let i = 1; i < pts.length; i++) G.fx.lightning([pts[i - 1], pts[i]], col, 0.05, 0.25);
-      if (pts.length) { G.fx.impact(pts[pts.length - 1], null, m.theme === 'conductor' ? 'storm' : 'tide'); G.audio?.play(m.theme === 'conductor' ? 'thunderclap' : 'splash', pts[pts.length - 1], 0.7, 1.4); }
+      if (pts.length) { G.fx.impact(pts[pts.length - 1], null, 'storm'); G.audio?.play('thunderclap', pts[pts.length - 1], 0.7, 1.4); }
     } else if (m.theme === 'warden') this.addField('rime', new THREE.Vector3(...m.p), m.s, m.r);
     else if (m.theme === 'bulwark') {
       G.fx.ring(_b.set(at.x, at.y + 0.1, at.z), 0.5, m.r, 0.6, new THREE.Color(1, 0.8, 0.3), 0.6); G.audio?.play('orb', o, 0.7, 0.6);
@@ -479,6 +482,41 @@ export const Pvp = {
       if (c.t >= c.s && !c.done) { c.done = true; G.fx.ring(_b.copy(o), 0.3, 2.4, 0.35, new THREE.Color(...C.c).multiplyScalar(0.3), 0.5); }
     }
   },
+  // Tidal Wave: a tall wall of water with a curling crest. It surges forward (drawn from the server's start/direction), shoves
+  // what it meets, and when it is spent the crest falls forward and collapses into spray.
+  startWave(id, o, d, speed, range) {
+    this.endWave(id);
+    const W = TUNE.e.mender.half * 2, sh = new THREE.Shape(); // side profile: a swell rising to a crest that curls over the front
+    sh.moveTo(-1.6, 0); sh.bezierCurveTo(-1.2, 0.6, -0.8, 2.0, -0.2, 3.1); sh.bezierCurveTo(0.2, 3.7, 0.9, 3.7, 1.2, 3.2); sh.bezierCurveTo(1.3, 2.9, 1.0, 2.7, 0.7, 2.9);
+    sh.bezierCurveTo(0.5, 2.2, 0.4, 1.2, 0.5, 0); sh.lineTo(-1.6, 0);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: W, bevelEnabled: false, curveSegments: 10 }); geo.translate(0, 0, -W / 2);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x2f9fd0, emissive: new THREE.Color(0.02, 0.12, 0.2), roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
+    const mesh = new THREE.Mesh(geo, mat), g = new THREE.Group(); g.add(mesh);
+    const foam = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, W), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.75, 0.85), transparent: true, opacity: 0.6, depthWrite: false })); foam.position.set(1.0, 3.3, 0); g.add(foam);
+    g.position.set(o.x + d.x * 1.5, o.y, o.z + d.z * 1.5); g.rotation.y = Math.atan2(-d.z, d.x); g.scale.y = 0.05; G.levelRoot.add(g); // local +x is the travel direction
+    this.waves.set(id, { g, mesh, foam, d: d.clone(), speed, t: 0, left: range, dying: 0, W });
+    G.audio?.play('rumble', o, 0.7, 1.4); G.audio?.play('splash', o, 0.7, 0.6);
+  },
+  waveHit(p) { G.fx.add.burst(p.clone().setY(p.y + 1), 40, { speed: 6, life: [0.3, 0.8], size: [0.3, 0.06], c0: [0.8, 2, 2.6], c1: [0.1, 0.4, 0.6], grav: 9, drag: 1.2, radius: 0.8 }); G.audio?.play('splash', p, 0.8, 1); },
+  endWave(id, at) {
+    const w = this.waves.get(id); if (!w) return;
+    if (at && !w.dying) { w.dying = 0.01; return; } // crash first, remove after
+    w.g.parent?.remove(w.g); w.mesh.geometry.dispose(); w.mesh.material.dispose(); w.foam.geometry.dispose(); w.foam.material.dispose(); this.waves.delete(id);
+  },
+  updateWaves(dt) {
+    for (const [id, w] of [...this.waves]) {
+      w.t += dt;
+      if (!w.dying) { w.g.position.addScaledVector(w.d, w.speed * dt); w.g.scale.y = Math.min(1, w.g.scale.y + dt * 6); w.mesh.rotation.z = Math.sin(w.t * 9) * 0.02;
+        if (Math.random() < 0.8) G.fx.add.emit(w.g.position.x + w.d.x * 1.0 + (Math.random() - 0.5) * 0.4, w.g.position.y + 3.2, w.g.position.z + w.d.z * 1.0 + (Math.random() - 0.5) * 0.4 + (Math.random() - 0.5) * w.W, w.d.x * 5, 1.5, w.d.z * 5, 0.5, 0.2, 0.04, [0.6, 1.4, 1.8], [0.15, 0.35, 0.5], 0.5, 6, 0);
+        if (w.g.scale.y >= 1 && Math.random() < 0.05) G.audio?.play('splash', w.g.position, 0.3, 0.8);
+      } else { // the crest falls forward and the wall collapses into spray
+        w.dying += dt; const k = Math.min(1, w.dying / 0.55);
+        w.g.position.addScaledVector(w.d, w.speed * 0.4 * dt); w.g.scale.y = Math.max(0.02, 1 - k); w.mesh.material.opacity = 0.6 * (1 - k * 0.7); w.g.rotation.z = 0;
+        if (w.dying < 0.1 || Math.random() < 0.3) G.fx.add.burst(_a.set(w.g.position.x, w.g.position.y + 0.8, w.g.position.z), 12, { speed: 5, life: [0.3, 0.9], size: [0.4, 0.08], c0: [0.8, 1.8, 2.2], c1: [0.15, 0.4, 0.55], grav: 8, drag: 1.2, radius: w.W / 2 });
+        if (w.dying > 0.6) { w.g.parent?.remove(w.g); w.mesh.geometry.dispose(); w.mesh.material.dispose(); w.foam.geometry.dispose(); w.foam.material.dispose(); this.waves.delete(id); G.audio?.play('splash', _a, 0.8, 0.7); }
+      }
+    }
+  },
   // Avalanche snowball (drawn from the server's start/direction, ends on the server's word)
   startBall(id, o, d, speed) {
     this.endBall(id);
@@ -508,7 +546,7 @@ export const Pvp = {
     else G.audio?.play('splash', c, 1, 0.8);
     this.fields.push({ kind, c, r: F.r, t: secs, tick: 0 });
   },
-  clearFx() { for (const id of [...this.charges.keys()]) this.endCharge(id); for (const id of [...this.balls.keys()]) this.endBall(id); this.stun = null; this.stunFx2.clear(); this.prisons.clear(); for (const id of [...this.orbs.keys()]) this.endOrb(id); for (const t of this.traps.values()) t.mesh.parent?.remove(t.mesh); this.traps.clear(); this.trap = null; for (const id of [...this.lances.keys()]) this.endLance(id, 'clear'); for (const s of this.spires) s.mesh.parent?.remove(s.mesh); this.spires = []; for (const m of this.mines) m.mesh.parent?.remove(m.mesh); this.fields = []; this.trails = []; this.mines = []; },
+  clearFx() { for (const id of [...this.waves.keys()]) this.endWave(id); for (const id of [...this.charges.keys()]) this.endCharge(id); for (const id of [...this.balls.keys()]) this.endBall(id); this.stun = null; this.stunFx2.clear(); this.prisons.clear(); for (const id of [...this.orbs.keys()]) this.endOrb(id); for (const t of this.traps.values()) t.mesh.parent?.remove(t.mesh); this.traps.clear(); this.trap = null; for (const id of [...this.lances.keys()]) this.endLance(id, 'clear'); for (const s of this.spires) s.mesh.parent?.remove(s.mesh); this.spires = []; for (const m of this.mines) m.mesh.parent?.remove(m.mesh); this.fields = []; this.trails = []; this.mines = []; },
   updateFx(dt) {
     for (let i = this.fields.length - 1; i >= 0; i--) {
       const f = this.fields[i]; f.t -= dt; f.tick -= dt;
@@ -530,7 +568,7 @@ export const Pvp = {
       }
       if (f.t <= 0) this.fields.splice(i, 1);
     }
-    this.updateSpires(dt); this.updateLances(dt); this.updateOrbs(dt); this.updateCharges(dt); this.updateBalls(dt);
+    this.updateSpires(dt); this.updateLances(dt); this.updateOrbs(dt); this.updateCharges(dt); this.updateBalls(dt); this.updateWaves(dt);
     for (const mn of this.mines) { mn.t += dt; mn.disc.material.opacity = mn.t < mn.arm ? 0.25 : 0.5 + 0.3 * Math.sin(mn.t * 8); }
     // other Vanguards' Flame Dash trails (drawn by spells' trail loop)
     for (let i = this.trails.length - 1; i >= 0; i--) {
@@ -580,11 +618,6 @@ export const Pvp = {
     const w = TUNE.lmb[th];
     if (!Input.left) this.cd = Math.max(this.cd, 0);
     if (Input.left && this.cd <= 0) { this.cd += w.rate; this.shoot(th, w); } // carried cooldown: same rate at any Hz
-    if (Input.rightPressed) {
-      if (this.cd2 > 0) G.audio?.play('empty');
-      else if (P.mana < TUNE.rmb.mana) { G.audio?.play('empty'); G.hud?.flashMana?.(); }
-      else { P.mana -= TUNE.rmb.mana; this.cd2 = TUNE.rmb.cd; this.blast(); }
-    }
     if (Input.hit('KeyQ')) {
       if (this.qLocal > 0) { G.audio?.play('empty'); G.hud?.toast(`${THEMES[th].name} skill ready in ${Math.ceil(this.qLocal)}s`); }
       else this.castQ(th);
