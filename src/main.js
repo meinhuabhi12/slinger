@@ -114,6 +114,7 @@ const game = {
     if (!AutoQ.ready) { AutoQ.ready = true; AutoQ.init(); if (!AutoQ.on) AutoQ.manual(S.quality); }
     else AutoQ.manual(S.quality);
     G.audio.setVolume(S.volume); G.audio.setMusicVolume(S.music);
+    document.body.classList.toggle('mmOff', S.minimap === false);
     if (G.renderer.needsMaterialUpdate) {
       G.scene.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => (m.needsUpdate = true)); });
       G.renderer.needsMaterialUpdate = false;

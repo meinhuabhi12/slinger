@@ -195,7 +195,7 @@ const CSS = `
 @keyframes pvpHm{0%{opacity:1;transform:scale(1.35)}100%{opacity:0;transform:scale(1)}}
 @keyframes pvpDn{0%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-34px) scale(.95)}}
 @keyframes pvpBan{0%{opacity:0;transform:scale(1.1)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
-body.pvp #objective,body.pvp #waypoint,body.pvp #locCard,body.pvp #team,body.pvp #allyMarks,body.pvp #altarCard,body.pvp #waitCard,body.pvp #bossbar,body.pvp #compass,body.pvp #minimap,body.pvp #subtitle,body.pvp #hint,body.pvp #hitmarker,body.pvp #wrath{display:none!important}
+body.pvp #objective,body.pvp #waypoint,body.pvp #locCard,body.pvp #team,body.pvp #allyMarks,body.pvp #altarCard,body.pvp #waitCard,body.pvp #bossbar,body.pvp #compass,body.pvp #subtitle,body.pvp #hint,body.pvp #hitmarker,body.pvp #wrath{display:none!important}
 @media (max-height:620px){#pvp .card{zoom:.82}#pvpTop{zoom:.82}#pvpFeed{zoom:.85}#pvpUlt{zoom:.85}}
 @media (max-height:500px){#pvpMatch.m5 .card,#pvpRound.m5 .card{zoom:.56}#pvp .card{zoom:.7}#pvpPick .card{zoom:.64}#pvpMatch .card,#pvpRound .card{zoom:.62}#pvpMatch .res{font-size:40px}.pvpSB td{padding:3px 8px}#pvp .timer{margin-bottom:2px}#pvp .sub{margin:4px 0 8px}#pvpTop{zoom:.72}#pvpFeed{zoom:.75}#pvpUlt{zoom:.75;bottom:12px}#pvpCards .pc .job{display:none}#pvpBanner{zoom:.75}
   #pvpMatch .row .btn2,#pvpRound .row .btn2{min-height:68px;font-size:19px;padding-left:26px;padding-right:26px}#pvpPick #pvpLock{min-height:66px;min-width:160px}}

@@ -51,7 +51,10 @@ export class Player {
       return;
     }
     // look
-    const sens = 0.0022 * S.sens;
+    // hold Z: zoom (narrow FOV, lower sensitivity, eased in and out)
+    const zWant = this.alive && Input.down('KeyZ') && !G.cine?.active ? 1 : 0;
+    this.zoomK = (this.zoomK || 0) + (zWant - (this.zoomK || 0)) * Math.min(1, dt * 14);
+    const sens = 0.0022 * S.sens * (1 - 0.6 * this.zoomK);
     let dx = Input.dx + Input.edgeTurn(dt), dy = Input.dy;
     if (Input.down('ArrowLeft')) dx -= 900 * dt; if (Input.down('ArrowRight')) dx += 900 * dt;
     if (Input.down('ArrowUp')) dy -= 600 * dt; if (Input.down('ArrowDown')) dy += 600 * dt;
@@ -193,6 +196,12 @@ export class Player {
       const F = FEEL.dashFov, t = (this.fovT += dt), k = t < F.in ? t / F.in : Math.max(0, 1 - (t - F.in) / F.out);
       cam.fov = G.settings.fov + F.deg * k; cam.updateProjectionMatrix();
       if (k <= 0) this.fovT = undefined;
+    }
+    // hold-Z zoom: the base FOV narrows by up to 58 %
+    if ((this.zoomK || 0) > 0.003 || this.zoomOn) {
+      const zk = this.zoomK || 0, base = this.fovT !== undefined && !G.cine?.active ? cam.fov : G.settings.fov;
+      this.zoomOn = zk > 0.003;
+      cam.fov = this.zoomOn ? base * (1 - 0.58 * zk) : G.settings.fov; cam.updateProjectionMatrix();
     }
   }
   // src caps what one event may add (FEEL.shake: damage, cast, blast, ult); the total never passes FEEL.shake.cap

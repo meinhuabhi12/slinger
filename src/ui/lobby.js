@@ -6,6 +6,11 @@ import { G, saveData, loadData } from '../game/ctx.js';
 import { qrSVG } from '../util/qr.js';
 import { THEMES } from '../player/themes.js';
 import { ELEMENTS } from '../player/elements.js';
+import { LART } from './lockerart-data.js';
+
+const BACK_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const LOOK_EL = { kael: 'ember', sable: 'storm', oren: 'frost', nadia: 'tide', wren: 'earth', elite_kael: 'ember', revenant_sable: 'storm', patient_zero: 'ember' };
+const ELNAME = { ember: 'Vanguard', storm: 'Conductor', frost: 'Warden', tide: 'Mender', earth: 'Bulwark' };
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -154,6 +159,38 @@ body.touch #ctlFirst{pointer-events:none}
   #lobby .maps button{min-height:44px}#lobby .lbtn{min-height:44px}
 }
 #lobby .slot .mv{width:40px;height:40px}#lobby .pk{min-height:36px}
+
+/* queue lobby (PVP_UI_LOBBY.md): tall player cards, one per seat, plus a searching bar */
+#qLobby{position:fixed;inset:0;z-index:36;display:none;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,26px);padding:clamp(14px,3vh,34px) clamp(14px,4vw,56px);background:radial-gradient(ellipse at 50% 40%,rgba(10,9,12,.5),rgba(6,5,8,.93));color:var(--ink);font-family:Rajdhani,sans-serif}
+#qLobby.on{display:flex}
+#qLobby h2{margin:0;font:700 clamp(26px,4vw,46px)/1 Cinzel,serif;letter-spacing:.08em;text-align:center}
+#qLobby .qlBar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center;font-size:15px;letter-spacing:.1em;text-transform:uppercase}
+#qLobby .qlChip{padding:7px 18px;border:1px solid rgba(255,216,138,.45);border-radius:3px;background:rgba(10,9,10,.7);color:#ffd88a;font-weight:700;letter-spacing:.16em}
+#qLobby .qlMeta{opacity:.7;font-size:13px}
+#qLobby .qlSub{font-size:15px;letter-spacing:.2em;text-transform:uppercase;opacity:.85}
+#qLobby .qlCards{display:flex;gap:clamp(8px,1.4vw,18px);justify-content:center;flex-wrap:nowrap;max-width:100%}
+.qCard{--c:#ffd88a;position:relative;width:clamp(96px,15vw,190px);aspect-ratio:3/5;display:flex;flex-direction:column;border:2px solid var(--c);border-radius:6px 6px 22px 22px;background:linear-gradient(180deg,rgba(24,20,18,.92),rgba(10,8,8,.96));box-shadow:0 0 22px -6px var(--c);overflow:hidden}
+.qCard.me{box-shadow:0 0 34px -2px var(--c)}
+.qCard .pt{position:relative;flex:1;min-height:0;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.1),transparent 70%) ,#120e0c;overflow:hidden}
+.qCard .pt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.qCard .pt svg.sil{position:absolute;left:12%;right:12%;bottom:0;width:76%;opacity:.35;color:var(--c)}
+.qCard .crown{position:absolute;left:6px;top:6px;font-size:18px;line-height:1;color:#ffd88a;text-shadow:0 1px 4px #000}
+.qCard .role{position:absolute;right:6px;top:6px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--c);background:rgba(0,0,0,.6);color:var(--c);font:700 13px/1 Rajdhani}
+.qCard .nm{padding:6px 4px 2px;text-align:center;font:700 clamp(13px,1.5vw,18px)/1.05 Rajdhani;letter-spacing:.06em;text-transform:uppercase;background:var(--c);color:#14100a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qCard .lv{padding:0 4px 4px;text-align:center;font:600 11px/1.2 Rajdhani;letter-spacing:.16em;background:var(--c);color:rgba(20,16,10,.8)}
+.qCard .rd{padding:7px 4px 9px;text-align:center;font:700 13px/1 Rajdhani;letter-spacing:.2em;color:#7ff0b0}
+.qCard .rd.w{color:rgba(232,220,192,.5);animation:qPulse 1.4s ease-in-out infinite}
+.qCard.empty{--c:rgba(232,220,192,.3);border-style:dashed;background:rgba(10,8,8,.55);box-shadow:none}
+.qCard.empty .pt{display:grid;place-items:center;font:700 clamp(34px,5vw,60px)/1 Cinzel,serif;color:rgba(232,220,192,.25);background:none}
+.qCard.empty .nm,.qCard.empty .lv{background:none;color:rgba(232,220,192,.5)}
+@keyframes qPulse{50%{opacity:.35}}
+#qLobby .qlDock{display:flex;align-items:center;gap:22px;padding:12px 16px 12px 22px;background:rgba(10,9,10,.88);border:1px solid rgba(255,216,138,.4);border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#qLobby .qlDock .spin{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,216,138,.25);border-top-color:#ffd88a;animation:qSpin .9s linear infinite}
+#qLobby .qlDock b{font-size:20px;letter-spacing:.1em;color:#ffd88a}
+#qLobby .qlDock small{display:block;font-size:12px;opacity:.65;letter-spacing:.1em;text-transform:uppercase}
+#qLobby .qlCancel{padding:11px 22px;min-height:44px;border:1px solid #ff6a4a;background:rgba(120,30,20,.55);color:#ffd8cc;font:700 15px Rajdhani;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+#qLobby .qlCancel:hover{background:rgba(170,40,26,.75)}
+@media (max-height:520px){#qLobby{gap:8px;padding:10px 14px}#qLobby h2{font-size:22px}.qCard{width:clamp(80px,13vw,120px);aspect-ratio:3/4}.qCard .rd{padding:4px 2px 5px;font-size:11px}#qLobby .qlDock{padding:6px 10px 6px 14px}}
 @media (max-height:520px){#lobby .maps{grid-template-columns:repeat(4,1fr)}#lobby .maps button{padding:5px 6px;font-size:12px}#lobby .box h4{margin-bottom:4px}#lobby .inv .url{display:none}#lobby .side{gap:8px}}
 `;
 
@@ -168,10 +205,11 @@ class Lobby {
     if (this.built || !document.body) return; this.built = true;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     document.body.insertAdjacentHTML('beforeend', `<div id="qPill"><span class="spin"></span><div><b id="qMode">Finding a match</b><div class="q-sub" id="qSub"></div></div><button id="qCancel">Cancel</button></div>
-      <div id="lobby"></div><div id="rdy"><div class="c" id="rdyC"></div></div>
+      <div id="qLobby"><button class="backArrow" data-l="qcancel" aria-label="Cancel queue" title="Cancel queue">${BACK_SVG}</button></div><div id="lobby"></div><div id="rdy"><div class="c" id="rdyC"></div></div>
       <div id="ctlFirst"><div class="c" id="ctlFirstC"></div></div>`);
     $('qCancel').addEventListener('click', () => { G.audio?.play('ui'); this.cancel(); });
     $('lobby').addEventListener('click', (e) => this.click(e));
+    $('qLobby').addEventListener('click', (e) => { if (e.target.closest('[data-l=qcancel]')) { G.audio?.play('ui'); this.cancel(); } });
     $('lobby').addEventListener('change', (e) => this.change(e));
     $('rdy').addEventListener('pointerdown', (e) => { if (e.target.closest('.acc') && !this.accepted) { this.accepted = true; G.audio?.play('unlock'); this.L()?.ready?.(true); } });
     $('ctlFirst').addEventListener('click', () => this.closeCtl());
@@ -243,7 +281,15 @@ class Lobby {
     const L = this.L(), st = G.game?.state, inMatch = !!G.pvp || !!G.range;
     const q = L && L.state === 'queue' && (!G.pvp || !!G.range); // the range sets G.pvp too (practice): keep the pill over it
     // queue pill: over the title, and over the range while queued from there
-    $('qPill').classList.toggle('on', !!q);
+    // full queue lobby on the title; the small pill only while queued from the practice range
+    const ql = !!q && !G.range && st === 'menu';
+    $('qPill').classList.toggle('on', !!q && !ql);
+    if (ql !== this.qlOn) {
+      this.qlOn = ql; $('qLobby').classList.toggle('on', ql);
+      if (ql) { this.menus?.hideAll(); this.cache.qLobby = null; }
+      else if (!inMatch && st === 'menu' && !this.menus?.current && !(L && ['room', 'ready', 'starting'].includes(L.state))) this.menus?.showMenu();
+    }
+    if (ql) this.renderQueue(L);
     if (q) {
       const qq = L.queue || {};
       $('qMode').textContent = `Finding a match · ${mmss(qq.elapsed)}`;
@@ -263,6 +309,31 @@ class Lobby {
     // first-time controls: first live round or first range visit
     // (not while the range drill runs: the drill teaches the same keys step by step, #48)
     if (!this.ctlShown && !rd && ((G.pvp && G.pvp.phase === 'live' && !G.range) || (G.range && !G.range.drill && !G.range.queued)) && !loadData('seenControls', false)) this.showCtl();
+  }
+  // queue lobby: one tall card per seat. Filled = me + my party (or G.lobby.slots when gameplay sends them); the rest wait as "?".
+  renderQueue(L) {
+    const mode = L.mode, size = Math.max(2, L.size || CAP[mode] || 2), qq = L.queue || {};
+    const pt = G.lobbyApi?.party, myId = G.net?.uid || G.net?.id, myName = G.net?.savedName?.() || 'You';
+    let list;
+    if (L.slots?.length) list = L.slots.map((s) => ({ id: s.id, name: s.name, lead: !!s.host, ping: s.ping, me: s.id === L.me }));
+    else if (pt?.members?.length) list = pt.members.map((m) => ({ id: m.id, name: m.name, lead: m.id === pt.leader, me: m.id === myId }));
+    else list = [{ id: 'me', name: myName, me: true }];
+    const cards = list.slice(0, size).map((p) => {
+      const s = p.me ? null : G.net?.peers?.get(p.id)?.s, look = p.me ? G.locker?.S?.eq?.look : s?.lk, lvl = p.me ? G.locker?.level : s?.xl;
+      const el = look ? LOOK_EL[look] : null, col = ELEMENTS[el]?.css || '#ffd88a', img = look && LART.looks?.[look];
+      return `<div class="qCard ${p.me ? 'me' : ''}" style="--c:${col}"><div class="pt">${img ? `<img src="${img}" alt="" draggable="false">` : '<svg class="sil" viewBox="0 0 100 100"><path fill="currentColor" d="M10 100C12 72 30 64 50 64s38 8 40 36z"/><circle fill="currentColor" cx="50" cy="38" r="19"/></svg>'}${p.lead && list.length > 1 ? '<span class="crown" title="Party leader">&#9818;</span>' : ''}<span class="role" title="${esc(ELNAME[el] || 'Role picked in the match')}">${el ? esc(ELEMENTS[el].name[0]) : '?'}</span></div>
+        <div class="nm">${esc(p.name || 'Player')}</div><div class="lv">${lvl ? `LVL ${lvl | 0}` : p.me ? 'YOU' : '&nbsp;'}${p.ping != null ? ` · ${p.ping} ms` : ''}</div><div class="rd">&#10003; READY</div></div>`;
+    });
+    while (cards.length < size) cards.push('<div class="qCard empty"><div class="pt">?</div><div class="nm">Searching</div><div class="lv">&nbsp;</div><div class="rd w">FINDING PLAYER</div></div>');
+    const net = G.net, ping = net?.ping ?? net?.latency, party = pt ? `Party ${pt.members?.length || 1}/5` : 'Solo';
+    const html = `<h2>${esc(MODE_LABEL[mode] || mode)} queue</h2>
+      <div class="qlBar"><span class="qlChip">${esc(MODE_LABEL[mode] || mode)}</span><span class="qlMeta">${esc(party)}${ping ? ` · ${Math.round(ping)} ms` : ''}</span></div>
+      <div class="qlSub">Lobby · ${Math.min(list.length, size)}/${size} players</div>
+      <div class="qlCards">${cards.join('')}</div>
+      <div class="qlDock"><span class="spin"></span><div><b id="qlT"></b><small id="qlS"></small></div><button class="qlCancel" data-l="qcancel">Cancel queue</button></div>`;
+    this.set('qLobby', html + `<button class="backArrow" data-l="qcancel" aria-label="Cancel queue" title="Cancel queue">${BACK_SVG}</button>`);
+    this.patch('qlT', `Searching for match… ${mmss(qq.elapsed)}`);
+    this.patch('qlS', `${qq.estimate ? `Estimated ${mmss(qq.estimate)} · ` : ''}${qq.inQueue ?? 1} in queue`);
   }
   renderTitle(L) {
     const m = this.menus; if (!m) return;
@@ -324,10 +395,9 @@ class Lobby {
       host && L.start && (L.fallback || filled >= need) ? `<button class="lbtn" data-l="start" ${filled < Math.min(need, 2) ? 'disabled' : ''}>Start match</button>` : '',
       (L.teamPick ? L.switchTeam && !L.teamLocked && slots.find((x) => x.id === me)?.team : teamed && L.switchTeam && !G.lobbyApi) ? '<button class="lbtn ghost" data-l="team">Switch side</button>' : '',
       '<button class="lbtn ghost" data-l="range">Practice while waiting</button>',
-      '<button class="lbtn ghost" data-l="leave">Leave</button>',
     ].join('');
     // the tip and timers change often; rebuild only when the structure changes
-    const html = `<div class="lb-hd"><h2>${L.private ? 'Private room' : 'Lobby'}</h2><span class="lb-mode">${esc(MODE_LABEL[mode] || mode)}${L.preview && L.preview !== mode ? ` · plays ${esc(L.preview)}` : ''}</span><span class="lb-st">${esc(status)}</span></div>
+    const html = `<div class="lb-hd"><button class="backArrow inl" data-l="leave" aria-label="Leave" title="Leave">${BACK_SVG}</button><h2>${L.private ? 'Private room' : 'Lobby'}</h2><span class="lb-mode">${esc(MODE_LABEL[mode] || mode)}${L.preview && L.preview !== mode ? ` · plays ${esc(L.preview)}` : ''}</span><span class="lb-st">${esc(status)}</span></div>
       <div>${teams}${bench}</div><div class="side">${inv}${maps}${sets}</div>
       <div class="foot"><span class="tip">Tip: ${esc(this.lobTip || this.tip())}</span>${btns}</div>`;
     // #49: only rebuild when the structure changes (seats, ready, votes, buttons); timers and pings are patched in
