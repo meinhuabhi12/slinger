@@ -96,12 +96,14 @@
    "r": 10
   },
   "bulwark": {
-   "cd": 16,
-   "range": 18,
-   "s": 6,
-   "len": 2.6,
-   "h": 3.6,
-   "th": 2.6
+   "cd": 14,
+   "range": 28,
+   "delayS": 0.9,
+   "r": 3.2,
+   "dmg": 40,
+   "minDmg": 25,
+   "knock": 10,
+   "slowS": 1.2
   }
  },
  "e": {
@@ -114,43 +116,63 @@
  },
  "f": {
   "vanguard": {
-   "r": 7,
-   "dmg": 90,
-   "minDmg": 35
+   "_doc": "Solar Lance: chargeS cupped-hands charge (slowed, hands busy, cancelled if hit for interruptDmg), then a beam for beamS. Beam follows the aim at turn rad/s. dmg per tick (tick s) to anyone within r of the beam line; walls block it. 15 ticks x 6 = 90 max: never a one-shot.",
+   "chargeS": 1,
+   "beamS": 1.5,
+   "tick": 0.1,
+   "dmg": 6,
+   "r": 0.7,
+   "range": 45,
+   "turn": 1.1,
+   "interruptDmg": 30
   },
   "conductor": {
    "range": 30,
    "r": 7,
    "s": 5,
    "tick": 0.5,
-   "dmg": 8,
-   "slowS": 0.7
+   "dmg": 5,
+   "slowS": 0.7,
+   "stunS": 1.5
   },
   "warden": {
-   "r": 10,
-   "dmg": 45,
-   "slowS": 2.5
+   "_doc": "Avalanche: a big snowball rolls along the ground. A centre hit (within coreR of its line) shoves the foe push m and slows them hard for slowS; a glancing hit (within r) only slows lightly. Walls stop it; it breaks on a centre hit.",
+   "speed": 17,
+   "range": 36,
+   "r": 1.5,
+   "coreR": 0.8,
+   "dmg": 35,
+   "slowS": 3.5,
+   "push": 7,
+   "sideDmg": 12,
+   "sideSlowS": 1.4,
+   "sidePush": 1.5
   },
   "mender": {
-   "r": 14,
-   "heal": 60,
-   "s": 6,
-   "tick": 0.5,
-   "regen": 3,
-   "slowS": 0.7
+   "_doc": "Maelstrom: a slow water sphere you launch. On an enemy it traps them in a whirlpool for trapS: lifted lift m, hands busy, dot damage every tick, then dropped (drop damage). While trapped only the whirlpool hurts them (fairness); counters: dodge the slow sphere, walls stop it. 5 x 10 + 15 = 65 max.",
+   "speed": 28,
+   "range": 40,
+   "r": 1.3,
+   "trapS": 2,
+   "lift": 2.6,
+   "dot": 10,
+   "tick": 0.4,
+   "drop": 15
   },
   "bulwark": {
-   "r": 7,
-   "dmg": 25,
-   "slowS": 2,
-   "dist": 3.4,
+   "_doc": "Stone Prison: seals the foe under your crosshair (range, clear line, not spawn-protected) in a 4-walled stone box for s seconds. Fair play: breakable (hp, any enemy-of-the-caster shot/blast hits the walls), short, and the prisoner can still use skills inside. Walls block shots both ways, so nobody can damage the prisoner through them.",
+   "range": 38,
+   "aimR": 1.4,
+   "s": 5,
+   "hp": 180,
+   "half": 2.6,
    "len": 6,
-   "h": 3.4,
-   "th": 0.8,
-   "s": 8
+   "h": 3.6,
+   "th": 0.8
   }
  },
  "ult": {
+  "chargeS": 0.8,
   "cost": {
    "1v1": 4,
    "3v3": 4,
