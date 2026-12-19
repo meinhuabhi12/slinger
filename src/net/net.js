@@ -196,6 +196,7 @@ export const Net = {
     else if (m.t === 'pvfix') Pvp.onFix(m);
     else if (m.t === 'pvpull') Pvp.onPull(m);
     else if (m.t === 'pvknock') Pvp.onKnock(m);
+    else if (m.t === 'pvtrap') Pvp.onTrap(m);
     else if (m.t === 'pvbench') Pvp.onBench(m.on);
     else if (m.t === 'pvrecap') Pvp.onRecap(m);
     else if (m.t === 'pvsum') Pvp.onSum(m);

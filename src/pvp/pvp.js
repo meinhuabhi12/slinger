@@ -28,7 +28,7 @@ const PHASE = { pick: 'pick', freeze: 'live', live: 'live', end: 'round', over: 
 const round3 = (v) => [v.x, v.y, v.z].map((n) => +n.toFixed(3));
 
 export const Pvp = {
-  spread: 0, cd: 0, cd2: 0, qLocal: 0, eLocal: 0, mines: [], spires: [], lances: new Map(), lanceSend: 0, tracers: [], fields: [], trails: [], spawnAt: null, feedId: 0, lockAt: 0,
+  spread: 0, cd: 0, cd2: 0, qLocal: 0, eLocal: 0, mines: [], spires: [], lances: new Map(), lanceSend: 0, orbs: new Map(), traps: new Map(), trap: null, tracers: [], fields: [], trails: [], spawnAt: null, feedId: 0, lockAt: 0,
 
   begin(net, mapId) {
     const mode = net.pvp;
@@ -210,6 +210,8 @@ export const Pvp = {
       else if (m.theme === 'mender') { G.fx.ring(_b.set(at.x, at.y + 0.1, at.z), 0.5, TUNE.q.mender.r, 0.7, new THREE.Color(0.4, 2, 1.5), 0.8); G.audio?.play('chime', o, 0.6, 1.2); }
       else if (m.theme === 'bulwark') this.addSpire(new THREE.Vector3(...m.p), m.delay, m.r);
     } else if (m.a === 'e') this.onE(m, at, o, self);
+    else if (m.a === 'orbend') this.endOrb(m.from, m.p ? new THREE.Vector3(...m.p) : null);
+    else if (m.a === 'orbhit') this.orbHit(m);
     else if (m.a === 'lancebeam') { const l = this.lances.get(m.from); if (l && !l.self) { l.dir.set(...m.d); l.len = m.len; } }
     else if (m.a === 'lanceoff') this.endLance(m.from, m.why);
     else if (m.a === 'drink') G.audio?.play('inject', o, 0.5, 1.3, { maxD: 25 });
@@ -217,7 +219,7 @@ export const Pvp = {
       if (m.theme === 'vanguard') this.startLance(m.from, m.charge, m.s, m.d, self);
       else if (m.theme === 'warden') { G.fx.ring(_b.set(at.x, at.y + 0.15, at.z), 1, TUNE.f.warden.r, 0.8, new THREE.Color(1.5, 4, 5), 1); G.audio?.play('lance', o, 1, 0.5); }
       else if (m.theme === 'conductor') this.addField('tempest', new THREE.Vector3(...m.p), m.s);
-      else if (m.theme === 'mender') this.addField('rain', new THREE.Vector3(...m.p), m.s);
+      else if (m.theme === 'mender') this.startOrb(m.from, new THREE.Vector3(...m.o), new THREE.Vector3(...m.d), m.speed, m.range);
       else if (m.theme === 'bulwark') this.bastion(m);
     }
   },
@@ -336,6 +338,48 @@ export const Pvp = {
       }
     }
   },
+  // Maelstrom: the launched sphere (drawn from the server's start/direction, ends on the server's word), and the whirlpool trap
+  startOrb(id, o, d, speed, range) {
+    this.endOrb(id);
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 3.6, 6), transparent: true, opacity: 0.8, depthWrite: false }));
+    mesh.scale.setScalar(0.7); mesh.position.copy(o).addScaledVector(d, 0.8); G.levelRoot.add(mesh);
+    this.orbs.set(id, { mesh, d: d.clone(), speed, left: range });
+    G.audio?.play('splash', o, 0.8, 0.7);
+  },
+  endOrb(id, at) {
+    const b = this.orbs.get(id); if (!b) return;
+    if (at) { G.fx.explosion(at, 2.5, 'tide'); G.audio?.play('splash', at, 0.8, 0.8); }
+    b.mesh.parent?.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); this.orbs.delete(id);
+  },
+  orbHit(m) {
+    this.endOrb(m.from);
+    const peer = G.net.peers.get(m.to), mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.6, 4.2), transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+    mesh.scale.setScalar(1.7);
+    if (m.to === G.pvp?.me) { G.audio?.play('splash', null, 1, 0.6); return; } // my own view: the screen tint (updateTrap)
+    if (!peer) return;
+    G.levelRoot.add(mesh); this.traps.set(m.to, { mesh, t: 0, s: m.s, peer });
+    G.audio?.play('splash', new THREE.Vector3(peer.x, peer.y + 1, peer.z), 1, 0.7);
+  },
+  onTrap(m) { const P = G.player; this.trap = { t: 0, s: m.s, h: m.h, x: P.pos.x, y: P.pos.y, z: P.pos.z }; G.pvp.injectT = Math.max(G.pvp.injectT || 0, m.s); },
+  updateOrbs(dt) {
+    for (const b of this.orbs.values()) { const k = b.speed * dt; b.mesh.position.addScaledVector(b.d, k); b.mesh.rotation.y += dt * 6; b.mesh.scale.setScalar(0.7 + Math.sin(performance.now() / 60) * 0.06); G.fx.add.emit(b.mesh.position.x, b.mesh.position.y, b.mesh.position.z, 0, 0, 0, 0.3, 0.1, 0.02, [0.6, 3, 4.5], [0.1, 0.5, 0.8], 0.4, 0, 0); }
+    for (const [id, t] of [...this.traps]) {
+      t.t += dt; const p = t.peer;
+      if (t.t > t.s || !G.net.peers.has(id)) { t.mesh.parent?.remove(t.mesh); t.mesh.geometry.dispose(); t.mesh.material.dispose(); this.traps.delete(id); continue; }
+      t.mesh.position.set(p.x, p.y + 1.1, p.z); t.mesh.rotation.y += dt * 9; t.mesh.scale.setScalar(1.6 + Math.sin(t.t * 12) * 0.08);
+      if (Math.random() < 0.5) G.fx.add.emit(p.x + (Math.random() - 0.5) * 2, p.y + Math.random() * 2, p.z + (Math.random() - 0.5) * 2, 0, 2, 0, 0.5, 0.08, 0.02, [0.6, 3, 4.5], [0.1, 0.5, 0.8], 0.4, 0, 0);
+    }
+    const T = this.trap, P = G.player;
+    if (T) { // I am the one in the whirlpool: held in the air, spinning, blue tint
+      T.t += dt;
+      if (T.t >= T.s || !P.alive) this.trap = null;
+      else {
+        const k = Math.min(1, T.t / 0.4); P.pos.set(T.x, T.y + T.h * (1 - Math.pow(1 - k, 2)), T.z); P.vel.set(0, 0, 0); P.onGround = false; P.yaw += dt * 2.2;
+        G.renderer.U.uFlash.value = Math.max(G.renderer.U.uFlash.value, 0.12); G.renderer.U.uFlashColor.value.setRGB(0.2, 0.7, 1);
+        G.pvp.injectT = Math.max(G.pvp.injectT || 0, T.s - T.t);
+      }
+    }
+  },
   onKnock(m) { const P = G.player; P.vel.y = m.v; P.onGround = false; G.audio?.play('step', null, 0.8, 0.6); },
   onPull(m) { const P = G.player; P.dashDir.set(m.x, 0, m.z); P.dashSpeed = 14; P.dashT = Math.max(0.1, m.d / 14); G.audio?.play('splash', null, 0.6, 1.2); },
   addField(kind, c, secs, r) {
@@ -345,7 +389,7 @@ export const Pvp = {
     else G.audio?.play('splash', c, 1, 0.8);
     this.fields.push({ kind, c, r: F.r, t: secs, tick: 0 });
   },
-  clearFx() { for (const id of [...this.lances.keys()]) this.endLance(id, 'clear'); for (const s of this.spires) s.mesh.parent?.remove(s.mesh); this.spires = []; for (const m of this.mines) m.mesh.parent?.remove(m.mesh); this.fields = []; this.trails = []; this.mines = []; },
+  clearFx() { for (const id of [...this.orbs.keys()]) this.endOrb(id); for (const t of this.traps.values()) t.mesh.parent?.remove(t.mesh); this.traps.clear(); this.trap = null; for (const id of [...this.lances.keys()]) this.endLance(id, 'clear'); for (const s of this.spires) s.mesh.parent?.remove(s.mesh); this.spires = []; for (const m of this.mines) m.mesh.parent?.remove(m.mesh); this.fields = []; this.trails = []; this.mines = []; },
   updateFx(dt) {
     for (let i = this.fields.length - 1; i >= 0; i--) {
       const f = this.fields[i]; f.t -= dt; f.tick -= dt;
@@ -367,7 +411,7 @@ export const Pvp = {
       }
       if (f.t <= 0) this.fields.splice(i, 1);
     }
-    this.updateSpires(dt); this.updateLances(dt);
+    this.updateSpires(dt); this.updateLances(dt); this.updateOrbs(dt);
     for (const mn of this.mines) { mn.t += dt; mn.disc.material.opacity = mn.t < mn.arm ? 0.25 : 0.5 + 0.3 * Math.sin(mn.t * 8); }
     // other Vanguards' Flame Dash trails (drawn by spells' trail loop)
     for (let i = this.trails.length - 1; i >= 0; i--) {
@@ -495,7 +539,7 @@ export const Pvp = {
       G.fx.ring(pos, 1, TUNE.f.warden.r, 0.8, new THREE.Color(1.5, 4, 5), 1);
       G.fx.add.burst(pos, 160, { speed: 14, life: [0.5, 1.3], size: [0.3, 0.06], c0: [2.5, 6, 8], c1: [0.6, 1, 1.2], drag: 2.2, radius: 2 });
       G.audio.play('lance', null, 1, 0.5);
-    } else if (th === 'mender') this.addField('rain', new THREE.Vector3(P.pos.x, P.pos.y, P.pos.z), TUNE.f.mender.s);
+    }
     // conductor's Tempest lands where the server puts it
   },
   // current inaccuracy in radians: pinpoint when still and rested, wider when moving, airborne or spraying
