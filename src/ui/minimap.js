@@ -73,7 +73,7 @@ export class Minimap {
     this.base = c;
   }
   update() {
-    if (!this.ctx || !G.world || !G.level) return;
+    if (!this.ctx || !G.world || !G.level || G.settings?.minimap === false) return;
     const W = G.world, P = G.player;
     if (W !== this.world || W.navVer !== this.ver || G.level !== this.level || !this.base) this.build();
     this.resize();
@@ -105,6 +105,23 @@ export class Minimap {
       if (e.t.static) { ctx.fillStyle = e.type === 'sigil' ? '#ffb040' : '#c070ff'; ctx.fillRect(x - 3.5 * u, y - 3.5 * u, 7 * u, 7 * u); continue; }
       ctx.fillStyle = e.alerted ? '#ff3b30' : 'rgba(255,90,70,0.6)';
       ctx.beginPath(); ctx.arc(x, y, 3.4 * u, 0, Math.PI * 2); ctx.fill();
+    }
+    // PvP: teammates always, enemies only while spotted (G.pvp.revealed, e.g. a Conductor mark). Never the whole enemy team.
+    const PV = G.pvp;
+    if (PV?.on && PV.players && G.net?.peers) {
+      const ally = G.teamColors?.ally || '#7cc8ff', foe = G.teamColors?.foe || '#ff5d52';
+      for (const row of PV.players) {
+        if (row.id === PV.me || row.alive === false) continue;
+        const peer = G.net.peers.get(row.id); if (!peer || peer.s?.lvl !== G.level?.id || peer.s?.bench) continue;
+        const isFoe = row.team !== PV.myTeam;
+        if (isFoe && !PV.revealed?.includes(row.id)) continue;
+        const [x, y, dist] = toMap(peer.x, peer.z); if (dist > RANGE + 2) continue;
+        ctx.fillStyle = peer.s?.downed ? '#9aa0a8' : isFoe ? foe : ally;
+        ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = 1.5 * u;
+        ctx.beginPath(); ctx.arc(x, y, 4.2 * u, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // facing tick, in map space (the map is rotated by my yaw)
+        const f = (peer.yaw || 0) - P.yaw; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.sin(f) * 8 * u, y - Math.cos(f) * 8 * u); ctx.stroke();
+      }
     }
     // Mana Deviation tide ring, saplings, dropped serum vials (ui/karma.js)
     if (G.mapOverlay) G.mapOverlay(ctx, toMap, scale, R, u);

@@ -47,6 +47,7 @@ export class Menus {
     modesUI.init(this); // Select Game Mode screen (PLAY)
     click('btnLocker', () => { this.show('locker'); lockerUI.open(); });
     click('btnSettings', () => { this.back = 'menu'; this.renderSettings(); this.show('settings'); });
+    $('setTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-st]'); if (!b) return; e.preventDefault(); G.audio.play('ui'); this.settingsTab(b.dataset.st); });
     document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); G.audio.play('ui'); this.show(this.back); }));
     click('btnResume', () => this.game.resume());
     click('btnPauseSettings', () => { this.back = 'pause'; this.renderSettings(); this.show('settings'); });
@@ -111,6 +112,7 @@ export class Menus {
       ['Music volume', `<input type="range" id="sMus" min="0" max="1" step="0.05" value="${S.music}"><output id="oMus">${Math.round(S.music * 100)}</output>`],
       // gameplay 65 audio cues: footstep volume (G.settings.footsteps 0..1, read live)
       ['Footsteps volume', `<input type="range" id="sFoot" min="0" max="1" step="0.05" value="${S.footsteps ?? 1}"><output id="oFoot">${Math.round((S.footsteps ?? 1) * 100)}</output>`],
+      ['Minimap (in matches)', `<label class="tog"><input type="checkbox" id="sMap" ${S.minimap !== false ? 'checked' : ''}><span></span></label>`],
       ['Show FPS', `<label class="tog"><input type="checkbox" id="sFps" ${S.showFps ? 'checked' : ''}><span></span></label>`],
     ];
     // UI 33: crosshair editor with a live preview over light, mid and dark backgrounds
@@ -121,9 +123,12 @@ export class Menus {
       ['Thickness', rng('xT', 'thick', 1, 6, 1)], ['Length', rng('xL', 'len', 0, 20, 1)], ['Gap', rng('xG', 'gap', 0, 16, 1)], ['Opacity', rng('xA', 'alpha', 0.3, 1, 0.05)],
       ['Outline', tog('xO', X.outline)], ['Centre dot', tog('xD', X.dot)], ['Spread while moving and firing', tog('xY', X.dyn)],
     ];
-    $('settingsRows').innerHTML = rows.map(([l, c]) => `<div class="srow"><span>${l}</span><div class="sctl">${c}</div></div>`).join('')
-      + `<div class="shead">Crosshair<button id="xReset">Reset</button></div><div class="xprev" id="xPrev"><div class="xh" id="xPrevC"><i></i><i></i><i></i><i></i><b></b></div><span>Preview</span></div>`
-      + xrows.map(([l, c]) => `<div class="srow"><span>${l}</span><div class="sctl">${c}</div></div>`).join('');
+    // section tabs (General / Video / Audio / Controls / Accessibility): every row carries data-sec, a tab shows one section
+    const SEC = { 'Minimap (in matches)': 'general', 'Show FPS': 'general', 'Field of view': 'video', 'Graphics quality': 'video', 'Master volume': 'audio', 'Music volume': 'audio', 'Footsteps volume': 'audio', 'Team colours': 'access', 'Screen shake': 'access' };
+    const sec = (l) => SEC[l] || 'controls';
+    $('settingsRows').innerHTML = rows.map(([l, c]) => `<div class="srow" data-sec="${sec(l)}"><span>${l}</span><div class="sctl">${c}</div></div>`).join('')
+      + `<div class="shead" data-sec="controls">Crosshair<button id="xReset">Reset</button></div><div class="xprev" id="xPrev" data-sec="controls"><div class="xh" id="xPrevC"><i></i><i></i><i></i><i></i><b></b></div><span>Preview</span></div>`
+      + xrows.map(([l, c]) => `<div class="srow" data-sec="controls"><span>${l}</span><div class="sctl">${c}</div></div>`).join('');
     const xset = (k, v) => { const N = { ...xhair(), [k]: v }; G.settings.xhair = N; G.xhairV = (G.xhairV || 0) + 1; applyXhair($('xPrevC'), N); this.game.applySettings(); };
     applyXhair($('xPrevC'), X);
     [['xT', 'thick'], ['xL', 'len'], ['xG', 'gap'], ['xA', 'alpha']].forEach(([id, k]) => { $(id).oninput = (e) => { $(id + 'o').textContent = e.target.value; xset(k, +e.target.value); }; });
@@ -141,6 +146,7 @@ export class Menus {
     $('sVol').oninput = (e) => { $('oVol').textContent = Math.round(e.target.value * 100); set('volume', +e.target.value); };
     $('sMus').oninput = (e) => { $('oMus').textContent = Math.round(e.target.value * 100); set('music', +e.target.value); };
     $('sFoot').oninput = (e) => { $('oFoot').textContent = Math.round(e.target.value * 100); set('footsteps', +e.target.value); };
+    $('sMap').onchange = (e) => set('minimap', e.target.checked);
     $('sFps').onchange = (e) => set('showFps', e.target.checked);
     $('sQ').querySelectorAll('button').forEach((b) => b.addEventListener('click', (e) => {
       e.preventDefault(); $('sQ').querySelectorAll('button').forEach((x) => x.classList.remove('on')); b.classList.add('on');
@@ -150,8 +156,14 @@ export class Menus {
     }));
     // "Auto (Medium)": the level auto is running at right now; refreshed while Settings is open
     const qa = () => { const el = $('sQa'); if (el) el.textContent = S.autoQ ? ` (${S.quality})` : ''; };
+    this.settingsTab(this.setTab || 'general');
     qa(); clearInterval(this.qaTimer);
     this.qaTimer = setInterval(() => { if (this.current !== 'settings') clearInterval(this.qaTimer); else qa(); }, 1000);
+  }
+  settingsTab(t) {
+    this.setTab = t;
+    document.querySelectorAll('#setTabs [data-st]').forEach((b) => b.classList.toggle('on', b.dataset.st === t));
+    document.querySelectorAll('#settings [data-sec]').forEach((e) => { e.style.display = e.dataset.sec === t ? '' : 'none'; });
   }
   showPause() {
     this.show('pause');

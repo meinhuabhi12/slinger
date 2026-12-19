@@ -6,7 +6,7 @@ export const G = {
   level: null, levelRoot: null,
   time: 0, paused: true,
   difficulty: 'normal',
-  settings: { sens: 1.0, touchSens: 1.0, invertY: false, sensY: 1, teamColors: 'default', footsteps: 1, fov: 80, quality: 'medium', autoQ: true, volume: 0.8, music: 0.6, showFps: false, shake: 1 },
+  settings: { sens: 1.0, touchSens: 1.0, invertY: false, sensY: 1, teamColors: 'default', footsteps: 1, fov: 80, quality: 'medium', autoQ: true, volume: 0.8, music: 0.6, showFps: false, shake: 1, minimap: true },
   stats: { kills: 0, shots: 0, hits: 0, time: 0, damageTaken: 0 },
 };
 

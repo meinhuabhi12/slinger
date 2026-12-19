@@ -189,6 +189,7 @@ export class LockerUI {
     this.idx = {}; this.C = C;
     const pane = this.pane(C, fr, L);
     box.innerHTML = `<div class="lkHead">
+        <button class="backArrow inl" data-lkback aria-label="Back" title="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="lkLogo">${LOGO}<h2>Locker</h2></div>
         <div class="lkLvl" style="--p:${(p * 100).toFixed(1)}%"><b>${L.level}</b></div>
         <div class="lkWho"><h3 class="${gold ? 'gold' : ''}">${esc(L.title)}</h3>
@@ -198,7 +199,7 @@ export class LockerUI {
       </div>
       <div class="lkTabs" role="tablist">${tabs}</div>
       <div class="lkMain"><div class="lkPane" id="lkPane">${pane}</div><div class="lkPv" id="lkPv"></div></div>
-      <div class="lkFoot"><button class="back" data-lkback>&lsaquo; Back</button><span class="msg" id="lkMsg">${esc(this.msg || '')}</span></div>`;
+      <div class="lkFoot"><span class="msg" id="lkMsg">${esc(this.msg || '')}</span></div>`;
     if (keep) $('lkPane').scrollTop = keep;
     this.ver = L.version; this.pvEl = null;
     this.preview(null);
@@ -317,7 +318,7 @@ export class LockerUI {
   onClick(e) {
     const L = this.L(); if (!L) return;
     const back = e.target.closest('[data-lkback]');
-    if (back) { e.preventDefault(); G.audio?.play('ui'); this.menus.show('menu'); return; }
+    if (back) { e.preventDefault(); G.audio?.play('ui'); this.menus.show(this.menus.back || 'menu'); return; }
     const tb = e.target.closest('[data-tab]');
     if (tb) { e.preventDefault(); G.audio?.play('ui'); this.tab = tb.dataset.tab; this.msg = ''; this.sel = null; this.render(); $('lkPane')?.scrollTo?.(0, 0); return; }
     const ms = e.target.closest('.ms button');

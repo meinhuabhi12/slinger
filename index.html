@@ -51,6 +51,10 @@ button{font:inherit;color:inherit}
 .row .btn{flex:1 1 200px}
 .back{margin-top:18px;background:none;border:1px solid var(--line);padding:10px 18px;min-height:44px;cursor:pointer;color:var(--dim)}
 .back:hover{color:var(--ink);border-color:var(--el)}
+.backArrow,#mapPrev button.backArrow{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));z-index:60;display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;min-height:46px;padding:0;margin:0;border-radius:50%;cursor:pointer;color:var(--bone);background:rgba(8,6,6,.72);border:1px solid rgba(232,220,192,.35);box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.backArrow:hover,.backArrow:focus-visible{color:#ffd88a;border-color:#ffd88a;background:rgba(40,28,12,.85);outline:none}.backArrow:active{transform:scale(.94)}
+.backArrow.inl{position:static;flex:none}
+.md-nav .backArrow{margin-right:10px}
 
 /* ---------- title ---------- */
 #menu{justify-content:flex-start;background:linear-gradient(90deg,rgba(6,4,6,.92) 0,rgba(8,5,6,.74) 30%,rgba(8,5,6,.3) 55%,rgba(0,0,0,0) 75%),linear-gradient(0deg,rgba(0,0,0,.6),transparent 30%)}
@@ -79,6 +83,9 @@ button{font:inherit;color:inherit}
 
 
 /* title art rotator (src/ui/menuart.js): painted art IS the menu; hotspots forward to the real buttons */
+.stabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 10px;border-bottom:1px solid var(--line)}
+.stabs button{padding:9px 16px;min-height:44px;background:none;border:0;border-bottom:3px solid transparent;color:var(--dim);font:700 16px Rajdhani,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.stabs button:hover{color:var(--ink)}.stabs button.on{color:#ffd88a;border-bottom-color:#ffd88a}
 .set-h{font:700 20px Cinzel,serif;letter-spacing:.08em;margin:22px 0 4px;color:var(--bone)}
 #mapPrev{z-index:40;align-items:stretch;justify-content:space-between;padding:0;background:linear-gradient(90deg,rgba(8,12,18,.94),rgba(8,12,18,.7) 34%,rgba(8,12,18,.1) 62%,rgba(8,12,18,.3))}
 #mapPrev .mp-l{width:min(380px,92vw);padding:28px 0 52px 36px;display:flex;flex-direction:column;overflow-y:auto;max-height:100vh}
@@ -523,11 +530,11 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
 
 <div id="mapPrev" class="screen hidden"><div class="mp-l"><div class="mp-top" id="mpMode"></div><h1 id="mpName"></h1><div class="mp-sub" id="mpSub"></div><div class="mp-list" id="mpList"></div>
   <div class="mp-card"><div id="mpSpecs" style="display:flex;flex-direction:column;gap:12px"></div><div id="mpMap"></div></div></div>
-  <div class="mp-r"><button id="mpBack">BACK</button><button id="mpLaunch">[ LAUNCH PRACTICE ]</button></div>
+  <div class="mp-r"><button id="mpBack" class="backArrow" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="mpLaunch">[ LAUNCH PRACTICE ]</button></div>
   <div class="mp-bot" id="mpCount"></div></div>
 
 <div id="modes" class="screen hidden"><div class="md-wrap">
-  <nav class="md-nav"><b class="md-logo">SLINGER</b><button data-a="home">HOME</button><button class="on">PLAY</button><button data-a="locker">LOCKER</button><button data-a="settings">SETTINGS</button><span class="md-sp"></span><button class="md-chip" id="mdParty" data-a="party">Party [1/5]</button><span class="md-chip" id="mdPlayer"></span></nav>
+  <nav class="md-nav"><b class="md-logo">SLINGER</b><button class="backArrow inl" data-a="home" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="on">PLAY</button><button data-a="locker">LOCKER</button><button data-a="settings">SETTINGS</button><span class="md-sp"></span><button class="md-chip" id="mdParty" data-a="party">Party [1/5]</button><span class="md-chip" id="mdPlayer"></span></nav>
   <div class="md-main"><h2>SELECT GAME MODE</h2><p class="md-sub">Round-based PvP. No guns. Raw elemental power.</p>
     <div class="md-cards">
       <div class="md-card ld" id="mdLD"><div class="md-art"></div><h3>LAST DOSE</h3><div class="md-tags"><i class="hot">MAIN PVP MODE</i><button data-a="ld" data-m="3v3">3v3</button><button data-a="ld" data-m="5v5">5v5</button></div><p>First team to 3 wins. Mana Deviation drains your life: kill for blood to rejuvenate, inject Serums to lower it, and hold the central Tree of Life. Beware the Deviation Tide.</p><small>Mana Deviation Meter | Serum Vials | Tree Safe Zone | 2-5 Min Rounds</small><button class="md-go" data-a="ld" data-m="3v3">[ SELECT LAST DOSE ]</button></div>
@@ -538,7 +545,7 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
   <div class="md-bar"><div class="md-map"><i></i><span>MAP:<b>Random each match</b></span></div><span class="md-sp"></span><div class="md-q"><b id="mdQTime">--:--</b><span id="mdQMode"></span></div><button id="mdFind" data-a="find" class="md-find">FIND MATCH (QUICK QUEUE)</button></div>
 </div></div>
 
-<div id="online" class="screen dim hidden"><div class="card">
+<div id="online" class="screen dim hidden"><button class="backArrow" data-back aria-label="Back" title="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="card">
   <h2>Private room</h2><p class="sub" id="onSub"></p>
   <div class="on-modes" id="onModes"><button data-mode="1v1">Duel<small>1v1</small></button><button data-mode="3v3">Team<small>3v3</small></button><button data-mode="5v5">Battle<small>5v5</small></button></div>
   <div id="onOff" class="on-off">Can't reach the Slinger server. Open the game from the server link to play with friends, or warm up in the practice range.</div>
@@ -549,18 +556,18 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
   </div>
   <div id="onStatus" class="on-status"></div>
   <div class="on-row" style="display:none"><button class="btn" id="onCopy" disabled>Copy invite link</button><button class="btn primary" id="onPlay" disabled>Enter the arena</button></div>
-  <button class="back" data-back>Back</button>
 </div></div>
 
-<div id="party" class="screen dim hidden"><div class="card" id="partyBody"></div></div>
+<div id="party" class="screen dim hidden"><button class="backArrow" data-pt="back" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="card" id="partyBody"></div></div>
 
 <div id="locker" class="screen dim hidden"><div class="card lk" id="lockerBody"></div></div>
 
-<div id="settings" class="screen dim hidden"><div class="card">
+<div id="settings" class="screen dim hidden"><button class="backArrow" data-back aria-label="Back" title="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="card">
   <h2>Settings</h2><p class="sub">Saved in this browser.</p>
+  <div class="stabs" id="setTabs"><button data-st="general">General</button><button data-st="video">Video</button><button data-st="audio">Audio</button><button data-st="controls">Controls</button><button data-st="access">Accessibility</button></div>
   <div id="settingsRows"></div>
-  <h3 class="set-h">Controls</h3><p class="sub">Your role decides what each button does. Pick it at the start of every match.</p>
-  <div class="keys">
+  <h3 class="set-h" data-sec="controls">Key bindings</h3><p class="sub" data-sec="controls">Your role decides what each button does. Pick it at the start of every match.</p>
+  <div class="keys" data-sec="controls">
     <kbd>W A S D</kbd><div>Move</div>
     <kbd>Mouse</kbd><div>Aim</div>
     <kbd>Left click</kbd><div>Primary attack (hold to keep firing)</div>
@@ -571,18 +578,18 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
     <kbd>Shift</kbd><div>Sprint</div>
     <kbd>C</kbd><div>Walk (quiet steps, hold)</div>
     <kbd>Space</kbd><div>Jump</div>
+    <kbd>Z</kbd><div>Zoom (hold: narrower view, slower aim)</div>
     <kbd>Y</kbd><div>Inspect your gauntlets (any action cancels)</div>
     <kbd>Tab</kbd><div>Scoreboard</div>
     <kbd>1 2 3 4</kbd><div>Choose a role on the pick screen (Enter locks in)</div>
     <kbd>Esc</kbd><div>Pause</div>
   </div>
-  <div class="elem-list">
+  <div class="elem-list" data-sec="controls">
     <div style="--c:#ff7a2a"><b>Vanguard</b> (Ember): goes in first and does the damage.</div>
     <div style="--c:#6aa8ff"><b>Conductor</b> (Storm): opens fights, reveals and marks enemies.</div>
     <div style="--c:#8ef0ff"><b>Warden</b> (Frost): controls space with walls and freezes.</div>
     <div style="--c:#5ff0c4"><b>Mender</b> (Tide): heals, shields and revives the team.</div>
   </div>
-  <button class="back" data-back>Done</button>
 </div></div>
 
 <div id="pause" class="screen dim hidden"><div class="card">

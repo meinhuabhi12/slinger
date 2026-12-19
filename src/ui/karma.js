@@ -57,7 +57,8 @@ body.touch #kSer kbd{display:none}
 .kVial i{display:block;width:9px;height:15px;margin:0 auto 3px;border-radius:2px 2px 4px 4px;background:#3fe0b0;box-shadow:0 0 10px #3fe0b0,0 0 2px #fff}
 #cmTree{position:absolute;left:50%;top:20px;width:12px;height:12px;margin-left:-6px;opacity:0;background:radial-gradient(circle,#e8ffd8,#6fe0a8 60%,transparent 62%)}
 #cmTree.on{opacity:1}
-body.pvp.ld #minimap{display:block!important;left:22px;right:auto!important}
+body.pvp #minimap{display:block;left:22px;right:auto!important}
+body.pvp.mmOff #minimap{display:none!important}
 body.touch.pvp.ld #minimap{left:calc(env(safe-area-inset-left,0px) + 14px)}
 body:not(.ld) #kZone{bottom:auto;top:calc(50% + 50px)}body:not(.ld) #kChip{top:calc(50% - 74px)}
 body.touch.pvp #pvpFeed{right:calc(env(safe-area-inset-right,0px) + 14vmin)}

@@ -94,14 +94,14 @@ export class PartyUI {
   // ---- panel ----
   renderPanel() {
     const p = this.P(), me = this.meId(), body = $('partyBody'); if (!body) return;
-    if (!this.online()) { body.innerHTML = `<h2>Party</h2><p class="sub">Can't reach the Slinger server, so parties are off for now.</p><button class="back" data-pt="back">Back</button>`; this.formFor = null; return; }
+    if (!this.online()) { body.innerHTML = `<h2>Party</h2><p class="sub">Can't reach the Slinger server, so parties are off for now.</p>`; this.formFor = null; return; }
     if (!p) {
       if (this.formFor !== 'none') { // build the form once, so typing in the code box survives updates
         this.formFor = 'none';
         body.innerHTML = `<h2>Party</h2><p class="sub">Up to ${MAX} friends who queue together and always play on the same team. The leader starts the search.</p>
           <div class="pRow"><button class="pb" data-pt="create">Make a party</button></div>
           <div class="pRow"><input id="ptCode" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Party code"><button class="pb ghost" data-pt="join">Join a party</button></div>
-          <div class="err" id="ptErr"></div><button class="back" data-pt="back">Back</button>`;
+          <div class="err" id="ptErr"></div>`;
       }
       $('ptErr').textContent = this.msg || '';
       return;
@@ -116,7 +116,7 @@ export class PartyUI {
       <div class="pMem">${rows}${empty}</div>
       <p class="note">Party members always play on the same team. A party bigger than a team waits for a bigger mode.</p>
       <div class="err">${esc(this.msg || '')}</div>
-      <div class="pRow"><button class="back" data-pt="back">Back</button><button class="back" data-pt="leave">Leave party</button></div>`;
+      <div class="pRow"><button class="back" data-pt="leave">Leave party</button></div>`;
   }
   click(e) {
     const b = e.target.closest('[data-pt]'); if (!b) return;
