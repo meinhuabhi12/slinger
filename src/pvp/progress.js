@@ -188,7 +188,7 @@ export const Locker = {
     return all.filter((k) => !this.S.seen.includes(k)); },
   seen(keys) { const k = keys || this.fresh(); this.S.seen = [...new Set([...this.S.seen, ...k])].slice(-200); this.save(); },
   // what other players see (sent in my state): level, title id, look, gold veins
-  netProfile() { const E = this.S.eq; return { xl: this.S.level, ti: E.title !== 'recruit' ? E.title : null, lk: E.look || null, gv: E.veins === 'gold' ? 1 : 0 }; },
+  netProfile() { const E = this.S.eq; return { xl: this.S.level, ti: null, lk: E.look || null, gv: E.veins === 'gold' ? 1 : 0 }; },
 
   // push the equipped cosmetics into the game (skins, wrap, veins); safe to call any time
   apply() {
@@ -196,7 +196,8 @@ export const Locker = {
     for (const k of Object.keys(SKIN)) delete SKIN[k];
     for (const [el, id] of Object.entries(E.skin)) { const s = SKINS.find((x) => x.id === id); if (s) SKIN[el] = { color: s.color, hdr: s.hdr, css: s.css }; }
     const H = G.hands;
-    if (H) { H.setWrap?.(WRAPS.find((w) => w.id === E.wrap) || null); H.setGoldVeins?.(VEINS.find((v) => v.id === E.veins) || null); if (H.elementId) H.setElement(H.elementId, true); }
+    if (H) { H.setWrap?.(null); // hand wraps and titles were removed from the Locker (NINJA 2026-12-19)
+    H.setGoldVeins?.(VEINS.find((v) => v.id === E.veins) || null); if (H.elementId) H.setElement(H.elementId, true); }
   },
   bloomHdr() { return BLOOMS.find((b) => b.id === this.S.eq.bloom)?.hdr || null; },
 
