@@ -168,8 +168,13 @@ body.touch #ctlFirst{pointer-events:none}
 #qLobby .qlChip{padding:7px 18px;border:1px solid rgba(255,216,138,.45);border-radius:3px;background:rgba(10,9,10,.7);color:#ffd88a;font-weight:700;letter-spacing:.16em}
 #qLobby .qlMeta{opacity:.7;font-size:13px}
 #qLobby .qlSub{font-size:15px;letter-spacing:.2em;text-transform:uppercase;opacity:.85}
-#qLobby .qlCards{display:flex;gap:clamp(8px,1.4vw,18px);justify-content:center;flex-wrap:nowrap;max-width:100%}
-.qCard{--c:#ffd88a;position:relative;width:clamp(96px,15vw,190px);aspect-ratio:3/5;display:flex;flex-direction:column;border:2px solid var(--c);border-radius:6px 6px 22px 22px;background:linear-gradient(180deg,rgba(24,20,18,.92),rgba(10,8,8,.96));box-shadow:0 0 22px -6px var(--c);overflow:hidden}
+#qLobby .qlCards{display:flex;gap:clamp(10px,2vw,32px);justify-content:center;align-items:center;flex-wrap:nowrap;max-width:100%}
+#qLobby .qlTeam{display:flex;flex-direction:column;gap:8px;align-items:center;min-width:0}
+#qLobby .qlTeam small{font-size:12px;letter-spacing:.3em;text-transform:uppercase;opacity:.65}
+#qLobby .qlTeam:first-child small{color:var(--team-ally,#7cc8ff);opacity:1}#qLobby .qlTeam:last-child small{color:var(--team-foe,#ff5d52);opacity:1}
+#qLobby .qlRow{display:flex;gap:clamp(6px,1vw,14px)}
+#qLobby .qlVs{font:700 clamp(28px,4.4vw,56px)/1 Cinzel,serif;letter-spacing:.06em;color:#ffd88a;text-shadow:0 0 22px rgba(255,170,80,.5);align-self:center}
+.qCard{--c:#ffd88a;position:relative;width:min(190px,max(64px,calc((100vw - 250px) / (var(--n,3) * 2))));flex:none;aspect-ratio:3/5;display:flex;flex-direction:column;border:2px solid var(--c);border-radius:6px 6px 22px 22px;background:linear-gradient(180deg,rgba(24,20,18,.92),rgba(10,8,8,.96));box-shadow:0 0 22px -6px var(--c);overflow:hidden}
 .qCard.me{box-shadow:0 0 34px -2px var(--c)}
 .qCard .pt{position:relative;flex:1;min-height:0;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.1),transparent 70%) ,#120e0c;overflow:hidden}
 .qCard .pt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
@@ -191,7 +196,7 @@ body.touch #ctlFirst{pointer-events:none}
 #qLobby .qlCancel{padding:11px 22px;min-height:44px;border:1px solid #ff6a4a;background:rgba(120,30,20,.55);color:#ffd8cc;font:700 15px Rajdhani;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
 #qLobby .qlCancel.go{border-color:#ffd88a;background:rgba(60,40,14,.6);color:#ffd88a}
 #qLobby .qlCancel:hover{background:rgba(170,40,26,.75)}
-@media (max-height:520px){#qLobby{gap:8px;padding:10px 14px}#qLobby h2{font-size:22px}.qCard{width:clamp(80px,13vw,120px);aspect-ratio:3/4}.qCard .rd{padding:4px 2px 5px;font-size:11px}#qLobby .qlDock{padding:6px 10px 6px 14px}}
+@media (max-height:520px){#qLobby{gap:8px;padding:10px 14px}#qLobby h2{font-size:22px}.qCard{aspect-ratio:3/4}.qCard .rd{padding:4px 2px 5px;font-size:11px}#qLobby .qlDock{padding:6px 10px 6px 14px}}
 @media (max-height:520px){#lobby .maps{grid-template-columns:repeat(4,1fr)}#lobby .maps button{padding:5px 6px;font-size:12px}#lobby .box h4{margin-bottom:4px}#lobby .inv .url{display:none}#lobby .side{gap:8px}}
 `;
 
@@ -322,7 +327,7 @@ class Lobby {
   }
   // queue lobby: one tall card per seat. Filled = me + my party (or G.lobby.slots when gameplay sends them); the rest wait as "?".
   renderQueue(L) {
-    const mode = L.mode, size = Math.max(2, L.size || CAP[mode] || 2), qq = L.queue || {};
+    const mode = L.mode; let size = Math.max(2, L.size || CAP[mode] || 2); size += size % 2; const qq = L.queue || {};
     const pt = G.lobbyApi?.party, myId = G.net?.uid || G.net?.id, myName = G.net?.savedName?.() || 'You';
     let list;
     if (L.slots?.length) list = L.slots.map((s) => ({ id: s.id, name: s.name, lead: !!s.host, ping: s.ping, me: s.id === L.me }));
@@ -339,7 +344,7 @@ class Lobby {
     const html = `<h2>${esc(MODE_LABEL[mode] || mode)} queue</h2>
       <div class="qlBar"><span class="qlChip">${esc(MODE_LABEL[mode] || mode)}</span><span class="qlMeta">${esc(party)}${ping ? ` · ${Math.round(ping)} ms` : ''}</span></div>
       <div class="qlSub">Lobby · ${Math.min(list.length, size)}/${size} players</div>
-      <div class="qlCards">${cards.join('')}</div>
+      <div class="qlCards" style="--n:${size / 2}"><div class="qlTeam"><small>Your team</small><div class="qlRow">${cards.slice(0, size / 2).join('')}</div></div><div class="qlVs">VS</div><div class="qlTeam"><small>Enemy team</small><div class="qlRow">${cards.slice(size / 2).join('')}</div></div></div>
       <div class="qlDock">${L.offline ? '' : '<span class="spin"></span>'}<div><b id="qlT"></b><small id="qlS"></small></div>${L.offline ? '<button class="qlCancel go" data-l="range">Practice range</button>' : ''}<button class="qlCancel" data-l="qcancel">${L.offline ? 'Back' : 'Cancel queue'}</button></div>`;
     this.set('qLobby', html + `<button class="backArrow" data-l="qcancel" aria-label="Cancel queue" title="Cancel queue">${BACK_SVG}</button>`);
     if (L.offline) { this.patch('qlT', 'Server offline'); this.patch('qlS', "Can't reach the Slinger server, so no match can be found. Warm up in the practice range."); return; }
