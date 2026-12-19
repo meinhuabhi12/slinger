@@ -24,7 +24,6 @@ import OSSUARY_SPIRE_GLB from './glb/ossuary_spire.js';
 import HELIOS_RELAY from '../../server/maps/helios_relay.json';
 import HELIOS_RELAY_GLB from './glb/helios_relay.js';
 import PRACTICE_RANGE from '../../server/maps/practice_range.json';
-import PRACTICE_RANGE_GLB from './glb/practice_range.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const THEMES = {
@@ -235,7 +234,7 @@ function loadGlb(L, MAP) {
 }
 // Blender maps (tools/blender/export_map.py): the model is gzipped + base64; collision comes from the map JSON. The model keeps its own
 // PBR materials; a few drawn-in lights sit in the JSON. One draw call per material, no per-frame work (static matrices).
-const BLENDER_GLB = { reliquary_bridge: RELIQUARY_BRIDGE_GLB, cryo_spire_deck: CRYO_SPIRE_DECK_GLB, halcyon_atrium: HALCYON_ATRIUM_GLB, sluiceway: SLUICEWAY_GLB, aegis_kiln: AEGIS_KILN_GLB, sanctum_concourse: SANCTUM_CONCOURSE_GLB, ossuary_spire: OSSUARY_SPIRE_GLB, helios_relay: HELIOS_RELAY_GLB, practice_range: PRACTICE_RANGE_GLB };
+const BLENDER_GLB = { reliquary_bridge: RELIQUARY_BRIDGE_GLB, cryo_spire_deck: CRYO_SPIRE_DECK_GLB, halcyon_atrium: HALCYON_ATRIUM_GLB, sluiceway: SLUICEWAY_GLB, aegis_kiln: AEGIS_KILN_GLB, sanctum_concourse: SANCTUM_CONCOURSE_GLB, ossuary_spire: OSSUARY_SPIRE_GLB, helios_relay: HELIOS_RELAY_GLB };
 async function gunzipB64(b64) {
   const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

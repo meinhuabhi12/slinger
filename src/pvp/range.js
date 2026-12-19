@@ -371,7 +371,7 @@ export const Range = {
   // 0 pick a theme · 1 LMB 5 hits · 2 RMB hit 2 in one blast · 3 Q · 4 F · 5 karma: inject, then rest at the Tree · done
   startDrill() {
     this.drill = { step: 0, n: 0, t: 0, sub: 0 };
-    this.drillShow('Pick a gauntlet: walk up to one of the five altars (or press 1-5)', 0);
+    this.drillShow('Pick a gauntlet: walk up to one of the five altars round the gallery (or press 1-5)', 0);
   },
   drillShow(text, progress) { if (G.range) G.range.drill = { step: this.drill.step, text, progress, done: false }; },
   drillNext() {
