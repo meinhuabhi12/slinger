@@ -360,7 +360,7 @@ class Lobby {
     if (this.cache.playTag !== k) {
       this.cache.playTag = k; $('playTag').textContent = sub; $('playLbl').textContent = off ? 'Practice' : 'Play';
       // offline: PLAY becomes the practice range, so the separate range row and the mode chips step back
-      $('btnRange').style.display = off ? 'none' : ''; $('modeRow').style.display = off ? 'none' : ''; $('offline').style.display = off ? '' : 'none';
+      $('modeRow').style.display = off ? 'none' : ''; $('offline').style.display = off ? '' : 'none';
     }
     document.querySelectorAll('#modeRow [data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
   }

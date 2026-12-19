@@ -32,7 +32,6 @@ export class Menus {
       this.onMode = b.dataset.mode; saveData('pvpMode', this.onMode);
       if (!partyUI.blockPlay()) lobbyUI.queueMode(this.onMode); // pick a mode = straight to the queue page
     }));
-    click('btnRange', () => lobbyUI.startRange());
     document.querySelectorAll('#onModes [data-mode]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); G.audio.play('ui'); this.privMode = b.dataset.mode; this.renderOnline(); }));
     const pm = () => this.privMode || '3v3';
     click('onQuick', () => { this.hideAll(); lobbyUI.quick(pm()); });
