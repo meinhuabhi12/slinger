@@ -5,6 +5,7 @@ import { G } from '../game/ctx.js';
 import { M, T } from '../engine/materials.js';
 import { Particles } from '../engine/particles.js';
 import { ELEMENTS, elook } from './elements.js';
+import { Input } from '../engine/input.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const _v = new THREE.Vector3();
@@ -430,7 +431,13 @@ export class Hands {
     this.visibleT += ((((P && !P.alive) || !shown) ? 0 : 1) - this.visibleT) * Math.min(1, dt * (actOn ? 10 : this.lowered ? 4 : 2.2));
     const hide = 1 - this.visibleT;
     // inspect: Kael lifts both hands to stare at them (opening cinematic)
-    this.inspectK = (this.inspectK || 0) + (((this.inspect ? 1 : 0)) - (this.inspectK || 0)) * Math.min(1, dt * 3);
+    // Y = inspect your gauntlets (toggle, like a weapon inspect); any cast, charge, sprint, dash or death ends it
+    if (!this.act && !this.lowered && P?.alive !== false && Input.enabled !== false && Input.hit('KeyY')) { this.inspectY = !this.inspectY; this.inspectT = 0; }
+    if (this.inspectY) {
+      this.inspectT += dt;
+      if (this.act || this.lowered || (P && !P.alive) || charging || sprint || this.dashT < 0.3 || Input.left || Input.right || Input.hit('KeyQ') || Input.hit('KeyF') || Input.hit('KeyE') || Input.hit('Space') || this.switchT < 0.35) this.inspectY = false;
+    }
+    this.inspectK = (this.inspectK || 0) + (((this.inspect || this.inspectY ? 1 : 0)) - (this.inspectK || 0)) * Math.min(1, dt * 3);
     const ik = this.inspectK;
     const glowPulse = 0.85 + 0.15 * Math.sin(t * 6);
 
@@ -460,6 +467,10 @@ export class Hands {
       x += s * 0.06 * wr; z -= 0.14 * wr; y += 0.05 * wr; rz += s * 0.3 * wr;
       // inspect pose: hands rise toward the middle of the view, palms turned up
       x = x + (s * 0.11 - x) * ik; y += 0.07 * ik; z += 0.02 * ik; rx += 0.75 * ik; rz += -s * 0.35 * ik;
+      if (this.inspectY) { // slow turn: palm up, then roll to show the back of the gauntlet
+        const w = ik * Math.sin(this.inspectT * 1.1 - 0.4);
+        rz += -s * 0.9 * w; ry += s * 0.5 * w; rx += 0.25 * Math.sin(this.inspectT * 0.8) * ik; y += 0.015 * ik;
+      }
       x += Math.sin(t * 9 + s) * 0.003 * ik; y += Math.sin(t * 11.3 + s * 2) * 0.003 * ik;
       // dash, switch, death
       y -= 0.07 * dashK + 0.28 * dip + 0.45 * hide; z += 0.06 * dashK;
