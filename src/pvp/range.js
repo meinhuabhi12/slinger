@@ -14,6 +14,7 @@ import { Input } from '../engine/input.js';
 import { THEMES } from '../player/themes.js';
 import { Pvp } from './pvp.js';
 import { LastDose } from './lastdose.js';
+import { Altars } from './altars.js';
 
 const ME = 1, POP_S = 1.5, SNAP_MS = 50, HIST_MS = 1000;
 const THEME_KEYS = [['Digit1', 'vanguard'], ['Digit2', 'conductor'], ['Digit3', 'warden'], ['Digit4', 'mender'], ['Digit5', 'bulwark']];
@@ -188,7 +189,7 @@ export const Range = {
   // also called when a real match is found while practising (net.js, on 'welcome')
   stop(o = {}) {
     if (!this.on) return;
-    this.on = false; clearInterval(this.timer); this.timer = 0; this.q = [];
+    Altars.clear(); this.on = false; clearInterval(this.timer); this.timer = 0; this.q = [];
     for (const n of nums) n.s.parent?.remove(n.s); nums.length = 0;
     const Net = G.net; Net.local = null;
     Net.resetRoom(); // local fields only: the real socket (and a room it was just put in) are untouched
@@ -252,7 +253,7 @@ export const Range = {
     }
     // dummies to the client as ordinary peers (avatars + red rims)
     const lvl = G.level?.id;
-    G.net.onMessage({ t: 'snap', at: now, players: this.dummies.map((d) => ({ id: d.p.id, k: 1, name: d.p.name, slot: d.p.slot, s: { x: +d.cx.toFixed(2), y: +d.cy.toFixed(2), z: +d.cz.toFixed(2), yaw: Math.atan2(d.cx - (G.player?.pos.x ?? 0), d.cz - (G.player?.pos.z ?? 0)), theme: 'warden', bound: true, hp: Math.round(d.p.pv.hp), max: 100, alive: true, downed: false, lvl: d.shown ? lvl : null } })) });
+    G.net.onMessage({ t: 'snap', at: now, players: this.dummies.map((d) => ({ id: d.p.id, k: 1, name: d.p.name, slot: d.p.slot, s: { x: +d.cx.toFixed(2), y: +d.cy.toFixed(2), z: +d.cz.toFixed(2), yaw: Math.atan2(d.cx - (G.player?.pos.x ?? 0), d.cz - (G.player?.pos.z ?? 0)), theme: 'warden', bound: true, hp: Math.round(d.p.pv.hp), max: 100, alive: true, downed: false, tg: d.lane, lvl: d.shown ? lvl : null } })) });
     this.flush();
   },
   standUp(d) {
@@ -349,7 +350,7 @@ export const Range = {
     this.dpsPeak = Math.max(this.dpsPeak, dps);
     Object.assign(R, { dps: Math.round(dps), dpsPeak: Math.round(this.dpsPeak), dmg: Math.round(S.dmg), shots: S.shots, hits: S.hits, heads: S.heads, ttk: this.ttk, cooldowns: this.fast ? 'fast' : 'real', queued: !!G.lobby && G.lobby.state === 'queue' });
     if (R.lastHit && now - R.lastHit.at > 1500) R.lastHit = null;
-    this.zones(dt);
+    this.zones(dt); Altars.update(dt, this);
     this.drillTick(dt);
   },
   // jump-boost vents and dash pads (map.range.zones): walk onto one and it throws you up / forward
@@ -370,7 +371,7 @@ export const Range = {
   // 0 pick a theme · 1 LMB 5 hits · 2 RMB hit 2 in one blast · 3 Q · 4 F · 5 karma: inject, then rest at the Tree · done
   startDrill() {
     this.drill = { step: 0, n: 0, t: 0, sub: 0 };
-    this.drillShow('Pick a theme: press 1-4 (or tap one)', 0);
+    this.drillShow('Pick a gauntlet: walk up to one of the five altars (or press 1-5)', 0);
   },
   drillShow(text, progress) { if (G.range) G.range.drill = { step: this.drill.step, text, progress, done: false }; },
   drillNext() {
