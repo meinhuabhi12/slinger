@@ -39,7 +39,7 @@ body.touch #minimap{right:calc(env(safe-area-inset-right,0px) + 14vmin)!importan
 #touchUI .tc-knob{background:radial-gradient(circle at 40% 35%,#fff6e4,rgba(232,220,192,.7))!important;box-shadow:0 0 10px rgba(0,0,0,.5)}
 #touchUI .tc-stick.sprint .tc-knob{background:radial-gradient(circle at 40% 35%,#fff,var(--el))!important;box-shadow:0 0 14px var(--el)}
 `;
-const SLOT = { fire: 'lmb', aim: 'rmb', q: 'q', f: 'f' };
+const SLOT = { fire: 'lmb', aim: 'rmb', q: 'q', f: 'f', use: 'e' };
 const LABEL = { fire: 'Fire', aim: 'Aim', q: 'Q', f: 'F', jump: 'Jump', use: 'E', pause: 'II' };
 
 const T = { built: false, theme: undefined, c: {}, qMax: 1, qLast: 0 };
@@ -82,7 +82,7 @@ function tick() {
   const fb = el.querySelector('.tc-btn[data-act=f]'), w = Math.min(100, Math.floor(P.wrath || 0));
   if (fb) setC('fw', w, (v) => { fb.querySelector('.tring').style.setProperty('--f', v + '%'); fb.classList.toggle('ready', v >= 100); });
   const ab = el.querySelector('.tc-btn[data-act=aim]');
-  const cost = { vanguard: 30, conductor: 25, warden: 35, mender: 30 }[th] || 30;
+  const cost = { vanguard: 30, conductor: 25, warden: 35, mender: 30, bulwark: 40 }[th] || 30;
   if (ab) setC('nm', (P.mana ?? 100) < cost, (v) => ab.classList.toggle('nomana', v));
 }
 requestAnimationFrame(tick);

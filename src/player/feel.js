@@ -5,7 +5,7 @@ export const FEEL = {
   // recoil: camera pitch = recoil * pitch rad, decays exp(-decay*dt)
   recoil: { decay: 12, pitch: 0.02 },
   // primary fire kick per element (P.recoil add); primaries never add trauma
-  kick: { ember: 0.8, storm: 0.35, frost: 0.9, tide: 0.4 },
+  kick: { ember: 0.8, storm: 0.35, frost: 0.9, tide: 0.4, earth: 1.1 },
   // Warden Ice Shards: faster and a little stronger (the precise primary)
   shard: { cd: 0.30, dmg: 34 },
   // Conductor Chain Arc: aim cone radius (m) added to enemy hit spheres; was 0.45

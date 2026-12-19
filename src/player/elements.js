@@ -16,6 +16,10 @@ export const ELEMENTS = {
     id: 'tide', name: 'Tide', key: '4', color: [0.3, 0.95, 0.78], hdr: [1.2, 6.5, 4.8], css: '#5ff0c8',
     primary: 'Tide Bolts — light damage, heal allies they touch', secondary: 'Tide Shield — a bubble on an ally (or yourself), 30 mana',
   },
+  earth: {
+    id: 'earth', name: 'Earth', key: '5', color: [0.78, 0.62, 0.32], hdr: [4.6, 3.3, 1.1], css: '#c9a45c',
+    primary: 'Stone Shards — heavy rock shots', secondary: 'Rockfall — a crushing blast, 40 mana',
+  },
 };
 // one element per player now (chosen at the altar); the order is just the HUD's slot order
 export const ELEMENT_ORDER = ['ember', 'storm', 'frost', 'tide'];

@@ -89,7 +89,7 @@ export class Player {
     this.dashCd -= dt;
     // Q belongs to the role's signature skill (spells.js); only the Vanguard's Flame Dash asks for a dash
     if (this.dashReq && this.dashCd <= 0) {
-      this.dashT = 0.18; this.dashCd = 1.1; this.fovT = 0; // feel-2: FOV punch
+      this.dashSpeed = 26; this.dashT = 0.18; this.dashCd = 1.1; this.fovT = 0; // feel-2: FOV punch
       if (len > 0) this.dashDir.set(wx, 0, wz); else this.forward(this.dashDir);
       G.audio.play('dash');
       G.hands?.onDash();
@@ -103,7 +103,7 @@ export class Player {
     if (this.dashT > 0) {
       const d = Math.min(dt, this.dashT);
       this.dashT -= dt; T = dt - d;
-      this.vel.x = this.dashDir.x * 26; this.vel.z = this.dashDir.z * 26;
+      const ds = this.dashSpeed || 26; this.vel.x = this.dashDir.x * ds; this.vel.z = this.dashDir.z * ds;
       mx = this.vel.x * d; mz = this.vel.z * d;
       this.invuln = Math.max(this.invuln, 0.05);
     }

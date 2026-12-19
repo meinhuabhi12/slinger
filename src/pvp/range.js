@@ -16,7 +16,7 @@ import { Pvp } from './pvp.js';
 import { LastDose } from './lastdose.js';
 
 const ME = 1, POP_S = 1.5, SNAP_MS = 50, HIST_MS = 1000;
-const THEME_KEYS = [['Digit1', 'vanguard'], ['Digit2', 'conductor'], ['Digit3', 'warden'], ['Digit4', 'mender']];
+const THEME_KEYS = [['Digit1', 'vanguard'], ['Digit2', 'conductor'], ['Digit3', 'warden'], ['Digit4', 'mender'], ['Digit5', 'bulwark']];
 const qs = () => new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 
 // ---------- dummy layout, worked out from any map's spawns and boxes ----------
