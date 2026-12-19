@@ -19,7 +19,7 @@ export const modesUI = {
     for (const [sel, key] of [['#mdLD', 'lastdose'], ['#mdDuel', 'duel'], ['#md-range', 'range'], ['#md-priv', 'private']]) {
       const a = document.querySelector(sel + ' .md-art'); if (a) Object.assign(a.style, { backgroundImage: `url(${LART.modes[key]})`, backgroundSize: 'cover', backgroundPosition: 'center' });
     }
-    const sel = (mode) => { menus.onMode = mode; saveData('pvpMode', mode); this.render(true); };
+    const sel = (mode) => { menus.onMode = mode; saveData('pvpMode', mode); this.render(true); if (!partyUI.blockPlay()) lobbyUI.queueMode(mode); }; // pick a mode = straight to the queue page
     $('modes').addEventListener('click', (e) => {
       const t = e.target.closest('[data-a]'); if (!t) return;
       e.preventDefault(); G.audio.init(); G.audio.play('ui');
