@@ -18,7 +18,7 @@ import { charOfSlot, charById } from '../player/characters.js';
 import { titleName } from '../pvp/progress.js';
 import { TeamColors } from '../pvp/teamcolors.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-const RIM_BASE = 0.018, HULLS = new Map(); // gameplay 62: enemy rim thickness (m) and merged hull geometry per body shape
+const RIM_BASE = 0.011, HULLS = new Map(); // gameplay 62: enemy rim thickness (m) and merged hull geometry per body shape
 // gameplay 60: rebuild an avatar when its owner's level, title, look or veins change
 const profKey = (s) => `${s.xl || 0}|${s.ti || ''}|${s.lk || ''}|${s.gv ? 1 : 0}|${AvatarModels.version}`; // + a character model finished decoding
 import { Pvp } from '../pvp/pvp.js';
@@ -336,14 +336,14 @@ export const Net = {
         // keep the rim a few pixels thick at range: grow the hull with camera distance
         if (rim && G.camera) {
           const d = Math.hypot(peer.x - G.camera.position.x, peer.z - G.camera.position.z), k = 1 + Math.min(0.6, Math.max(0, d - 6) * 0.025);
-          if (Math.abs(k - (rim.userData.k || 1)) > 0.01) { rim.userData.k = k; rim.userData.u.value = RIM_BASE + (k - 1) * 0.12; }
+          if (Math.abs(k - (rim.userData.k || 1)) > 0.01) { rim.userData.k = k; rim.userData.u.value = RIM_BASE + (k - 1) * 0.07; }
           // #42: past ~8 m the body itself glows faintly in the outline colour, so a dark figure on a dark wall still reads at 25 m
-          const f = Math.min(1, Math.max(0, (d - 8) / 20)) * 0.55;
+          const f = Math.min(1, Math.max(0, (d - 8) / 20)) * 0.12;
           if (Math.abs(f - (rim.userData.f ?? -1)) > 0.02) { rim.userData.f = f; for (const m of rim.userData.body) m.emissive.copy(rim.userData.col).multiplyScalar(f).add(m.userData.e0); }
         }
         if (rim && rim.userData.tc !== TeamColors.version) { rim.userData.tc = TeamColors.version; rim.userData.col.set(TeamColors.foeHex(G.level?.env?.foeOutline)); rim.userData.mat.color.copy(rim.userData.col).multiplyScalar(1.4); rim.userData.f = -1; } // Settings changed
         if (rim) rim.visible = !G.pvp?.spec?.on; // gameplay 61: no enemy outlines while spectating (no info leaks)
-        if (rim && rim.userData.seen !== seen) { const m = rim.userData.mat; m.depthTest = !seen; m.side = seen ? THREE.FrontSide : THREE.BackSide; m.opacity = seen ? 0.7 : 0.95; m.needsUpdate = true; rim.renderOrder = seen ? 40 : 5; rim.userData.seen = seen; }
+        if (rim && rim.userData.seen !== seen) { const m = rim.userData.mat; m.depthTest = !seen; m.side = seen ? THREE.FrontSide : THREE.BackSide; m.opacity = seen ? 0.7 : 0.8; m.needsUpdate = true; rim.renderOrder = seen ? 40 : 5; rim.userData.seen = seen; }
       }
       a.position.y = peer.y + (s.downed || !s.alive ? 0.25 : 0);
       // gameplay 59: a faint bubble while spawn-protected
@@ -355,7 +355,7 @@ export const Net = {
   // red inverted-hull rim around an enemy; drawn through walls while a Static Beacon reveals them
   outline(body) {
     const col = new THREE.Color(TeamColors.foeHex(G.level?.env?.foeOutline)); // gameplay 63: colour-blind team colours
-    const mat = new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(1.4), side: THREE.BackSide, transparent: true, opacity: 0.95, fog: false });
+    const mat = new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(1.4), side: THREE.BackSide, transparent: true, opacity: 0.8, fog: false });
     // the foe's own materials, cloned so teammates' shared materials never get the glow
     const own = new Map();
     body.traverse((m) => { if (m.isMesh && m.material?.isMeshStandardMaterial) { let c = own.get(m.material); if (!c) { c = m.material.clone(); c.userData.e0 = c.emissive.clone(); own.set(m.material, c); } m.material = c; } });
