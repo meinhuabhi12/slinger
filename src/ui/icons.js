@@ -20,7 +20,7 @@ const P = {
     lmb: '<path d="M6 4l2 4-2 4-2-4zM13 8l2 4-2 4-2-4zM19 12l2 4-2 4-2-4z"/>', // ice shards
     rmb: '<path d="M4 20L18 6M18 6l-1 5M18 6l-5 1M15 3l6 6M3 18l3 3"/>', // frost lance
     q: '<path d="M3 20h18M3 20V8h18v12M3 14h18M9 8v6M15 14v6M12 4l-2 4M12 4l2 4"/>', // ice wall
-    f: '<path d="M12 2v20M3 7l18 10M21 7L3 17M9 4l3 2 3-2M9 20l3-2 3 2"/>', // whiteout
+    f: '<circle cx="14" cy="13" r="7"/><path d="M3 8h5M2 12h4M4 16h4M11 9l3 2 3-3M12 15l3-1"/>', // avalanche
   },
   mender: {
     e: '<path d="M3 15c3-3 5 3 9 0s6 3 9 0"/><path d="M3 9c3-3 5 3 9 0s6 3 9 0"/><path d="M12 19v3M9 21l3 1 3-1"/>', // riptide
@@ -35,7 +35,7 @@ P.bulwark = {
   rmb: '<path d="M12 3v6M8 5l2 4M16 5l-2 4"/><path d="M3 21l4-8 3 4 3-6 3 5 5-1"/>', // rockfall
   q: '<path d="M12 2l5 19H7z"/><path d="M3 21h18M9.5 13l2.5 2 2.5-3"/>', // rock spire
   e: '<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M8 11l4-3 4 3M8 15l4-3 4 3"/>', // stone skin
-  f: '<path d="M3 21V9h4v4h3V6h4v7h3V9h4v12z"/><path d="M3 21h18"/>', // bastion
+  f: '<path d="M4 4h16v16H4z"/><path d="M4 9h16M4 15h16M9 4v5M15 9v6M9 15v5"/>', // stone prison
 };
 export function skillIcon(themeId, slot) {
   const d = P[themeId]?.[slot];

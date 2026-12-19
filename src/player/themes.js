@@ -9,11 +9,11 @@ export const THEMES = {
   },
   conductor: {
     id: 'conductor', name: 'Conductor', element: 'storm', job: 'Opens fights and sets up kills',
-    skills: { lmb: 'Chain Arc', rmb: 'Thunderclap (25 mana)', q: 'Static Beacon: reveals foes through walls and marks them for +30% damage', e: 'Arc Snap: chain lightning through up to 3 foes, slowing each', f: 'Tempest: a storm field that stuns everything inside' },
+    skills: { lmb: 'Chain Arc', rmb: 'Thunderclap (25 mana)', q: 'Static Beacon: reveals foes through walls and marks them for +30% damage', e: 'Arc Snap: chain lightning through up to 3 foes, slowing each', f: 'Tempest: a storm field; everything caught in it is stunned for 1.5 s (no moving, casting or shooting)' },
   },
   warden: {
     id: 'warden', name: 'Warden', element: 'frost', job: 'Controls the space',
-    skills: { lmb: 'Ice Shards', rmb: 'Frost Lance (35 mana, hold to charge)', q: 'Ice Wall: raise a wall of ice to block a corridor', e: 'Rime Field: a frost patch that slows enemies standing in it', f: 'Whiteout: freezes everything around you' },
+    skills: { lmb: 'Ice Shards', rmb: 'Frost Lance (35 mana, hold to charge)', q: 'Ice Wall: raise a wall of ice to block a corridor', e: 'Rime Field: a frost patch that slows enemies standing in it', f: 'Avalanche: roll a huge snowball; a centre hit shoves and chills the foe, a glancing hit only slows' },
   },
   mender: {
     id: 'mender', name: 'Mender', element: 'tide', job: 'Keeps the team alive',
@@ -21,7 +21,7 @@ export const THEMES = {
   },
   bulwark: {
     id: 'bulwark', name: 'Bulwark', element: 'earth', job: 'Holds the ground and shapes the cover',
-    skills: { lmb: 'Stone Shards: heavy, slower rock shots', rmb: 'Rockfall (40 mana)', q: 'Rock Spire: a mountain spike erupts where you aim (dodge the warning ring), knocking foes up', e: 'Stone Skin: soak 35 damage for you and nearby allies', f: 'Bastion: a stone fort rises round you and the ground shakes' },
+    skills: { lmb: 'Stone Shards: heavy, slower rock shots', rmb: 'Rockfall (40 mana)', q: 'Rock Spire: a mountain spike erupts where you aim (dodge the warning ring), knocking foes up', e: 'Stone Skin: soak 35 damage for you and nearby allies', f: 'Stone Prison: seal the foe under your crosshair in a 4-walled stone box (breakable, 5 s)' },
   },
 };
 export const THEME_ORDER = ['vanguard', 'conductor', 'warden', 'mender', 'bulwark'];
