@@ -223,6 +223,7 @@ export function makeSky(env) {
     uVortex: { value: env.sky.vortex ?? 0 },
     uFlash: { value: 0 },
     uTime: { value: 0 },
+    uDrift: { value: env.sky.drift ?? 1 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms, side: THREE.BackSide, depthWrite: false, fog: false,
@@ -231,7 +232,7 @@ export function makeSky(env) {
       void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; gl_Position.z = gl_Position.w * 0.99999; }`,
     fragmentShader: /* glsl */`
       uniform vec3 uTop, uHor, uBot, uSunDir, uSunCol, uCloudCol;
-      uniform float uMoon, uClouds, uStars, uVortex, uFlash, uTime;
+      uniform float uMoon, uClouds, uStars, uVortex, uFlash, uTime, uDrift;
       varying vec3 vDir;
       float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -266,7 +267,7 @@ export function makeSky(env) {
         }
         // clouds
         if (uClouds > 0.0 && h > -0.05) {
-          vec2 cp = d.xz / (max(h, 0.0) + 0.12) * 1.3 + vec2(uTime * 0.01, uTime * 0.004);
+          vec2 cp = d.xz / (max(h, 0.0) + 0.12) * 1.3 + vec2(uTime * 0.01, uTime * 0.004) * uDrift;
           float c = fbm(cp);
           c = smoothstep(0.45, 0.8, c) * uClouds * smoothstep(-0.05, 0.25, h);
           vec3 cc = uCloudCol + uSunCol * pow(sd, 4.0) * 0.4;
