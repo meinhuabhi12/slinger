@@ -162,6 +162,7 @@ export const Pvp = {
     }
     if (m.from === pv.me && m.to !== pv.me) {
       G.pvpUI?.hit({ dmg: m.dmg, head: !!m.head, kill: !!m.kill });
+      const tp = G.net.peers.get(m.to); if (tp) { tp.hitUntil = performance.now() + 1000; tp.hitHp = m.hp; } // enemy Life bar for ~1 s
       pv.lastHit = { dmg: m.dmg, part: m.part, kill: m.kill, at: performance.now() };
       if (m.kill) Vo.kill();
     }

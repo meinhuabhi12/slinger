@@ -52,13 +52,13 @@ const CSS = `
 #pvpHit i{position:absolute;left:50%;top:50%;width:3px;height:9px;margin:-4px -1px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
 #pvpHit i:nth-child(1){transform:rotate(45deg) translateY(-10px)}#pvpHit i:nth-child(2){transform:rotate(135deg) translateY(-10px)}
 #pvpHit i:nth-child(3){transform:rotate(225deg) translateY(-10px)}#pvpHit i:nth-child(4){transform:rotate(315deg) translateY(-10px)}
-#pvpHit.on{animation:pvpHm .22s ease-out}
+#pvpHit.on{animation:pvpHm 1s ease-out}
 #pvpHit.head{width:40px;height:40px;margin:-20px}#pvpHit.head i{background:#ffd23a;height:10px;box-shadow:0 0 6px #ffb000}
 #pvpHit.head::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-5px;border:2px solid #ffd23a;transform:rotate(45deg)}
-#pvpHit.head.on{animation:pvpHm .4s ease-out}
+#pvpHit.head.on{animation:pvpHm 1s ease-out}
 #pvpHit.kill i{background:#ff3a2a;height:11px}
 #pvpDmg{position:absolute;left:50%;top:50%}
-#pvpDmg span{position:absolute;font:700 17px/1 Rajdhani,sans-serif;color:#fff;text-shadow:0 1px 3px #000;animation:pvpDn .8s ease-out forwards;white-space:nowrap}
+#pvpDmg span{position:absolute;font:700 17px/1 Rajdhani,sans-serif;color:#fff;text-shadow:0 1px 3px #000;animation:pvpDn 1s ease-out forwards;white-space:nowrap}
 #pvpDmg span.head{color:#ffd23a;font-size:21px}
 #pvpBanner{position:absolute;left:0;right:0;top:24%;text-align:center;font:700 44px/1 Cinzel,serif;letter-spacing:.12em;text-shadow:0 3px 14px #000;opacity:0}
 #pvpBanner small{display:block;font:600 15px/1.4 Rajdhani,sans-serif;letter-spacing:.3em;text-transform:uppercase;opacity:.8;margin-top:8px}
@@ -192,7 +192,7 @@ const CSS = `
 @media (max-height:500px){#pvpSpec{zoom:.8;bottom:80px}#pvpCall{zoom:.75;top:76px}#pvpObj{zoom:.8;top:56px}}
 @keyframes pvpPulse{50%{opacity:.55}}
 @keyframes pvpIn{from{transform:translateX(20px);opacity:0}}
-@keyframes pvpHm{0%{opacity:1;transform:scale(1.35)}100%{opacity:0;transform:scale(1)}}
+@keyframes pvpHm{0%{opacity:1;transform:scale(1.35)}12%{opacity:1;transform:scale(1)}65%{opacity:1}100%{opacity:0}}
 @keyframes pvpDn{0%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-34px) scale(.95)}}
 @keyframes pvpBan{0%{opacity:0;transform:scale(1.1)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 body.pvp #objective,body.pvp #waypoint,body.pvp #locCard,body.pvp #team,body.pvp #allyMarks,body.pvp #altarCard,body.pvp #waitCard,body.pvp #bossbar,body.pvp #compass,body.pvp #subtitle,body.pvp #hint,body.pvp #hitmarker,body.pvp #wrath{display:none!important}
@@ -266,7 +266,7 @@ class PvpUI {
   lock() {
     const m = this.me(); if (!m || m.locked || !this.sel || !this.allowed(this.sel)) return;
     m.locked = true; G.audio?.play('unlock'); this.call('onLock', this.sel);
-    if (window.__slinger?.game?.state === 'playing') Input.lock(); // click/Enter is a user gesture: grab the mouse back for the round
+    if (window.__slinger?.game?.state === 'playing') { this.wantsCursor = false; Input.cursorFree = false; Input.lock(true); } // click/Enter is a user gesture: grab the mouse back for the round
   }
   // ---- game -> UI events ----
   // server-confirmed hit on an enemy: { dmg, head, kill }
@@ -280,7 +280,7 @@ class PvpUI {
     if (dmg > 0) {
       const s = document.createElement('span'); s.className = head ? 'head' : ''; s.textContent = Math.round(dmg);
       s.style.left = (18 + Math.random() * 14) + 'px'; s.style.top = (-30 - Math.random() * 14) + 'px';
-      $('pvpDmg').appendChild(s); setTimeout(() => s.remove(), 850);
+      $('pvpDmg').appendChild(s); setTimeout(() => s.remove(), 1050);
     }
   }
   banner(a, b) { const el = $('pvpBanner'); el.innerHTML = `${esc(a)}${b ? `<small>${esc(b)}</small>` : ''}`; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
@@ -289,11 +289,12 @@ class PvpUI {
   loop() {
     requestAnimationFrame(() => this.loop());
     const P = G.pvp;
-    if (!P) { this.wantsCursor = false; if (this.built && this.on) { $('pvp').classList.add('hide'); document.body.classList.remove('pvp'); this.on = false; } return; }
+    if (!P) { this.wantsCursor = false; Input.cursorFree = false; if (this.built && this.on) { $('pvp').classList.add('hide'); document.body.classList.remove('pvp'); this.on = false; } return; }
     this.build();
     if (!this.on) { $('pvp').classList.remove('hide'); document.body.classList.add('pvp'); this.on = true; this.cache = {}; }
     if (P.phase !== this.phase) this.enter(P.phase, this.phase);
     this.phase = P.phase;
+    if (this.wantsCursor && Input.locked) Input.unlock(); // a late lock (arena finished loading after the pick screen came up) must not keep aim mode
     const show = (id, v) => $(id).classList.toggle('hide', !v);
     const live = P.phase === 'live' || P.phase === 'round';
     show('pvpTop', live); show('pvpFeed', live); show('pvpPick', P.phase === 'pick');
@@ -348,6 +349,9 @@ class PvpUI {
     const P = G.pvp;
     // the pick and match screens need a cursor; wantsCursor stops main.js from pausing on unlock
     this.wantsCursor = ph === 'pick' || ph === 'match';
+    Input.cursorFree = this.wantsCursor;
+    if (this.wantsCursor) Input.lockFailed = false; // an earlier refused re-lock must not leave the cursor steering the view
+    if (ph === 'live' || ph === 'freeze') { if (G.player) G.player.pitch = 0; if (!Input.locked && !Input.touch) window.__slinger?.game?.menus?.lockFallback?.(true); } // round start: level view, and a 'click to capture the mouse' hint if the lock was refused
     if (this.wantsCursor) Input.unlock();
     if (ph === 'pick') this.sel = this.me()?.theme || null;
     if (ph === 'live') { this.alive = null; this.roundFeed = (P.feed || []).reduce((m, f) => Math.max(m, f.id || 0), 0); }

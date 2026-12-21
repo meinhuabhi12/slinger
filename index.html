@@ -387,9 +387,9 @@ body.cine #waitCard{opacity:0!important}
 #awayBar b{color:#ffcf7a;font-weight:700}#awayBar span{font-variant-numeric:tabular-nums;color:#fff}
 body.cine #awayBar{opacity:0!important}
 #hud.themed #wrath{display:none}
-#skills{position:absolute;right:26px;bottom:108px;display:flex;gap:10px;opacity:0;transition:opacity .4s}
+#skills{position:absolute;right:26px;bottom:40px;width:340px;height:340px;pointer-events:none;opacity:0;transition:opacity .4s} /* skill slots sit on an arc round the bottom-right corner; hud.js sets each slot's left/top */
 #hud.themed #skills{opacity:1}
-.sk{position:relative;width:62px;text-align:center}
+.sk{position:absolute;width:62px;text-align:center}
 .sk-box{position:relative;height:54px;border:1px solid rgba(232,220,192,.25);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.35)),rgba(6,4,4,.6);display:grid;place-items:center;overflow:hidden;transform:skewX(-8deg)}
 .sk-box::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 120%,var(--el),transparent 70%);opacity:.35}
 .sk-glyph{position:relative;font:700 15px Rajdhani,sans-serif;letter-spacing:.06em;color:var(--ink);transform:skewX(8deg);text-shadow:0 0 8px var(--el)}
@@ -457,7 +457,7 @@ body.cine #awayBar{opacity:0!important}
 .ac-team .pip.on{background:#9ff0c8;border-color:#9ff0c8;box-shadow:0 0 8px #9ff0c8}
 .ac-team .pip.need{border-style:dashed}
 body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opacity:0!important}
-@media (max-width:700px){#wrath{right:26px;bottom:110px}#skills{bottom:96px}#team{bottom:120px}#subtitle{bottom:150px}#objText{font-size:16px}}
+@media (max-width:700px){#wrath{right:26px;bottom:110px}#skills{bottom:40px}#team{bottom:120px}#subtitle{bottom:150px}#objText{font-size:16px}}
 /* small portal iframes (e.g. 800x450): scale corner HUD by viewport height, smaller minimap, compact subtitles */
 @media (max-height:620px){
   #objective,#vitals,#team,#skills,#elements,#wrath,#compass,#altarCard,#waitCard,#locCard{zoom:.78}
@@ -570,14 +570,14 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
     <kbd>W A S D</kbd><div>Move</div>
     <kbd>Mouse</kbd><div>Aim</div>
     <kbd>Left click</kbd><div>Primary attack (hold to keep firing)</div>
-    <kbd>Right click</kbd><div>Secondary attack (uses Mana)</div>
-    <kbd>Q</kbd><div>Role skill (cooldown)</div>
+        <kbd>Q</kbd><div>Role skill (cooldown)</div>
     <kbd>F</kbd><div>Ultimate (charges with kills and rounds)</div>
     <kbd>G</kbd><div>Inject a serum: lowers your Mana Deviation (Last Dose)</div>
     <kbd>Shift</kbd><div>Sprint</div>
     <kbd>C</kbd><div>Walk (quiet steps, hold)</div>
     <kbd>Space</kbd><div>Jump</div>
-    <kbd>Z</kbd><div>Zoom (hold: narrower view, slower aim)</div>
+    <kbd>Ctrl / V</kbd><div>Crouch (hold: lower, slower, smaller target). Ctrl+W closes the tab, so use V when moving forward</div>
+    <kbd>RMB</kbd><div>Zoom (hold right mouse button: narrower view, slower aim)</div>
     <kbd>Y</kbd><div>Inspect your gauntlets (any action cancels)</div>
     <kbd>Tab</kbd><div>Scoreboard</div>
     <kbd>1 2 3 4</kbd><div>Choose a role on the pick screen (Enter locks in)</div>

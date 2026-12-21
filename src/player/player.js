@@ -5,7 +5,7 @@ import { G } from '../game/ctx.js';
 import { allies } from './themes.js';
 import { Input } from '../engine/input.js';
 
-const EYE = 1.68, RADIUS = 0.38, HEIGHT = 1.8;
+const EYE = 1.68, RADIUS = 0.38, HEIGHT = 1.8, CROUCH_DROP = 0.6; // crouching lowers the eye and the body by 0.6 m
 
 export class Player {
   constructor() {
@@ -39,7 +39,7 @@ export class Player {
     this.updateCamera(0);
   }
   forward(out) { return out.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); }
-  eye(out) { return out.set(this.pos.x, this.pos.y + EYE, this.pos.z); }
+  eye(out) { return out.set(this.pos.x, this.pos.y + EYE - CROUCH_DROP * (this.crouchK || 0), this.pos.z); }
 
   update(dt) {
     const S = G.settings;
@@ -51,8 +51,8 @@ export class Player {
       return;
     }
     // look
-    // hold Z: zoom (narrow FOV, lower sensitivity, eased in and out)
-    const zWant = this.alive && Input.down('KeyZ') && !G.cine?.active ? 1 : 0;
+    // hold right mouse button (touch: the ZOOM button): zoom (narrow FOV, lower sensitivity, eased in and out)
+    const zWant = this.alive && (Input.right || (Input.touch && Input.down('KeyZ'))) && !G.cine?.active ? 1 : 0;
     this.zoomK = (this.zoomK || 0) + (zWant - (this.zoomK || 0)) * Math.min(1, dt * 14);
     const sens = 0.0022 * S.sens * (1 - 0.6 * this.zoomK);
     let dx = Input.dx + Input.edgeTurn(dt), dy = Input.dy;
@@ -83,7 +83,13 @@ export class Player {
     const sprint = Input.down('ShiftLeft') || Input.down('ShiftRight') || Input.sprint;
     // gameplay 65: hold C to walk (quiet footsteps) in PvP; the practice range keeps C for its cooldown toggle
     this.walking = !sprint && !!G.pvp?.on && !G.range && Input.down('KeyC');
-    let maxSpeed = sprint && iz < 0 ? 9.2 : this.walking ? 3.4 : 6.2;
+    // hold Ctrl or V to crouch (PvP): lower eye and hitbox, slow. Stays down while there is no room to stand.
+    const want = this.alive && !!G.pvp?.on && (Input.down('ControlLeft') || Input.down('ControlRight') || Input.down('KeyV'));
+    const noRoom = (this.crouchK || 0) > 0.5 && G.world.ceilingAt(this.pos.x, this.pos.z, this.pos.y + 0.5) < this.pos.y + HEIGHT;
+    this.crouching = want || (!!this.crouching && this.alive && noRoom);
+    this.crouchK = (this.crouchK || 0) + ((this.crouching ? 1 : 0) - (this.crouchK || 0)) * Math.min(1, dt * 14);
+    const H = HEIGHT - CROUCH_DROP * this.crouchK;
+    let maxSpeed = this.crouching ? 3.0 : sprint && iz < 0 ? 9.2 : this.walking ? 3.4 : 6.2;
     if (G.spells && G.spells.charging) maxSpeed *= 0.6;
     this.inWater = this.pos.y < G.world.waterLevel - 0.15;
     if (this.inWater) maxSpeed *= 0.62;
@@ -135,12 +141,13 @@ export class Player {
     const steps = Math.max(1, Math.ceil(Math.hypot(hx, hz) / 0.25));
     for (let i = 0; i < steps; i++) {
       this.pos.x += hx / steps; this.pos.z += hz / steps;
-      G.world.collide(this.pos, RADIUS, this.pos.y, HEIGHT, 0.55);
+      G.world.collide(this.pos, RADIUS, this.pos.y, HEIGHT - CROUCH_DROP * (this.crouchK || 0), 0.55);
     }
     // vertical
     this.pos.y += (vy0 + this.vel.y) / 2 * dt; // exact under constant gravity
     const ceil = G.world.ceilingAt(this.pos.x, this.pos.z, this.pos.y + 0.5);
-    if (this.pos.y + HEIGHT > ceil) { this.pos.y = ceil - HEIGHT; if (this.vel.y > 0) this.vel.y = 0; }
+    const Hc = HEIGHT - CROUCH_DROP * (this.crouchK || 0);
+    if (this.pos.y + Hc > ceil) { this.pos.y = ceil - Hc; if (this.vel.y > 0) this.vel.y = 0; }
     const gh = G.world.groundHeight(this.pos.x, this.pos.z, this.pos.y + 0.05, 0.55);
     const wasGround = this.onGround;
     if (this.pos.y <= gh + 0.001) {
@@ -186,7 +193,7 @@ export class Player {
     const bob = Math.sin(this.bobPhase * 2) * 0.045 * this.bobAmt;
     const sway = Math.cos(this.bobPhase) * 0.03 * this.bobAmt;
     const deathDrop = this.alive ? 0 : -1.2;
-    cam.position.set(this.pos.x + Math.cos(this.yaw) * sway, this.pos.y + EYE + bob - this.landT * 0.18 + deathDrop, this.pos.z - Math.sin(this.yaw) * sway);
+    cam.position.set(this.pos.x + Math.cos(this.yaw) * sway, this.pos.y + EYE - CROUCH_DROP * (this.crouchK || 0) + bob - this.landT * 0.18 + deathDrop, this.pos.z - Math.sin(this.yaw) * sway);
     cam.rotation.order = 'YXZ';
     cam.rotation.y = this.yaw + shX + this.recoilYaw;
     cam.rotation.x = this.pitch + shY + this.recoil * FEEL.recoil.pitch;

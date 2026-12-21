@@ -56,12 +56,13 @@ function rayCapsule(o, d, x, z, y0, y1, r, maxT) {
   return best;
 }
 // a player's hitboxes at feet position s: head sphere, body capsule, legs capsule
+const BODY_K = 1.12; // players are drawn 12% bigger (src/net/net.js PLAYER_SCALE); the hitboxes grow with them
 function hitPlayer(o, d, s, maxT) {
   let best = null;
-  const test = (t, part) => { if (t != null && (!best || t < best.t)) best = { t, part }; };
-  test(raySphere(o, d, [s.x, s.y + 1.6, s.z], 0.15, maxT), 'head');
-  test(rayCapsule(o, d, s.x, s.z, s.y + 1.0, s.y + 1.38, 0.25, maxT), 'body');
-  test(rayCapsule(o, d, s.x, s.z, s.y + 0.18, s.y + 0.85, 0.19, maxT), 'legs');
+  const K = BODY_K, V = s.cr ? 0.72 : 1, test = (t, part) => { if (t != null && (!best || t < best.t)) best = { t, part }; };
+  test(raySphere(o, d, [s.x, s.y + 1.6 * K * V, s.z], 0.15 * K, maxT), 'head');
+  test(rayCapsule(o, d, s.x, s.z, s.y + 1.0 * K * V, s.y + 1.38 * K * V, 0.25 * K, maxT), 'body');
+  test(rayCapsule(o, d, s.x, s.z, s.y + 0.18 * K * V, s.y + 0.85 * K * V, 0.19 * K, maxT), 'legs');
   return best;
 }
 // oriented wall (Ice Wall): box of len x h x th centred at (x, z), rotated by yaw about y
@@ -172,7 +173,7 @@ class Match {
     // The Crucible (Lava): falling into the pit is instant elimination (self-inflicted, shown like the ring: no killer)
     if (this.map.lavaY != null && s.y < this.map.lavaY && pv.alive && this.phase === 'live') this.damage(p, p, 9999, 'body', 'ring');
     const h = this.hist.get(p.id) || [];
-    h.push({ t: now, x: s.x, y: s.y, z: s.z });
+    h.push({ t: now, x: s.x, y: s.y, z: s.z, cr: s.cr ? 1 : 0 });
     while (h.length && h[0].t < now - HIST_MS) h.shift();
     this.hist.set(p.id, h);
     return s;
@@ -182,9 +183,15 @@ class Match {
     const h = this.hist.get(id); if (!h || !h.length) return null;
     if (t <= h[0].t) return h[0];
     for (let i = h.length - 1; i > 0; i--) {
-      if (h[i - 1].t <= t) { const a = h[i - 1], b = h[i], k = (t - a.t) / Math.max(1, b.t - a.t); return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k }; }
+      if (h[i - 1].t <= t) { const a = h[i - 1], b = h[i], k = (t - a.t) / Math.max(1, b.t - a.t); return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, cr: a.cr }; }
     }
     return h[h.length - 1];
+  }
+  // diagnostics for online play: how far back a shooter's shots rewind (about RTT + 100 ms) and how often that hits the cap
+  lagLog(p, at, tv) {
+    const L = p.pv.lag || (p.pv.lag = { n: 0, cap: 0, sum: 0 }), now = Date.now(), raw = now - (Number(at) || now);
+    L.n++; L.sum += raw; if (raw > TUNE.rewindCapMs) L.cap++;
+    if (L.n % 20 === 0) { console.log(`[${this.room.code}] ${p.name} shots: avg rewind ${Math.round(L.sum / L.n)} ms, ${L.cap}/${L.n} past the ${TUNE.rewindCapMs} ms cap`); }
   }
   viewTime(at) { const now = Date.now(); return Math.max(now - TUNE.rewindCapMs, Math.min(now, Number(at) || now)); }
   // the shooter's eye, trusting the client only if it is near where we last saw them
@@ -242,6 +249,7 @@ class Match {
     const o = this.origin(p, m.o), d = this.dir(m.d); if (!o || !d) return;
     this.io.broadcast(this.room, { t: 'pvfx', from: p.id, a: 'shot', o, d }, p);
     const tv = this.viewTime(m.at);
+    this.lagLog(p, m.at, tv);
     const wallT = rayWorld(o, d, w.range, this.liveWalls(), this.map);
     let best = null;
     for (const q of this.players()) {
@@ -910,6 +918,7 @@ class Match {
     const idx = { A: 0, B: 0 };
     for (const p of this.players()) {
       const side = this.side(p.team), list = this.map.spawns[side], sp = list[idx[side]++ % list.length];
+      console.log(`[${this.room.code}] round ${this.round} spawn: ${p.name} team ${p.team} side ${side} at ${sp[0]},${sp[1]}`);
       p.pv.spawn = { x: sp[0], z: sp[1] }; p.pv.good = { t: Date.now(), x: sp[0], y: 0, z: sp[1] };
       this.hist.set(p.id, [{ t: Date.now(), x: sp[0], y: 0, z: sp[1] }]);
       this.io.send(p.ws, { t: 'pvspawn', x: sp[0], z: sp[1], yaw: sp[2], side, theme: p.pv.theme, max: this.hpMax });

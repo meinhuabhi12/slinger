@@ -19,7 +19,8 @@ import { charOfSlot, charById } from '../player/characters.js';
 import { titleName } from '../pvp/progress.js';
 import { TeamColors } from '../pvp/teamcolors.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-const RIM_BASE = 0.011, HULLS = new Map(); // gameplay 62: enemy rim thickness (m) and merged hull geometry per body shape
+const PLAYER_SCALE = 1.12;
+const RIM_BASE = 0.006, HULLS = new Map(); // gameplay 62: enemy rim thickness (m) and merged hull geometry per body shape
 // gameplay 60: rebuild an avatar when its owner's level, title, look or veins change
 const profKey = (s) => `${s.xl || 0}|${s.ti || ''}|${s.lk || ''}|${s.gv ? 1 : 0}|${s.tg || ''}|${AvatarModels.version}`; // + a character model finished decoding
 import { Pvp } from '../pvp/pvp.js';
@@ -268,7 +269,7 @@ export const Net = {
         theme: G.spells?.theme?.id || null, bound: !!(G.spells?.bound && G.spells?.theme),
         hp: Math.round(P.health), max: P.maxHealth, downed: !!P.downed, alive: !!P.alive,
         bleed: P.downed ? Math.ceil(P.bleed) : 0, sh: Math.round(P.shield || 0),
-        lvl: G.level?.id || null, bench: !!G.pvp?.benched,
+        lvl: G.level?.id || null, bench: !!G.pvp?.benched, cr: P.crouching ? 1 : 0,
         ...(G.locker?.netProfile() || {}), // gameplay 60: XP level, title, avatar look, gold veins
       }, dt);
     }
@@ -336,19 +337,27 @@ export const Net = {
       a.rotation.y = peer.yaw + Math.PI; // the sleeper model faces +z, the player looks along -z
       // downed teammates lie on the floor
       a.rotation.x = s.downed || !s.alive ? -Math.PI / 2 : 0;
+      if (!s.tg) { const ty = PLAYER_SCALE * (s.cr ? 0.72 : 1); a.scale.y += (ty - a.scale.y) * Math.min(1, dt * 14); } // crouched pose: squashed body (same for everyone)
       if (peer.foe) {
+        // Life bar over an enemy I just hit (about 1 s). Depth-tested, so it is hidden behind walls like the body: no wall-hack.
+        const hb = a.getObjectByName('hpbar');
+        if (hb) {
+          const on = performance.now() < (peer.hitUntil || 0);
+          hb.visible = on;
+          if (on) { const f = Math.max(0, Math.min(1, (peer.hitHp ?? 1) / (G.pvp?.hpMax || 100))), fill = hb.children[1]; fill.scale.x = Math.max(0.001, 1.2 * f); fill.position.x = -0.6 + 0.6 * f; }
+        }
         const rim = a.getObjectByName('rim'), seen = !!G.pvp?.revealed?.includes(peer.id);
         // keep the rim a few pixels thick at range: grow the hull with camera distance
         if (rim && G.camera) {
           const d = Math.hypot(peer.x - G.camera.position.x, peer.z - G.camera.position.z), k = 1 + Math.min(0.6, Math.max(0, d - 6) * 0.025);
-          if (Math.abs(k - (rim.userData.k || 1)) > 0.01) { rim.userData.k = k; rim.userData.u.value = RIM_BASE + (k - 1) * 0.07; }
+          if (Math.abs(k - (rim.userData.k || 1)) > 0.01) { rim.userData.k = k; rim.userData.u.value = RIM_BASE + (k - 1) * 0.04; }
           // #42: past ~8 m the body itself glows faintly in the outline colour, so a dark figure on a dark wall still reads at 25 m
           const f = Math.min(1, Math.max(0, (d - 8) / 20)) * 0.12;
           if (Math.abs(f - (rim.userData.f ?? -1)) > 0.02) { rim.userData.f = f; for (const m of rim.userData.body) m.emissive.copy(rim.userData.col).multiplyScalar(f).add(m.userData.e0); }
         }
         if (rim && rim.userData.tc !== TeamColors.version) { rim.userData.tc = TeamColors.version; rim.userData.col.set(TeamColors.foeHex(G.level?.env?.foeOutline)); rim.userData.mat.color.copy(rim.userData.col).multiplyScalar(1.4); rim.userData.f = -1; } // Settings changed
         if (rim) rim.visible = !G.pvp?.spec?.on; // gameplay 61: no enemy outlines while spectating (no info leaks)
-        if (rim && rim.userData.seen !== seen) { const m = rim.userData.mat; m.depthTest = !seen; m.side = seen ? THREE.FrontSide : THREE.BackSide; m.opacity = seen ? 0.7 : 0.8; m.needsUpdate = true; rim.renderOrder = seen ? 40 : 5; rim.userData.seen = seen; }
+        if (rim && rim.userData.seen !== seen) { const m = rim.userData.mat; m.depthTest = !seen; m.side = seen ? THREE.FrontSide : THREE.BackSide; m.opacity = seen ? 0.7 : 0.55; m.needsUpdate = true; rim.renderOrder = seen ? 40 : 5; rim.userData.seen = seen; }
       }
       a.position.y = peer.y + (s.downed || !s.alive ? 0.25 : 0);
       // gameplay 59: a faint bubble while spawn-protected
@@ -360,7 +369,7 @@ export const Net = {
   // red inverted-hull rim around an enemy; drawn through walls while a Static Beacon reveals them
   outline(body) {
     const col = new THREE.Color(TeamColors.foeHex(G.level?.env?.foeOutline)); // gameplay 63: colour-blind team colours
-    const mat = new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(1.4), side: THREE.BackSide, transparent: true, opacity: 0.8, fog: false });
+    const mat = new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(1.4), side: THREE.BackSide, transparent: true, opacity: 0.55, fog: false });
     // the foe's own materials, cloned so teammates' shared materials never get the glow
     const own = new Map();
     body.traverse((m) => { if (m.isMesh && m.material?.isMeshStandardMaterial) { let c = own.get(m.material); if (!c) { c = m.material.clone(); c.userData.e0 = c.emissive.clone(); own.set(m.material, c); } m.material = c; } });
@@ -381,6 +390,7 @@ export const Net = {
     peer.avatar?.parent?.remove(peer.avatar);
     const el = ELEMENTS[THEMES[peer.s.theme]?.element] || null;
     const g = new THREE.Group();
+    if (!peer.s.tg) g.scale.setScalar(PLAYER_SCALE); // players are drawn a little bigger so they read against the outline; the server's hitboxes use the same factor
     // gameplay 60: the avatar look they picked in the Locker (else their room slot's character); gold veins at level 40
     const ch = charById(peer.s.lk) || charOfSlot(peer.slot), look = ch.look || {};
     // the character model (tools/blender/characters.py); the old procedural body until it has decoded
@@ -398,12 +408,19 @@ export const Net = {
     const lv = peer.s.xl > 0 ? `${Math.min(40, peer.s.xl | 0)} · ` : '', ttl = titleName(peer.s.ti);
     if (!foe && G.pvp?.on && ttl) { x.font = '600 16px Rajdhani, sans-serif'; x.fillStyle = peer.s.ti === 'slinger' ? '#ffd27a' : '#c8d4e0'; x.fillText(ttl, 128, 52); x.font = 'bold 24px Rajdhani, sans-serif'; x.fillStyle = TeamColors.allyCss(); }
     if (!foe) x.fillText(G.pvp?.on ? `${lv}${peer.name}${peer.s.theme ? ' · ' + THEMES[peer.s.theme].name : ''}` : `${charOfSlot(peer.slot).name} (${peer.name})${peer.s.theme ? ' · ' + THEMES[peer.s.theme].name : ''}`, 128, G.pvp?.on && ttl ? 30 : 42);
-    if (foe) g.add(this.outline(body));
+    if (foe) {
+      g.add(this.outline(body));
+      const mk = (c, w, o) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })); s.scale.set(w, 0.09, 1); return s; };
+      const bar = new THREE.Group(); bar.name = 'hpbar'; bar.position.y = 2.15; bar.visible = false;
+      const bg = mk(0x120808, 1.28, 0.8), fill = mk(0xe03a2a, 1.2, 1); fill.renderOrder = 31; bg.renderOrder = 30;
+      bar.add(bg, fill); g.add(bar);
+    }
     peer.foe = !!foe;
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
     tag.scale.set(1.6, 0.4, 1); tag.position.y = 2.15; tag.renderOrder = 30;
-    if (!peer.s.tg) g.add(tag); // range targets carry no name tag
+    if (!peer.s.tg && !foe) g.add(tag); // enemies get no tag: an empty dark plate drawn on top would show their position through walls
+    // range targets carry no name tag
     peer.avatar = g; peer.avatarTheme = peer.s.theme; peer.avatarProf = profKey(peer.s);
     G.levelRoot.add(g);
   },
