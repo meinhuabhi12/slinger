@@ -56,12 +56,13 @@ function rayCapsule(o, d, x, z, y0, y1, r, maxT) {
   return best;
 }
 // a player's hitboxes at feet position s: head sphere, body capsule, legs capsule
+const BODY_K = 1.12; // players are drawn 12% bigger (src/net/net.js PLAYER_SCALE); the hitboxes grow with them
 function hitPlayer(o, d, s, maxT) {
   let best = null;
-  const test = (t, part) => { if (t != null && (!best || t < best.t)) best = { t, part }; };
-  test(raySphere(o, d, [s.x, s.y + 1.6, s.z], 0.15, maxT), 'head');
-  test(rayCapsule(o, d, s.x, s.z, s.y + 1.0, s.y + 1.38, 0.25, maxT), 'body');
-  test(rayCapsule(o, d, s.x, s.z, s.y + 0.18, s.y + 0.85, 0.19, maxT), 'legs');
+  const K = BODY_K, test = (t, part) => { if (t != null && (!best || t < best.t)) best = { t, part }; };
+  test(raySphere(o, d, [s.x, s.y + 1.6 * K, s.z], 0.15 * K, maxT), 'head');
+  test(rayCapsule(o, d, s.x, s.z, s.y + 1.0 * K, s.y + 1.38 * K, 0.25 * K, maxT), 'body');
+  test(rayCapsule(o, d, s.x, s.z, s.y + 0.18 * K, s.y + 0.85 * K, 0.19 * K, maxT), 'legs');
   return best;
 }
 // oriented wall (Ice Wall): box of len x h x th centred at (x, z), rotated by yaw about y
