@@ -87,8 +87,9 @@ export const LocalMatch = {
     const now = Date.now(), dt = Math.min(0.25, this.lastTick ? (now - this.lastTick) / 1000 : TICK_MS / 1000); this.lastTick = now;
     for (const b of this.bots) { try { Bots.step(M, b, (p, m) => this.act(p, m), now, dt); } catch (e) { console.error('bot', e); } }
     M.tick(now);
+    // lvl: net.js only draws a peer while its lvl matches the loaded arena (without it the bots were invisible)
     // everyone else as ordinary peers (avatars, rims): full state every snap (a few dozen bytes each, in memory)
-    G.net.onMessage({ t: 'snap', at: now, players: this.bots.filter((b) => b.state && b.state.x != null).map((b) => ({ id: b.id, k: 1, name: b.name, slot: b.slot, s: { ...b.state, hp: Math.round(b.pv?.hp ?? 100), max: M.hpMax, alive: !!b.pv?.alive }, r: 0 })) });
+    G.net.onMessage({ t: 'snap', at: now, players: this.bots.filter((b) => b.state && b.state.x != null).map((b) => ({ id: b.id, k: 1, name: b.name, slot: b.slot, s: { ...b.state, hp: Math.round(b.pv?.hp ?? 100), max: M.hpMax, alive: !!b.pv?.alive, downed: false, lvl: G.level?.id || null }, r: 0 })) });
     this.flush();
   },
 };

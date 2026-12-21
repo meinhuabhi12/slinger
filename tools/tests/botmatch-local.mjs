@@ -33,6 +33,15 @@ for (const [mode, n] of [['1v1', 2], ['3v3', 6]]) {
   const moved = r.moved.filter((p, i) => p0[i] && Math.hypot(p[0] - p0[i][0], p[1] - p0[i][1]) > 1).length;
   ok(r.peers === n - 1 && moved >= 1, `${mode}: ${r.peers} bots visible and walking (${moved} moved)`);
   ok(r.hurt > 0 || mode === '1v1', `${mode}: fighting started (${r.hurt} hurt)`);
+  // the bots must be drawn: their proxies render and are in the scene (invisible-bots regression)
+  const vis = await ev(() => { const G = window.__slinger.G; return [...G.net.peers.values()].filter((p) => p.avatar && p.avatar.visible !== false && p.avatar.parent).length; });
+  ok(vis === n - 1, `${mode}: ${vis}/${n - 1} bot bodies are in the scene`);
+  if (mode === '3v3') { await page.setViewportSize({ width: 960, height: 540 });
+    await ev(() => { document.getElementById('ctlFirst')?.remove(); for (const e of document.querySelectorAll('div')) if (/^HELD BY|^CLAIM THE TREE/i.test(e.textContent.trim()) && e.children.length < 3) e.style.display = 'none'; // banners cover the bodies in the screenshot
+      const G = window.__slinger.G, o = [...G.net.peers.values()][0]; // stand 7 m from a bot, facing it
+      const dx = G.player.pos.x - o.s.x, dz = G.player.pos.z - o.s.z, L = Math.hypot(dx, dz) || 1, x = o.s.x + dx / L * 7, z = o.s.z + dz / L * 7;
+      G.player.spawn(x, z, Math.atan2(-(o.s.x - x), -(o.s.z - z))); });
+    await page.waitForTimeout(1500); await page.screenshot({ path: process.env.SHOT || '/tmp/botmatch-3v3.png' }); }
   await ev(() => window.__slinger.G.pvp.onLeave());
   await page.waitForFunction(() => window.__slinger.game.state === 'menu' && !window.__slinger.G.pvp, null, { timeout: 20000 });
   ok(await ev(() => !window.__slinger.G.net.local), `${mode}: leave goes back to the menu`);
