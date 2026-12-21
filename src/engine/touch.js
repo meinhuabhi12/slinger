@@ -21,10 +21,11 @@ const BTNS = [
   ['f', 'F', 36, 20, 11],
   ['use', 'E', 4, 52, 10],
   ['serum', 'G', 18, 44, 10], // Last Dose serum (hidden outside it)
+  ['crouch', 'DUCK', 4, 50, 9], // hold to crouch
   ['zoom', 'ZOOM', 30, 40, 9], // hold to zoom (desktop: right mouse button)
   ['pause', 'II', 3, 0, 8],
 ];
-const KEY = { jump: 'Space', q: 'KeyQ', f: 'KeyF', use: 'KeyE', serum: 'KeyG', zoom: 'KeyZ' };
+const KEY = { jump: 'Space', q: 'KeyQ', f: 'KeyF', use: 'KeyE', serum: 'KeyG', zoom: 'KeyZ', crouch: 'KeyV' };
 
 // hint text written for keyboard + mouse, said the touch way (only on touch devices)
 const WORDS = [

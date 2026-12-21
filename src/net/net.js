@@ -269,7 +269,7 @@ export const Net = {
         theme: G.spells?.theme?.id || null, bound: !!(G.spells?.bound && G.spells?.theme),
         hp: Math.round(P.health), max: P.maxHealth, downed: !!P.downed, alive: !!P.alive,
         bleed: P.downed ? Math.ceil(P.bleed) : 0, sh: Math.round(P.shield || 0),
-        lvl: G.level?.id || null, bench: !!G.pvp?.benched,
+        lvl: G.level?.id || null, bench: !!G.pvp?.benched, cr: P.crouching ? 1 : 0,
         ...(G.locker?.netProfile() || {}), // gameplay 60: XP level, title, avatar look, gold veins
       }, dt);
     }
@@ -337,6 +337,7 @@ export const Net = {
       a.rotation.y = peer.yaw + Math.PI; // the sleeper model faces +z, the player looks along -z
       // downed teammates lie on the floor
       a.rotation.x = s.downed || !s.alive ? -Math.PI / 2 : 0;
+      if (!s.tg) { const ty = PLAYER_SCALE * (s.cr ? 0.72 : 1); a.scale.y += (ty - a.scale.y) * Math.min(1, dt * 14); } // crouched pose: squashed body (same for everyone)
       if (peer.foe) {
         // Life bar over an enemy I just hit (about 1 s). Depth-tested, so it is hidden behind walls like the body: no wall-hack.
         const hb = a.getObjectByName('hpbar');

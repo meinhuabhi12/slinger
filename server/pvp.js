@@ -59,10 +59,10 @@ function rayCapsule(o, d, x, z, y0, y1, r, maxT) {
 const BODY_K = 1.12; // players are drawn 12% bigger (src/net/net.js PLAYER_SCALE); the hitboxes grow with them
 function hitPlayer(o, d, s, maxT) {
   let best = null;
-  const K = BODY_K, test = (t, part) => { if (t != null && (!best || t < best.t)) best = { t, part }; };
-  test(raySphere(o, d, [s.x, s.y + 1.6 * K, s.z], 0.15 * K, maxT), 'head');
-  test(rayCapsule(o, d, s.x, s.z, s.y + 1.0 * K, s.y + 1.38 * K, 0.25 * K, maxT), 'body');
-  test(rayCapsule(o, d, s.x, s.z, s.y + 0.18 * K, s.y + 0.85 * K, 0.19 * K, maxT), 'legs');
+  const K = BODY_K, V = s.cr ? 0.72 : 1, test = (t, part) => { if (t != null && (!best || t < best.t)) best = { t, part }; };
+  test(raySphere(o, d, [s.x, s.y + 1.6 * K * V, s.z], 0.15 * K, maxT), 'head');
+  test(rayCapsule(o, d, s.x, s.z, s.y + 1.0 * K * V, s.y + 1.38 * K * V, 0.25 * K, maxT), 'body');
+  test(rayCapsule(o, d, s.x, s.z, s.y + 0.18 * K * V, s.y + 0.85 * K * V, 0.19 * K, maxT), 'legs');
   return best;
 }
 // oriented wall (Ice Wall): box of len x h x th centred at (x, z), rotated by yaw about y
@@ -173,7 +173,7 @@ class Match {
     // The Crucible (Lava): falling into the pit is instant elimination (self-inflicted, shown like the ring: no killer)
     if (this.map.lavaY != null && s.y < this.map.lavaY && pv.alive && this.phase === 'live') this.damage(p, p, 9999, 'body', 'ring');
     const h = this.hist.get(p.id) || [];
-    h.push({ t: now, x: s.x, y: s.y, z: s.z });
+    h.push({ t: now, x: s.x, y: s.y, z: s.z, cr: s.cr ? 1 : 0 });
     while (h.length && h[0].t < now - HIST_MS) h.shift();
     this.hist.set(p.id, h);
     return s;
@@ -183,7 +183,7 @@ class Match {
     const h = this.hist.get(id); if (!h || !h.length) return null;
     if (t <= h[0].t) return h[0];
     for (let i = h.length - 1; i > 0; i--) {
-      if (h[i - 1].t <= t) { const a = h[i - 1], b = h[i], k = (t - a.t) / Math.max(1, b.t - a.t); return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k }; }
+      if (h[i - 1].t <= t) { const a = h[i - 1], b = h[i], k = (t - a.t) / Math.max(1, b.t - a.t); return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, cr: a.cr }; }
     }
     return h[h.length - 1];
   }
