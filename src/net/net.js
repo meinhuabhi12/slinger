@@ -337,6 +337,13 @@ export const Net = {
       // downed teammates lie on the floor
       a.rotation.x = s.downed || !s.alive ? -Math.PI / 2 : 0;
       if (peer.foe) {
+        // Life bar over an enemy I just hit (about 1 s). Depth-tested, so it is hidden behind walls like the body: no wall-hack.
+        const hb = a.getObjectByName('hpbar');
+        if (hb) {
+          const on = performance.now() < (peer.hitUntil || 0);
+          hb.visible = on;
+          if (on) { const f = Math.max(0, Math.min(1, (peer.hitHp ?? 1) / (G.pvp?.hpMax || 100))), fill = hb.children[1]; fill.scale.x = Math.max(0.001, 1.2 * f); fill.position.x = -0.6 + 0.6 * f; }
+        }
         const rim = a.getObjectByName('rim'), seen = !!G.pvp?.revealed?.includes(peer.id);
         // keep the rim a few pixels thick at range: grow the hull with camera distance
         if (rim && G.camera) {
@@ -398,7 +405,13 @@ export const Net = {
     const lv = peer.s.xl > 0 ? `${Math.min(40, peer.s.xl | 0)} · ` : '', ttl = titleName(peer.s.ti);
     if (!foe && G.pvp?.on && ttl) { x.font = '600 16px Rajdhani, sans-serif'; x.fillStyle = peer.s.ti === 'slinger' ? '#ffd27a' : '#c8d4e0'; x.fillText(ttl, 128, 52); x.font = 'bold 24px Rajdhani, sans-serif'; x.fillStyle = TeamColors.allyCss(); }
     if (!foe) x.fillText(G.pvp?.on ? `${lv}${peer.name}${peer.s.theme ? ' · ' + THEMES[peer.s.theme].name : ''}` : `${charOfSlot(peer.slot).name} (${peer.name})${peer.s.theme ? ' · ' + THEMES[peer.s.theme].name : ''}`, 128, G.pvp?.on && ttl ? 30 : 42);
-    if (foe) g.add(this.outline(body));
+    if (foe) {
+      g.add(this.outline(body));
+      const mk = (c, w, o) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })); s.scale.set(w, 0.09, 1); return s; };
+      const bar = new THREE.Group(); bar.name = 'hpbar'; bar.position.y = 2.15; bar.visible = false;
+      const bg = mk(0x120808, 1.28, 0.8), fill = mk(0xe03a2a, 1.2, 1); fill.renderOrder = 31; bg.renderOrder = 30;
+      bar.add(bg, fill); g.add(bar);
+    }
     peer.foe = !!foe;
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
