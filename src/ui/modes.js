@@ -28,7 +28,7 @@ export const modesUI = {
       else if (a === 'duel') sel('1v1');
       else if (a === 'range') lobbyUI.startRange();
       else if (a === 'private') { menus.back = 'modes'; menus.privMode = LD.includes(menus.onMode) || menus.onMode === '1v1' ? menus.onMode : '3v3'; menus.renderOnline(); menus.show('online'); }
-      else if (a === 'bots') { if (lobbyUI.isOffline()) G.hud?.toast('Bots need the Slinger server. Open the game from the server link.'); else if (!partyUI.blockPlay()) G.lobbyApi?.botMatch(LD.includes(menus.onMode) || menus.onMode === '1v1' ? menus.onMode : '3v3'); }
+      else if (a === 'bots') { if (!partyUI.blockPlay()) G.lobbyApi?.botMatch(LD.includes(menus.onMode) || menus.onMode === '1v1' ? menus.onMode : '3v3'); }
       else if (a === 'find') this.find();
       else if (a === 'home') menus.show('menu');
       else if (a === 'locker') { menus.back = 'modes'; menus.show('locker'); lockerUI.open(); }
@@ -55,6 +55,6 @@ export const modesUI = {
     $('mdLD').classList.toggle('on', LD.includes(mode)); $('mdDuel').classList.toggle('on', mode === '1v1');
     document.querySelectorAll('#mdLD [data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
     $('mdQMode').textContent = off ? 'Server offline · solo practice' : LABEL[mode]; $('mdQTime').textContent = q ? mmss(L.queue?.elapsed) : '--:--';
-    $('mdFind').textContent = off ? 'ENTER PRACTICE RANGE' : q ? 'CANCEL SEARCH' : 'FIND MATCH (QUICK QUEUE)'; $('mdFind').classList.toggle('cancel', !!q); $('mdBots').style.display = q ? 'none' : ''; $('mdBots').textContent = off ? 'PLAY VS BOTS · NEEDS SERVER' : 'PLAY VS BOTS'; $('mdBots').classList.toggle('off', off);
+    $('mdFind').textContent = off ? 'ENTER PRACTICE RANGE' : q ? 'CANCEL SEARCH' : 'FIND MATCH (QUICK QUEUE)'; $('mdFind').classList.toggle('cancel', !!q); $('mdBots').style.display = q ? 'none' : ''; 
   },
 };
