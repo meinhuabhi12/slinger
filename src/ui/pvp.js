@@ -350,6 +350,8 @@ class PvpUI {
     // the pick and match screens need a cursor; wantsCursor stops main.js from pausing on unlock
     this.wantsCursor = ph === 'pick' || ph === 'match';
     Input.cursorFree = this.wantsCursor;
+    if (this.wantsCursor) Input.lockFailed = false; // an earlier refused re-lock must not leave the cursor steering the view
+    if (ph === 'live' || ph === 'freeze') { if (G.player) G.player.pitch = 0; if (!Input.locked && !Input.touch) window.__slinger?.game?.menus?.lockFallback?.(true); } // round start: level view, and a 'click to capture the mouse' hint if the lock was refused
     if (this.wantsCursor) Input.unlock();
     if (ph === 'pick') this.sel = this.me()?.theme || null;
     if (ph === 'live') { this.alive = null; this.roundFeed = (P.feed || []).reduce((m, f) => Math.max(m, f.id || 0), 0); }

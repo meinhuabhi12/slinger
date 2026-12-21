@@ -30,7 +30,7 @@ export const Input = {
         const mx = e.movementX || 0, my = e.movementY || 0;
         // Chrome occasionally reports a huge spike on lock/unlock; drop those
         if (Math.abs(mx) < 400 && Math.abs(my) < 400) { this.dx += mx; this.dy += my; }
-      } else if (this.lockFailed) {
+      } else if (this.lockFailed && !this.cursorFree) { // not on the pick/match screens: there the cursor is for clicking, it must not turn the camera
         // fallback: relative mouse movement while the cursor is over the game
         if (this.lastMX !== null) {
           const mx = e.clientX - this.lastMX, my = e.clientY - this.lastMY;
