@@ -39,6 +39,18 @@ for (const [mode, n] of [['1v1', 2], ['5v5', 10]]) {
   ok(await until(() => c.room, 15000, 'queue room'), 'solo queue forms a room'); c.send({ t: 'ready', on: true });
   ok(await until(() => c.s && c.s.players.length === 2 && c.s.players.some((p) => p.bot), 15000, 'solo bot'), 'solo player is matched against a bot');
   ok(await until(() => c.s?.phase === 'live', 15000, 'solo live'), 'queue bot match goes live'); clearInterval(c.iv); c.w.close(); await sleep(2500); }
+// host adds / removes bots in a private lobby, then starts
+{ const c = await client('HostB'); await sleep(200); await idleHuman(c); c.send({ t: 'join', create: true, auto: true });
+  ok(await until(() => c.room, 4000, 'private room'), 'private lobby created');
+  const last = () => [...c.msgs].reverse().find((m) => m.t === 'room');
+  c.send({ t: 'addbot', team: 'B' }); c.send({ t: 'addbot', team: 'A' });
+  ok(await until(() => last()?.players.filter((p) => p.bot).length === 2, 3000, 'addbot'), 'host adds two bots (flagged bot)');
+  c.send({ t: 'rmbot', id: last().players.find((p) => p.bot).id });
+  ok(await until(() => last()?.players.filter((p) => p.bot).length === 1, 3000, 'rmbot'), 'host removes a bot');
+  const g = await client('Guest'); g.send({ t: 'join', room: c.room }); await sleep(500); g.send({ t: 'addbot' });
+  await sleep(400); ok(last().players.filter((p) => p.bot).length === 1, 'a guest cannot add bots'); g.w.close();
+  c.send({ t: 'start' });
+  ok(await until(() => c.s?.phase === 'pick' && c.s.players.length === 2 && c.s.players.some((p) => p.bot), 8000, 'start'), 'Start plays the lobby with its bot'); clearInterval(c.iv); c.w.close(); await sleep(2500); }
 const rooms = await (await fetch(`http://localhost:${PORT}/rooms`)).json().catch(() => null);
 ok(!rooms || (Array.isArray(rooms) ? rooms.length === 0 : !(rooms.rooms || []).length), 'rooms with only bots are removed when the human leaves');
 ok(!/\[error\]/.test(log), 'no server errors'); if (/\[error\]/.test(log)) console.log(log.split('\n').filter((l) => /error/.test(l)).slice(0, 8).join('\n'));

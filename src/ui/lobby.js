@@ -88,6 +88,7 @@ const CSS = `
 #lobby .slot.empty{border-left-style:dashed;color:rgba(232,220,192,.35);font-weight:500;font-size:14px;letter-spacing:.14em;text-transform:uppercase}
 #lobby .slot .rd{margin-left:auto;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:rgba(232,220,192,.45)}
 #lobby .slot .rd.ok{color:#7ff0b0}
+#lobby .slot .botTag{font-size:11px;letter-spacing:.16em;padding:2px 6px;border:1px solid rgba(232,220,192,.4);color:#ffd88a}
 #lobby .slot .host{color:#ffd88a;font-size:13px}
 #lobby .slot .ping{font-size:12px;opacity:.5;min-width:44px;text-align:right}
 #lobby .bench{grid-column:1/-1;font-size:14px;opacity:.75;letter-spacing:.06em}
@@ -275,6 +276,8 @@ class Lobby {
     else if (a === 'team') L?.switchTeam?.();
     else if (a === 'side') L?.switchTeam?.(b.dataset.to);
     else if (a === 'move') L?.moveTeam?.(isNaN(+b.dataset.id) ? b.dataset.id : +b.dataset.id, b.dataset.to === 'N' ? null : b.dataset.to);
+    else if (a === 'addbot') L?.addBot?.(b.dataset.to || null);
+    else if (a === 'rmbot') L?.removeBot?.(isNaN(+b.dataset.id) ? b.dataset.id : +b.dataset.id);
     else if (a === 'start') L?.start?.();
     else if (a === 'leave') { L?.leave?.(); this.menus?.showMenu(); }
     else if (a === 'copy') { const u = L?.inviteUrl; if (u) navigator.clipboard?.writeText(u).catch(() => {}); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy invite link'; }, 1400); }
@@ -368,7 +371,7 @@ class Lobby {
     const me = L.me, mode = L.mode, size = L.size || CAP[mode] || 6, slots = L.slots || [];
     const teamed = mode !== '1v1' && mode !== 'duelrot' && slots.some((s) => s.team);
     const per = teamed ? Math.ceil(size / 2) : size, myTeam = slots.find((s) => s.id === me)?.team || 'A';
-    const slotRow = (s) => s ? `<div class="slot full ${s.id === me ? 'me' : ''}">${s.host ? '<span class="host">★</span>' : ''}${esc(s.name)}${s.id === me ? ' <small style="opacity:.6">(you)</small>' : ''}${s.ping != null ? `<span class="ping" data-pid="${esc(s.id)}"></span>` : ''}${s.bench ? '<span class="rd">Sits out</span>' : ''}<span class="rd ${s.ready ? 'ok' : ''}">${L.state === 'room' && !L.fallback ? (s.ready ? 'Ready' : 'Not ready') : ''}</span></div>` : '<div class="slot empty">Open seat</div>';
+    const slotRow = (s) => s ? `<div class="slot full ${s.id === me ? 'me' : ''}">${s.host ? '<span class="host">★</span>' : ''}${esc(s.name)}${s.id === me ? ' <small style="opacity:.6">(you)</small>' : ''}${s.ping != null ? `<span class="ping" data-pid="${esc(s.id)}"></span>` : ''}${s.bot ? '<span class="botTag">BOT</span>' : ''}${s.bench ? '<span class="rd">Sits out</span>' : ''}<span class="rd ${s.ready && !s.bot ? 'ok' : ''}">${L.state === 'room' && !L.fallback && !s.bot ? (s.ready ? 'Ready' : 'Not ready') : ''}</span>${s.bot && L.removeBot ? `<button class="mv" data-l="rmbot" data-id="${esc(s.id)}" title="Remove bot">✕</button>` : ''}</div>` : '<div class="slot empty">Open seat</div>';
     const col = (list, n) => { const out = list.map(slotRow); while (out.length < n) out.push(slotRow(null)); return out.join(''); };
     let teams;
     if (L.teamPick && mode !== '1v1' && mode !== 'duelrot') {
@@ -378,8 +381,9 @@ class Lobby {
       const pickRow = (sl, side) => slotRow(sl).replace('</div>', `${side === 'A' ? mv(sl, 'B') : side === 'B' ? mv(sl, 'A') : mv(sl, 'A') + mv(sl, 'B')}</div>`);
       const side = (t) => { const list = slots.filter((x) => x.team === t), out = list.map((x) => pickRow(x, t)); while (out.length < sideN) out.push(slotRow(null)); return out.join(''); };
       const mine = slots.find((x) => x.id === me)?.team || null, free = slots.filter((x) => !x.team);
+      const addB = (t) => L.addBot && slots.length < size ? `<button class="pk" data-l="addbot" data-to="${t}">+ Bot</button>` : '';
       const join = (t) => mine === t ? '<span class="pk on">You</span>' : `<button class="pk" data-l="side" data-to="${t}" ${locked ? 'disabled' : ''}>Join</button>`;
-      teams = `<div class="teams pick"><div class="team A"><h3>Side A ${join('A')}</h3>${side('A')}</div><div class="team B"><h3>Side B ${join('B')}</h3>${side('B')}</div></div>`
+      teams = `<div class="teams pick"><div class="team A"><h3>Side A ${join('A')}${addB('A')}</h3>${side('A')}</div><div class="team B"><h3>Side B ${join('B')}${addB('B')}</h3>${side('B')}</div></div>`
         + (free.length ? `<div class="nopick"><h3>No side yet <small>${locked ? 'the host places you' : 'fill the smaller side at Start'}</small></h3>${free.map((x) => pickRow(x, null)).join('')}</div>` : '')
         + (locked ? '<div class="bench">The host has locked the teams.</div>' : '');
     } else if (teamed) {
@@ -410,6 +414,7 @@ class Lobby {
       L.fallback ? '' : `<button class="lbtn ${ready ? 'ok' : ''}" data-l="ready">${ready ? 'Ready ✓' : 'Ready up'}</button>`,
       host && L.start && (L.fallback || filled >= need) ? `<button class="lbtn" data-l="start" ${filled < Math.min(need, 2) ? 'disabled' : ''}>Start match</button>` : '',
       (L.teamPick ? L.switchTeam && !L.teamLocked && slots.find((x) => x.id === me)?.team : teamed && L.switchTeam && !G.lobbyApi) ? '<button class="lbtn ghost" data-l="team">Switch side</button>' : '',
+      L.addBot && slots.length < size ? '<button class="lbtn ghost" data-l="addbot">Add bot</button>' : '',
       '<button class="lbtn ghost" data-l="range">Practice while waiting</button>',
     ].join('');
     // the tip and timers change often; rebuild only when the structure changes

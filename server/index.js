@@ -491,6 +491,15 @@ wss.on('connection', (ws) => {
       if (!who || (who === me && room.settings.teamLock && room.host !== me.id)) { send(ws, { t: 'error', msg: 'The host has locked the teams.' }); return; }
       who.wantTeam = t; pushRoom(room); return;
     }
+    // host adds / removes bots in a private lobby ({ team: 'A'|'B' } picks the side, else the smaller side gets it)
+    if ((m.t === 'addbot' || m.t === 'rmbot') && room.auto && !room.pub && room.host === me.id && !room.started && !room.countdownUntil && !room.ready) {
+      if (!Bots.enabled) { send(ws, { t: 'error', msg: 'Bots are turned off on this server.' }); return; }
+      if (m.t === 'addbot') {
+        if (room.players.size >= room.max) { send(ws, { t: 'error', msg: 'The room is full.' }); return; }
+        const b = addBot(room); b.wantTeam = m.team === 'A' || m.team === 'B' ? m.team : null;
+      } else { const b = room.players.get(m.id); if (b?.isBot) room.players.delete(b.id); if (![...room.players.values()].some((q) => q.isBot)) room.bots = false; }
+      broadcast(room, roomInfo(room)); pushRoom(room); return;
+    }
     if (m.t === 'start' && room.auto && room.host === me.id) { if (!startAuto(room, 'host')) send(ws, { t: 'error', msg: room.players.size < 2 ? 'Need at least 2 players to start.' : 'Not enough players for that mode.' }); return; }
     if (m.t === 'state' && m.s && typeof m.s === 'object' && !Array.isArray(m.s)) { // my position, role, health (PvP: speed-checked)
       const ks = Object.keys(m.s); if (ks.length > STATE_KEYS) return;

@@ -135,6 +135,8 @@ export const Lobby = {
       switchTeam: l.teamPick ? (t) => { const mine = (l.slots || []).find((x) => x.id === l.me)?.team; this.send({ t: 'team', team: t !== undefined ? t : mine === 'A' ? 'B' : 'A' }); } : null,
       moveTeam: l.teamPick && l.host === l.me ? (id, t) => this.send({ t: 'team', id, team: t }) : null,
       teamLocked: !!(l.settings?.teamLock && l.host !== l.me),
+      addBot: l.auto && l.private && l.host === l.me ? (team) => this.send({ t: 'addbot', team: team || null }) : null,
+      removeBot: l.auto && l.private && l.host === l.me ? (id) => this.send({ t: 'rmbot', id }) : null,
       start: l.auto && l.host === l.me ? () => this.send({ t: 'start' }) : null,
       setSettings: (o) => {
         const s = { ...o };

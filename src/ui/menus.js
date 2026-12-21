@@ -29,6 +29,7 @@ export class Menus {
     document.querySelectorAll('#modeRow [data-mode]').forEach((b) => b.addEventListener('click', (e) => {
       e.preventDefault(); G.audio.init(); G.audio.play('ui');
       if (b.dataset.mode === 'private') { this.back = 'menu'; this.privMode = this.onMode === 'quick' ? '3v3' : this.onMode; this.renderOnline(); this.show('online'); return; }
+      if (b.dataset.mode === 'bots') { const bm = ['1v1', '3v3', '5v5'].includes(this.onMode) ? this.onMode : '3v3'; if (lobbyUI.isOffline()) G.hud?.toast('Bots need the Slinger server.'); else if (!partyUI.blockPlay()) G.lobbyApi?.botMatch(bm); return; }
       this.onMode = b.dataset.mode; saveData('pvpMode', this.onMode);
       if (!partyUI.blockPlay()) lobbyUI.queueMode(this.onMode); // pick a mode = straight to the queue page
     }));
