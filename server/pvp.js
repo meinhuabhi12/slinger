@@ -186,6 +186,12 @@ class Match {
     }
     return h[h.length - 1];
   }
+  // diagnostics for online play: how far back a shooter's shots rewind (about RTT + 100 ms) and how often that hits the cap
+  lagLog(p, at, tv) {
+    const L = p.pv.lag || (p.pv.lag = { n: 0, cap: 0, sum: 0 }), now = Date.now(), raw = now - (Number(at) || now);
+    L.n++; L.sum += raw; if (raw > TUNE.rewindCapMs) L.cap++;
+    if (L.n % 20 === 0) { console.log(`[${this.room.code}] ${p.name} shots: avg rewind ${Math.round(L.sum / L.n)} ms, ${L.cap}/${L.n} past the ${TUNE.rewindCapMs} ms cap`); }
+  }
   viewTime(at) { const now = Date.now(); return Math.max(now - TUNE.rewindCapMs, Math.min(now, Number(at) || now)); }
   // the shooter's eye, trusting the client only if it is near where we last saw them
   origin(p, o) {
@@ -242,6 +248,7 @@ class Match {
     const o = this.origin(p, m.o), d = this.dir(m.d); if (!o || !d) return;
     this.io.broadcast(this.room, { t: 'pvfx', from: p.id, a: 'shot', o, d }, p);
     const tv = this.viewTime(m.at);
+    this.lagLog(p, m.at, tv);
     const wallT = rayWorld(o, d, w.range, this.liveWalls(), this.map);
     let best = null;
     for (const q of this.players()) {
@@ -910,6 +917,7 @@ class Match {
     const idx = { A: 0, B: 0 };
     for (const p of this.players()) {
       const side = this.side(p.team), list = this.map.spawns[side], sp = list[idx[side]++ % list.length];
+      console.log(`[${this.room.code}] round ${this.round} spawn: ${p.name} team ${p.team} side ${side} at ${sp[0]},${sp[1]}`);
       p.pv.spawn = { x: sp[0], z: sp[1] }; p.pv.good = { t: Date.now(), x: sp[0], y: 0, z: sp[1] };
       this.hist.set(p.id, [{ t: Date.now(), x: sp[0], y: 0, z: sp[1] }]);
       this.io.send(p.ws, { t: 'pvspawn', x: sp[0], z: sp[1], yaw: sp[2], side, theme: p.pv.theme, max: this.hpMax });

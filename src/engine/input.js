@@ -44,7 +44,7 @@ export const Input = {
       if (!this.enabled) return;
       this.lastMX = null;
       // the first lock request can be refused without a fresh click; retry on click
-      if (!this.locked && performance.now() - (this.lastTry || 0) > 2000) { this.lastTry = performance.now(); this.lock(); }
+      if (!this.locked && !this.cursorFree && performance.now() - (this.lastTry || 0) > 2000) { this.lastTry = performance.now(); this.lock(); }
       if (e.button === 0) { this.left = true; this.leftPressed = true; }
       if (e.button === 2) { this.right = true; this.rightPressed = true; }
     });
@@ -63,8 +63,9 @@ export const Input = {
     document.addEventListener('pointerlockerror', () => { this.lockFailed = true; });
   },
 
-  async lock() {
+  async lock(force) {
     if (this.locked) return true;
+    if (this.cursorFree && !force) return true; // a menu screen (pick/match card) owns the mouse: do not grab it back
     if (this.touch) { this.locked = true; this.lockFailed = false; return true; } // touch play needs no pointer lock
     try {
       const p = this.canvas.requestPointerLock({ unadjustedMovement: true });

@@ -266,7 +266,7 @@ class PvpUI {
   lock() {
     const m = this.me(); if (!m || m.locked || !this.sel || !this.allowed(this.sel)) return;
     m.locked = true; G.audio?.play('unlock'); this.call('onLock', this.sel);
-    if (window.__slinger?.game?.state === 'playing') Input.lock(); // click/Enter is a user gesture: grab the mouse back for the round
+    if (window.__slinger?.game?.state === 'playing') { this.wantsCursor = false; Input.cursorFree = false; Input.lock(true); } // click/Enter is a user gesture: grab the mouse back for the round
   }
   // ---- game -> UI events ----
   // server-confirmed hit on an enemy: { dmg, head, kill }
@@ -289,11 +289,12 @@ class PvpUI {
   loop() {
     requestAnimationFrame(() => this.loop());
     const P = G.pvp;
-    if (!P) { this.wantsCursor = false; if (this.built && this.on) { $('pvp').classList.add('hide'); document.body.classList.remove('pvp'); this.on = false; } return; }
+    if (!P) { this.wantsCursor = false; Input.cursorFree = false; if (this.built && this.on) { $('pvp').classList.add('hide'); document.body.classList.remove('pvp'); this.on = false; } return; }
     this.build();
     if (!this.on) { $('pvp').classList.remove('hide'); document.body.classList.add('pvp'); this.on = true; this.cache = {}; }
     if (P.phase !== this.phase) this.enter(P.phase, this.phase);
     this.phase = P.phase;
+    if (this.wantsCursor && Input.locked) Input.unlock(); // a late lock (arena finished loading after the pick screen came up) must not keep aim mode
     const show = (id, v) => $(id).classList.toggle('hide', !v);
     const live = P.phase === 'live' || P.phase === 'round';
     show('pvpTop', live); show('pvpFeed', live); show('pvpPick', P.phase === 'pick');
@@ -348,6 +349,7 @@ class PvpUI {
     const P = G.pvp;
     // the pick and match screens need a cursor; wantsCursor stops main.js from pausing on unlock
     this.wantsCursor = ph === 'pick' || ph === 'match';
+    Input.cursorFree = this.wantsCursor;
     if (this.wantsCursor) Input.unlock();
     if (ph === 'pick') this.sel = this.me()?.theme || null;
     if (ph === 'live') { this.alive = null; this.roundFeed = (P.feed || []).reduce((m, f) => Math.max(m, f.id || 0), 0); }

@@ -1,6 +1,6 @@
 {
  "hp": 100,
- "rewindCapMs": 350,
+ "rewindCapMs": 600,
  "parts": {
   "head": 2.0,
   "body": 1.0,
