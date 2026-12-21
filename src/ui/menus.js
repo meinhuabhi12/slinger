@@ -36,11 +36,11 @@ export class Menus {
     const pm = () => this.privMode || '3v3';
     click('onQuick', () => { this.hideAll(); lobbyUI.quick(pm()); });
     click('onCreate', () => { if (A()) A().create(pm()); else N()?.join({ create: true, name: nm(), mode: pm() }); this.renderOnline(); });
-    click('onJoin', () => { const c = ($('onCode').value || '').toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 4) { this.onErr = 'Room codes are 4 letters.'; this.renderOnline(); return; } this.onErr = null; if (A()) A().join(c); else N()?.join({ room: c, name: nm(), mode: pm() }); this.renderOnline(); });
+    click('onJoin', () => { const c = ($('onCode').value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 4) { this.onErr = 'Room codes are 4 letters or numbers.'; this.renderOnline(); return; } this.onErr = null; if (A()) A().join(c); else N()?.join({ room: c, name: nm(), mode: pm() }); this.renderOnline(); });
     void md;
     click('onCopy', () => { const pl = G.portal?.kind === 'crazygames' && G.portal.inviteLink(); if (pl) navigator.clipboard?.writeText(pl); else N()?.copyInvite(); $('onCopy').textContent = 'Link copied'; setTimeout(() => { $('onCopy').textContent = 'Copy invite link'; }, 1500); });
     click('onPlay', () => { if (this.game.startPvp) this.game.startPvp(this.onMode); else G.pvpUI?.demo(this.onMode); });
-    $('onCode').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); });
+    $('onCode').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); });
     // UI 29: Locker (gameplay 60 cosmetics, levels, challenges)
     lockerUI.init(this);
     partyUI.init(this); // UI 30: party bar + panel

@@ -51,8 +51,8 @@ export class Player {
       return;
     }
     // look
-    // hold Z: zoom (narrow FOV, lower sensitivity, eased in and out)
-    const zWant = this.alive && Input.down('KeyZ') && !G.cine?.active ? 1 : 0;
+    // hold right mouse button (touch: the ZOOM button): zoom (narrow FOV, lower sensitivity, eased in and out)
+    const zWant = this.alive && (Input.right || (Input.touch && Input.down('KeyZ'))) && !G.cine?.active ? 1 : 0;
     this.zoomK = (this.zoomK || 0) + (zWant - (this.zoomK || 0)) * Math.min(1, dt * 14);
     const sens = 0.0022 * S.sens * (1 - 0.6 * this.zoomK);
     let dx = Input.dx + Input.edgeTurn(dt), dy = Input.dy;

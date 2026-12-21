@@ -403,7 +403,8 @@ export const Net = {
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
     tag.scale.set(1.6, 0.4, 1); tag.position.y = 2.15; tag.renderOrder = 30;
-    if (!peer.s.tg) g.add(tag); // range targets carry no name tag
+    if (!peer.s.tg && !foe) g.add(tag); // enemies get no tag: an empty dark plate drawn on top would show their position through walls
+    // range targets carry no name tag
     peer.avatar = g; peer.avatarTheme = peer.s.theme; peer.avatarProf = profKey(peer.s);
     G.levelRoot.add(g);
   },
