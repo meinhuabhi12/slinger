@@ -280,7 +280,7 @@ export class HUD {
     const short = (t) => t.split(':')[0].replace(/\s*\(.*\)/, '');
     const glyph = (t) => short(t).split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase();
     const slot = (k, key, t) => `<div class="sk" id="sk_${k}"><div class="sk-key">${key}</div><div class="sk-box"><div class="sk-fill"></div><div class="sk-glyph">${skillIcon(th.id, k) || glyph(t)}</div><div class="sk-cd"></div><div class="sk-sec"></div></div><div class="sk-name" title="${t}">${short(t)}</div></div>`;
-    $('skills').innerHTML = th ? slot('lmb', 'LMB', th.skills.lmb) + slot('q', 'Q', th.skills.q) + (th.skills.e && G.pvp?.on ? slot('e', 'E', th.skills.e) : '') + slot('f', 'F', th.skills.f) + (G.pvp?.on && G.pvp.rules !== 'lastdose' && !G.range ? slot('h', 'H', 'Healing vial: drink to restore Life') : '') : '';
+    $('skills').innerHTML = th ? slot('q', 'Q', th.skills.q) + (th.skills.e && G.pvp?.on ? slot('e', 'E', th.skills.e) : '') + slot('f', 'F', th.skills.f) + (G.pvp?.on && G.pvp.rules !== 'lastdose' && !G.range ? slot('h', 'H', 'Healing vial: drink to restore Life') : '') : '';
     // semicircle: slots on an arc around the bottom-right corner of the 340 px box, first slot lowest, last highest
     const els = [...$('skills').children], n = els.length, R = 260;
     els.forEach((el, i) => {
