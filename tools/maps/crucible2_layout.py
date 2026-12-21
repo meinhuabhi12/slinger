@@ -72,6 +72,8 @@ def collision_boxes():
         for sz in (-1, 1):                         # portal frame pillars
             za, zb = sorted((sz * PORTAL_ZS[0], sz * PORTAL_ZS[1])); xa, xb = sorted((s * ALC_X1, s * (ALC_X1 - 0.9)))
             out.append((xa, 0, za, xb, 6.2, zb, 'wall'))
+        xa, xb = sorted((s * ALC_X1, s * (ALC_X1 - 0.5)))   # the portal door itself is solid: the glowing arch can't be walked into
+        out.append((xa, 0, -PORTAL_ZS[0], xb, 6.2, PORTAL_ZS[0], 'wall'))
         zs = s * (A - GATE_D)                      # carved gate, north and south
         za, zb = sorted((s * A, zs)); out.append((-GATE_HW, 0, za, GATE_HW, 14.7, zb, 'wall'))
     bl, br = 7.6, 15.4                            # four bridges (decks 1 m thick)

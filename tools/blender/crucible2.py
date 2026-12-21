@@ -156,7 +156,11 @@ for f in range(8):
     o = A + C.WT; HWo = o * math.tan(math.pi / 8)
     P = lambda u, n, y: (n * nx + u * ux, y, n * nz + u * uz)
     face('stone_dark', [P(-HWo, o, C.WH), P(HWo, o, C.WH), P(HWo, A, C.WH), P(-HWo, A, C.WH)], (0, 1, 0)) if f not in (0, 4) else None
-    face('stone_dark', [P(-HWo, o, 0), P(HWo, o, 0), P(HWo, o, C.WH), P(-HWo, o, C.WH)], (nx, 0, nz))
+    if f in (0, 4):   # the alcove mouth is open: no outer-face wall across it (it was an invisible-collision wall 2.2 m inside the alcove)
+        for u0, u1 in ((-HWo, -C.ALC_HW), (C.ALC_HW, HWo)):
+            face('stone_dark', [P(u0, o, 0), P(u1, o, 0), P(u1, o, C.WH), P(u0, o, C.WH)], (nx, 0, nz))
+    else:
+        face('stone_dark', [P(-HWo, o, 0), P(HWo, o, 0), P(HWo, o, C.WH), P(-HWo, o, C.WH)], (nx, 0, nz))
 # ---------------------------------------------------------------- spawn alcoves with portals
 for s, pm in ((-1, 'portal_blue'), (1, 'portal_orange')):
     xe = s * C.ALC_X1; xo = s * (C.ALC_X1 + C.ALC_WT); hw = C.ALC_HW
