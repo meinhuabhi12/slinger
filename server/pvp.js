@@ -142,7 +142,7 @@ class Match {
       me: viewer ? { prot: +Math.max(0, ((viewer.pv.protUntil || 0) - now) / 1000).toFixed(1), ult: viewer.pv.ult, qCd: Math.max(0, Math.ceil((viewer.pv.qAt + TUNE.q[viewer.pv.theme || 'vanguard'].cd * 1000 - now) / 1000)), heals: viewer.pv.heals, eCd: Math.max(0, Math.ceil((viewer.pv.eAt + TUNE.e[viewer.pv.theme || 'vanguard'].cd * 1000 - now) / 1000)) } : null,
       players: this.players().map((p) => {
         const mask = hide && viewer && p.team !== viewer.team; // enemy picks stay secret until the round starts
-        const row = { id: p.id, name: p.name, team: p.team, theme: mask ? null : p.pv.theme, locked: mask ? false : p.pv.locked, hp: Math.max(0, Math.round(p.pv.hp)), alive: p.pv.alive, k: p.pv.k, d: p.pv.d, a: p.pv.a, prot: now < (p.pv.protUntil || 0) || undefined };
+        const row = { id: p.id, name: p.name, bot: p.isBot || undefined, team: p.team, theme: mask ? null : p.pv.theme, locked: mask ? false : p.pv.locked, hp: Math.max(0, Math.round(p.pv.hp)), alive: p.pv.alive, k: p.pv.k, d: p.pv.d, a: p.pv.a, prot: now < (p.pv.protUntil || 0) || undefined };
         if (this.rules === 'lastdose') { const mine = viewer && p.team === viewer.team; Object.assign(row, { karma: mine ? Math.round(p.pv.karma) : null, serums: mine ? p.pv.serums : null, turned: p.pv.turned }); }
         return row;
       }),

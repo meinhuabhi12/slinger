@@ -68,3 +68,9 @@ Rounds: 15 s role pick, 3 s freeze, 100 s live, elimination win. 1v1 is first to
 - `requeue` after a match (refused while it is live), `leaveRoom` keeps the socket. `qinfo` every 2 s to everyone
   (queue size, forming mode, room list); `/rooms` lists the same over HTTP. Each player gets `lobby` {l} when their view changes.
 - Tests: `tools/tests/queue.mjs` (server only), `tools/tests/lobby.mjs` (two browsers + the UI contract).
+
+## Bots
+Bots (server/bots.js) fill empty seats: a lone queued player gets a Duel vs a bot, odd headcounts (3, 5, 7, 9) are topped up
+so nobody sits out, and the Modes page has **PLAY VS BOTS** (1v1 / 3v3 / 5v5, starts at once). Bot matches do not change
+ratings. `BOTS=off` disables them; `BOT_AIM` (rad, default 0.05) and `BOT_REACT` (s, default 0.35) set the difficulty.
+Test: `node tools/tests/bots.mjs` (needs `cd server && npm install`).

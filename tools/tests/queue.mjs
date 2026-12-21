@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const WebSocket = require('ws');
 const root = path.resolve('.');
 const PORT = 8791;
-const env = { ...process.env, PORT: String(PORT), MM_FORM_K: '0.08', READY_S: '1.5', COUNTDOWN_S: '0.4', PVP_PICK_S: '60', MMR_FILE: 'off', MSG_RATE: '1000' };
+const env = { ...process.env, PORT: String(PORT), MM_FORM_K: '0.08', READY_S: '1.5', COUNTDOWN_S: '0.4', PVP_PICK_S: '60', MMR_FILE: 'off', BOTS: 'off', /* these tests cover the human-only size table */ MSG_RATE: '1000' };
 const srv = spawn(process.execPath, [path.join(root, 'server/index.js')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

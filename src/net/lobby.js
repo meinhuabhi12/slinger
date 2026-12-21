@@ -24,7 +24,7 @@ export const Lobby = {
     G.lobbyApi = {
       online: false,
       get rooms() { return L.rooms; }, get inQueue() { return L.inQueue; }, get forming() { return L.forming; }, get party() { return L.party; },
-      quick: () => this.quick(), queue: (mode) => this.queue(mode), create: (mode) => this.create(mode), join: (code) => this.join(code),
+      quick: () => this.quick(), botMatch: (mode) => this.botMatch(mode), queue: (mode) => this.queue(mode), create: (mode) => this.create(mode), join: (code) => this.join(code),
       cancel: () => this.cancel(),
       partyCreate: () => this.send({ t: 'party', op: 'create' }), partyJoin: (code) => this.send({ t: 'party', op: 'join', code }),
       partyLeave: () => this.send({ t: 'party', op: 'leave' }), partyLink: () => this.partyLink(),
@@ -49,6 +49,12 @@ export const Lobby = {
     if (!this.ensure()) { this.after = () => this.quick(); return; }
     if (G.range) G.range.queued = true;
     this.send({ t: 'queue' });
+  },
+  // server-side bots in every other seat, the match starts at once (1v1 / 3v3 / 5v5)
+  botMatch(mode) {
+    if (!['1v1', '2v2', '3v3', '5v5'].includes(mode)) mode = '3v3';
+    if (!this.ensure()) { this.after = () => this.botMatch(mode); return; }
+    this.send({ t: 'botmatch', mode });
   },
   // a fixed mode (title chips): a public room of that mode that starts when it is full
   queue(mode) {
