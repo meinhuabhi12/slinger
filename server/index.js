@@ -16,6 +16,7 @@ const path = require('path');
 const os = require('os');
 const { WebSocketServer } = require('ws');
 const { Match, SIZE, MAPS, mapsFor } = require('./pvp.js');
+const Bots = require('./bots.js'); // bots fill empty seats and play 'vs bots' rooms (BOTS=off disables)
 const Telemetry = require('./telemetry.js'); // gameplay 68: local matches.csv (TELEMETRY=off to opt out)
 const { modeFor, balance, manualTeams, MMR } = require('./mm.js'); // gameplay 58: LAN size table, team balance, local MMR
 
@@ -118,7 +119,7 @@ function quickRoom(pvp) {
 }
 
 function roomInfo(room) {
-  return { t: 'room', code: room.code, pub: room.pub, pvp: room.pvp, auto: room.auto, host: room.host, min: room.min, max: room.max, started: room.started, run: room.run, players: [...room.players.values()].map((p) => ({ id: p.id, name: p.name, slot: p.slot, team: p.team || null, lobby: !p.inRun, ready: !!p.ready, away: p.away ? Math.max(0, Math.ceil((p.away - Date.now()) / 1000)) : 0 })) };
+  return { t: 'room', code: room.code, pub: room.pub, pvp: room.pvp, auto: room.auto, host: room.host, min: room.min, max: room.max, started: room.started, run: room.run, players: [...room.players.values()].map((p) => ({ id: p.id, name: p.name, slot: p.slot, bot: !!p.isBot || undefined, team: p.team || null, lobby: !p.inRun, ready: !!p.ready, away: p.away ? Math.max(0, Math.ceil((p.away - Date.now()) / 1000)) : 0 })) };
 }
 function send(ws, msg) { if (ws && ws.readyState === 1) wsSend(ws, JSON.stringify(msg), msg.t); }
 function broadcast(room, msg, except) { const s = JSON.stringify(msg), t = msg.t; for (const p of room.players.values()) if (p !== except && p.ws.readyState === 1) wsSend(p.ws, s, t); }
@@ -127,7 +128,7 @@ function broadcast(room, msg, except) { const s = JSON.stringify(msg), t = msg.t
 const onRound = (match, row) => { const r = [...match.room.players.values()].map((p) => p.ws?._rtt).filter((v) => v > 0); Telemetry.writeRound({ ...row, ping_ms: r.length ? Math.round(r.reduce((a, b) => a + b, 0) / r.length) : '' }); };
 const io = { broadcast, send, over: (match) => onMatchOver(match), round: onRound };
 function onMatchOver(match) {
-  const room = match.room; if (!room.auto || !match.winner) return;
+  const room = match.room; if (!room.auto || !match.winner || room.bots) return; // bot matches do not move ratings
   const all = [...room.players.values()].filter((p) => p.pv && !p.bench);
   const win = match.duelrot ? all.filter((p) => p.id === match.winnerId) : all.filter((p) => p.team === match.winner);
   const lose = match.duelrot ? [...room.players.values()].filter((p) => p.id !== match.winnerId) : all.filter((p) => p.team !== match.winner);
@@ -200,7 +201,7 @@ function dequeue(p) {
 }
 // the forming countdown follows the size table; more arrivals upgrade it (and everyone waiting hears about it)
 function matchmake() {
-  const now = Date.now(), N = queued(), mf = modeFor(Math.min(N, 10));
+  const now = Date.now(), N = queued(), mf = modeFor(botTarget(Math.min(N, 10))); // bots fill odd headcounts (botTarget), so a lone player gets a Duel vs a bot
   if (!mf) { if (forming) { forming = null; pushQueue(); } return; }
   if (!forming) { forming = { label: mf.label, play: mf.play, n: N, endAt: now + FORM_S[mf.label] * 1000 * FORM_K }; pushQueue(); return; }
   if (mf.label !== forming.label) {
@@ -215,10 +216,11 @@ function matchmake() {
 function formMatch() {
   const take = [], n = Math.min(queued(), 10);
   for (const g of queue) if (take.length + g.ps.length <= n) take.push(g);
-  if (take.reduce((s, g) => s + g.ps.length, 0) < 2) return;
+  const nTake = take.reduce((s, g) => s + g.ps.length, 0);
+  if (nTake < (Bots.enabled ? 1 : 2)) return;
   queue = queue.filter((g) => !take.includes(g)); forming = null;
   const room = makeRoom(newCode(), true, null);
-  room.fromQueue = true; room.queueAt = new Map();
+  room.fromQueue = true; room.queueAt = new Map(); room.soloBot = Bots.enabled && nTake === 1;
   for (const g of take) for (const p of g.ps) { p.q = null; room.queueAt.set(p.id, g.at); enterRoom(p, room); }
   room.ready = { until: Date.now() + READY_S * 1000, total: READY_S };
   console.log(`[${room.code}] match found for ${room.players.size} from the queue (ready check)`);
@@ -232,7 +234,7 @@ function readyTick(room) {
   room.ready = null;
   for (const p of ps.filter((q) => !q.ready)) { send(p.ws, { t: 'error', msg: 'You missed the ready check.' }); leaveRoom(p); }
   const left = [...room.players.values()];
-  if (left.length >= 2) startAuto(room, 'ready check');
+  if (left.length >= 2 || (room.soloBot && left.length >= 1)) { fillBots(room, botTarget(left.length)); startAuto(room, 'ready check'); }
   else for (const p of left) { const at = room.queueAt?.get(p.id) || Date.now(); leaveRoom(p); enqueue([p], at, true); }
 }
 function enterRoom(p, room) {
@@ -254,11 +256,45 @@ function leaveRoom(p) {
   room.match?.onLeave(p);
   console.log(`[${room.code}] ${p.name} left (${room.players.size} in room)`);
   if (room.host === p.id) room.host = room.players.keys().next().value ?? null;
-  if (room.players.size === 0) rooms.delete(room.code);
+  if (room.players.size === 0 || !humans(room).length) { room.players.clear(); rooms.delete(room.code); } // nobody human left: the bots go too
   else { broadcast(room, roomInfo(room)); tryStart(room); if (room.countdownUntil && room.players.size < 2) room.countdownUntil = 0; pushRoom(room); }
   pushLobby(p);
 }
 // --- parties: a small group that queues and enters rooms together (?party=CODE links) ---
+
+// ---------- bots (server/bots.js) ----------
+const humans = (room) => [...room.players.values()].filter((p) => !p.isBot);
+// odd headcounts get bots so nobody rotates out: 1 -> 1v1, 3 -> 2v2, 5 -> 3v3, 7 and 9 -> 5v5
+const botTarget = (n) => (!Bots.enabled ? n : n === 1 ? 2 : n === 3 ? 4 : n === 5 ? 6 : n === 7 || n === 9 ? 10 : n);
+function addBot(room) {
+  const used = new Set([...room.players.values()].map((q) => q.slot));
+  let slot = 0; while (used.has(slot)) slot++;
+  const ws = { readyState: 1, send() {}, close() {}, ping() {}, on() {} }; // a stub socket: Match sends to it, nothing arrives
+  const p = { id: nextId++, name: `Bot ${Bots.NAMES[slot % 5]}${slot >= 5 ? ' ' + (1 + (slot / 5 | 0)) : ''}`, key: '', slot, ws, state: null, dirty: null, inRun: false, room, party: null, q: null, isBot: true, ready: true, team: null, joinedAt: Date.now() + Math.random() };
+  if (!room.auto) { const n = (t) => [...room.players.values()].filter((q) => q.team === t).length; p.team = n('A') <= n('B') ? 'A' : 'B'; }
+  room.players.set(p.id, p); room.bots = true;
+  return p;
+}
+function fillBots(room, total) { if (!Bots.enabled) return; while (room.players.size < total) addBot(room); if (room.bots) console.log(`[${room.code}] ${[...room.players.values()].filter((p) => p.isBot).length} bot(s) fill the seats`); }
+// what a bot sends goes through the same code as a client's message
+function botAct(p, m) { const room = p.room; if (!room) return; if (m.t === 'state') applyState(p, room, m.s); else if (room.match) matchMsg(p, room, m); }
+function applyState(me, room, s) { // my position, role, health (PvP: speed-checked)
+  const merged = Object.assign({}, me.state, s);
+  const st = room.match ? room.match.onState(me, merged) : merged;
+  const d = Object.assign(me.dirty || {}, s);
+  if (st !== merged || st.x !== merged.x) { d.x = st.x; d.y = st.y; d.z = st.z; } // PvP snapped them back
+  me.state = st; me.dirty = d; me.stateAt = Date.now(); // gameplay 65b: when this position arrived (= the hitbox history time)
+}
+function matchMsg(me, room, m) { // PvP: tested and applied here
+  room.match.onMsg(me, m);
+  if (room.match.wantsRematch()) {
+    room.mapIdx++;
+    if (room.maps.length > 1 && room.mapIdx % room.maps.length === 0) { const last = room.maps[room.maps.length - 1]; do room.maps.sort(() => Math.random() - 0.5); while (room.maps[0] === last); } // new shuffle, no back-to-back repeat
+    const map = room.maps[room.mapIdx % room.maps.length];
+    // same players, same mode; whoever sat out last stays on the rotation
+    launch(room, room.pvp, map, { ...(room.opts || {}), bench: [...room.players.values()].filter((p) => p.bench).map((p) => p.id) }, { rematch: true });
+  }
+}
 function partyView(pt) { return pt ? { code: pt.code, leader: pt.leader.id, members: pt.members.map((m) => ({ id: m.id, name: m.name, where: m.room ? 'room' : m.q ? 'queue' : 'menu' })) } : null; }
 function pushParty(pt) { for (const m of pt.members) send(m.ws, { t: 'party', p: partyView(pt) }); }
 function partyLeave(p) {
@@ -280,7 +316,7 @@ function lobbyView(p) {
     mode: room.auto ? (pend && room.countdownUntil ? pend.label : room.settings.mode === 'auto' ? 'auto' : room.settings.mode) : room.pvp,
     private: !room.pub, room: room.code, host: room.host, me: p.id, auto: room.auto,
     size: room.auto && SIZE[room.settings.mode] ? SIZE[room.settings.mode] * 2 : room.max, minToStart: room.auto ? (SIZE[room.settings.mode] ? SIZE[room.settings.mode] * 2 - (!room.pub && room.settings.uneven && room.settings.mode !== '1v1' ? 1 : 0) : 2) : room.min,
-    slots: [...room.players.values()].map((q) => ({ id: q.id, name: q.name, team: (room.auto && !room.pub && q.wantTeam) || q.team || null, ready: !!q.ready, host: q.id === room.host, bench: !!(pend && room.countdownUntil && pend.opts.bench.includes(q.id)) })),
+    slots: [...room.players.values()].map((q) => ({ id: q.id, name: q.name, bot: !!q.isBot || undefined, team: (room.auto && !room.pub && q.wantTeam) || q.team || null, ready: !!q.ready, host: q.id === room.host, bench: !!(pend && room.countdownUntil && pend.opts.bench.includes(q.id)) })),
     teamPick: room.auto && !room.pub && !room.started, // gameplay 61: sides can be picked (G.lobby.switchTeam)
     readyCheck: room.ready ? { timeLeft: Math.max(0, +((room.ready.until - now) / 1000).toFixed(1)), total: room.ready.total } : null,
     countdown: room.countdownUntil ? Math.max(0, +((room.countdownUntil - now) / 1000).toFixed(1)) : null,
@@ -408,6 +444,16 @@ wss.on('connection', (ws) => {
       return;
     }
     if (!me) return;
+    // vs bots: a private fixed room (1v1 / 2v2 / 3v3 / 5v5) with this player and bots in every other seat, started at once
+    if (m.t === 'botmatch') {
+      if (!Bots.enabled) { send(ws, { t: 'error', msg: 'Bots are turned off on this server.' }); return; }
+      if (me.room) leaveRoom(me);
+      dequeue(me);
+      const mode = SIZE[m.mode] ? m.mode : '1v1', br = makeRoom(newCode(), false, mode);
+      br.vsBots = true; enterRoom(me, br); fillBots(br, br.max);
+      tryStart(br); broadcast(br, roomInfo(br));
+      return;
+    }
     const room = me.room;
     // --- queue / party / room lobby ---
     if (m.t === 'queue') {
@@ -450,26 +496,16 @@ wss.on('connection', (ws) => {
       const ks = Object.keys(m.s); if (ks.length > STATE_KEYS) return;
       for (const k of ks) if (BAD_KEYS.has(k)) delete m.s[k]; // JSON's own "__proto__" key would re-prototype the merged state
       // gameplay 45: clients send only changed fields (+ a full keyframe each second); merge, and queue the delta for the next snap
-      const merged = Object.assign({}, me.state, m.s);
-      const st = room.match ? room.match.onState(me, merged) : merged;
-      const d = Object.assign(me.dirty || {}, m.s);
-      if (st !== merged || st.x !== merged.x) { d.x = st.x; d.y = st.y; d.z = st.z; } // PvP snapped them back
-      me.state = st; me.dirty = d; me.stateAt = Date.now(); // gameplay 65b: when this position arrived (= the hitbox history time)
+      applyState(me, room, m.s);
     }
     else if (['pick', 'shot', 'blast', 'skill', 'rematch', 'inject', 'drink', 'lance'].includes(m.t) && room.match) { // PvP: tested and applied here
-      room.match.onMsg(me, m);
-      if (room.match.wantsRematch()) {
-        room.mapIdx++;
-        if (room.maps.length > 1 && room.mapIdx % room.maps.length === 0) { const last = room.maps[room.maps.length - 1]; do room.maps.sort(() => Math.random() - 0.5); while (room.maps[0] === last); } // new shuffle, no back-to-back repeat
-        const map = room.maps[room.mapIdx % room.maps.length];
-        // same players, same mode; whoever sat out last stays on the rotation
-        launch(room, room.pvp, map, { ...(room.opts || {}), bench: [...room.players.values()].filter((p) => p.bench).map((p) => p.id) }, { rematch: true });
-      }
+      matchMsg(me, room, m);
     }
     else if (m.t === 'fx') broadcast(room, { t: 'fx', from: me.id, fx: m.fx }, me); // cosmetic cast effects
     else if (m.t === 'again') {
       // this player finished the run and is back in the lobby; the room opens to joiners again
       me.inRun = false; room.started = false; room.match = null;
+      for (const q of room.players.values()) if (q.isBot) q.inRun = false;
       broadcast(room, roomInfo(room));
       tryStart(room);
       if (room.started) broadcast(room, roomInfo(room));
@@ -532,6 +568,10 @@ setInterval(() => {
     }
     try {
       if (all.length) broadcast(room, key ? { t: 'snap', at: now0, players: all } : { t: 'snap', st: now0, players: all }); // gameplay 65b: every snap is stamped (st) for the clients' interpolation buffer
+      if (room.bots && room.match) { // bots think on the server tick
+        const dt = Math.min(0.2, (now0 - (room.botT || now0)) / 1000); room.botT = now0;
+        for (const p of room.players.values()) if (p.isBot) { try { Bots.step(room.match, p, botAct, now0, dt); } catch (e) { logErr('bot', e); } }
+      }
       room.match?.tick(Date.now());
       room.errs = 0;
     } catch (e) {
