@@ -53,8 +53,8 @@ export const Lobby = {
   // server-side bots in every other seat, the match starts at once (1v1 / 3v3 / 5v5)
   botMatch(mode) {
     if (!['1v1', '2v2', '3v3', '5v5'].includes(mode)) mode = '3v3';
-    if (!this.ensure()) { this.after = () => this.botMatch(mode); return; }
-    this.send({ t: 'botmatch', mode });
+    if (this.net.online) { this.send({ t: 'botmatch', mode }); return; }
+    G.game?.enterBotMatch?.(mode); // no server: the match and the bots run in the page (src/pvp/localmatch.js)
   },
   // a fixed mode (title chips): a public room of that mode that starts when it is full
   queue(mode) {

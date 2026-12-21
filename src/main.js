@@ -26,6 +26,7 @@ import { MapPreview } from './ui/mappreview.js';
 import { Net } from './net/net.js';
 import { Pvp } from './pvp/pvp.js';
 import { Range } from './pvp/range.js';
+import { LocalMatch } from './pvp/localmatch.js';
 const _wc = new THREE.Color();
 
 const _pm = (n) => { try { performance.mark('slinger:' + n); } catch (e) { /* no perf API */ } }; // load-phase marks for tools/perf.mjs
@@ -158,6 +159,11 @@ const game = {
     if (G.pvp?.on && !G.range) return false;
     return Range.enter(mapId, o || {});
   },
+  // offline bots: 1v1 / 3v3 / 5v5 against bots, the server's Match and bots running in the page (src/pvp/localmatch.js)
+  enterBotMatch(mode) {
+    if (G.pvp?.on) return false;
+    return LocalMatch.enter(mode);
+  },
   // PvP: straight into the arena once the match room fills (Net 'start' with pvp)
   async enterPvp(mapId) {
     const def = ARENAS[mapId] || ARENAS.crucible2;
@@ -211,6 +217,7 @@ const game = {
   },
   quitToMenu() {
     if (G.range) Range.stop();
+    if (LocalMatch.on) LocalMatch.stop();
     this.menus.hideAll();
     Input.enabled = false; Input.unlock();
     G.hud.show(false);
