@@ -53,11 +53,12 @@ export function makeAvatar(o = {}) {
 // ---------------------------------------------------------------------------------------------------------------
 // The eight character models (tools/blender/characters.py -> src/player/glb/characters.js): Kael, Sable, Oren, Nadia,
 // Wren, Elite Kael, Revenant Sable, Patient Zero. All the same height (1.775-1.80 m) on one shared skeleton; the
-// hitboxes are the server's and don't depend on the skin. The pose is static, so the glb's skin is baked to the rest
-// pose: per character two shared geometries (body + glow) = 2 draw calls per avatar (the old body was 4-5).
+// hitboxes are the server's and don't depend on the skin. The glb's skin is baked to the rest
+// pose (walk.js swings the limbs in the shader): per character two shared geometries (body + glow) = 2 draw calls per avatar (the old body was 4-5).
 // Decoded on first use; until then makeCharacter returns null and the caller shows the old procedural body.
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CHAR_GLB } from './glb/characters.js';
+import { limbOf } from './walk.js';
 
 const MODELS = {};
 export const AvatarModels = { version: 0, ids: Object.keys(CHAR_GLB) };
@@ -76,6 +77,10 @@ export function loadCharacterModel(id) {
       if (!m.isMesh) return;
       const src = m.geometry, geo = new THREE.BufferGeometry();
       for (const k of ['position', 'normal', 'color']) geo.setAttribute(k, src.getAttribute(k).clone());
+      // which limb each vertex belongs to (rigid weights), for the walk in walk.js
+      const ji = src.getAttribute('skinIndex'), limb = new Float32Array(src.getAttribute('position').count);
+      if (ji && m.skeleton) for (let i = 0; i < limb.length; i++) limb[i] = limbOf(m.skeleton.bones[ji.getX(i)]?.name);
+      geo.setAttribute('limb', new THREE.BufferAttribute(limb, 1));
       geo.setIndex(src.index.clone()); geo.applyMatrix4(m.matrixWorld); geo.computeBoundingSphere();
       geo.userData.shared = true;
       parts.push({ geo, glow: /GLOW/.test(m.material?.name || '') });

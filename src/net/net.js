@@ -9,6 +9,7 @@
 // open: quick queue, parties, room list and the lobby all go over it (src/net/lobby.js builds G.lobbyApi / G.lobby).
 // Leaving a match or room keeps the socket, so the player stays online for the next queue.
 // (Co-op story networking is archived with main-062 in /mnt/project-files/archive/main-062-story/.)
+import { rigWalk, stepWalk } from '../player/walk.js';
 import * as THREE from 'three';
 import { G } from '../game/ctx.js';
 import { makeTarget, TARGET_LANE } from '../pvp/targets.js';
@@ -334,6 +335,7 @@ export const Net = {
       if (!show) continue;
       const a = peer.avatar;
       a.position.set(peer.x, peer.y, peer.z);
+      stepWalk(a, peer.x, peer.z, dt, s.alive !== false && !s.downed);
       a.rotation.y = peer.yaw + Math.PI; // the sleeper model faces +z, the player looks along -z
       // downed teammates lie on the floor
       a.rotation.x = s.downed || !s.alive ? -Math.PI / 2 : 0;
@@ -416,6 +418,8 @@ export const Net = {
       bar.add(bg, fill); g.add(bar);
     }
     peer.foe = !!foe;
+    g.userData.walkVec = new THREE.Vector3();
+    rigWalk(g, g.getObjectByName('rim')?.userData.body);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
     tag.scale.set(1.6, 0.4, 1); tag.position.y = 2.15; tag.renderOrder = 30;
