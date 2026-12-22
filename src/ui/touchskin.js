@@ -17,6 +17,8 @@ body.touch #minimap{right:calc(env(safe-area-inset-right,0px) + 14vmin)!importan
 #touchUI .tc-btn[data-act=f]{--s:12vmin!important;width:12vmin!important;height:12vmin!important;right:calc(env(safe-area-inset-right,0px) + 16vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 33vmin)!important}
 #touchUI .tc-btn[data-act=jump]{--s:11vmin!important;width:11vmin!important;height:11vmin!important;right:calc(env(safe-area-inset-right,0px) + 3vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 34vmin)!important}
 #touchUI .tc-btn[data-act=use]{--s:10vmin!important;width:10vmin!important;height:10vmin!important;right:calc(env(safe-area-inset-right,0px) + 3vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 49vmin)!important}
+#touchUI .tc-btn[data-act=serum],#touchUI .tc-btn[data-act=vial]{--s:10vmin!important;width:10vmin!important;height:10vmin!important;right:calc(env(safe-area-inset-right,0px) + 18vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 46vmin)!important}
+#touchUI .tc-btn[data-act=crouch]{--s:11vmin!important;width:11vmin!important;height:11vmin!important;right:calc(env(safe-area-inset-right,0px) + 29vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 5vmin)!important}
 #touchUI .tc-btn>span{pointer-events:none}
 #touchUI .tc-btn{border-radius:50%!important;background:radial-gradient(circle at 50% 38%,rgba(40,32,28,.62),rgba(8,6,6,.72))!important;border:1.5px solid rgba(232,220,192,.38)!important;
   box-shadow:0 2px 10px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.35)!important;color:#f3ece0!important;flex-direction:column;gap:2px;overflow:hidden;
@@ -40,7 +42,7 @@ body.touch #minimap{right:calc(env(safe-area-inset-right,0px) + 14vmin)!importan
 #touchUI .tc-stick.sprint .tc-knob{background:radial-gradient(circle at 40% 35%,#fff,var(--el))!important;box-shadow:0 0 14px var(--el)}
 `;
 const SLOT = { fire: 'lmb', aim: 'rmb', q: 'q', f: 'f', use: 'e' };
-const LABEL = { fire: 'Fire', aim: 'Aim', q: 'Q', f: 'F', jump: 'Jump', use: 'E', pause: 'II' };
+const LABEL = { fire: 'Fire', aim: 'Aim', q: 'Q', f: 'F', jump: 'Jump', use: 'E', pause: 'II', serum: 'Serum', vial: 'Vial', crouch: 'Duck', zoom: 'Zoom' };
 
 const T = { built: false, theme: undefined, c: {}, qMax: 1, qLast: 0 };
 function build(el) {

@@ -3,6 +3,7 @@
 // gameplay 58). Until G.lobby exists it falls back to G.net rooms, so main keeps working. ?lobbydemo=queue|room|ready
 // runs a local mock.
 import { G, saveData, loadData } from '../game/ctx.js';
+import { Input } from '../engine/input.js';
 import { qrSVG } from '../util/qr.js';
 import { THEMES } from '../player/themes.js';
 import { ELEMENTS } from '../player/elements.js';
@@ -358,11 +359,11 @@ class Lobby {
     const m = this.menus; if (!m) return;
     const off = this.isOffline(), mode = m.onMode;
     const pt = G.lobbyApi?.party, ptLead = pt && pt.members?.find((x) => x.id === pt.leader), ptWait = !off && pt && L?.state !== 'queue' && pt.leader !== (G.net?.uid || G.net?.id); // UI 30: party members wait for the leader
-    const sub = off ? 'Server offline · solo practice' : ptWait ? `Party · ${ptLead?.name || 'the leader'} starts the search` : L?.state === 'queue' ? 'In queue' : (mode === 'quick' ? 'Quick match · any mode' : `Queue · ${MODE_LABEL[mode] || mode}`) + (pt && !ptWait ? ` · party of ${pt.members?.length || 1}` : '') + (G.lobbyApi?.inQueue ? ` · ${G.lobbyApi.inQueue} searching` : '');
+    const sub = off ? 'Server offline · bots or practice' : ptWait ? `Party · ${ptLead?.name || 'the leader'} starts the search` : L?.state === 'queue' ? 'In queue' : (mode === 'quick' ? 'Quick match · any mode' : `Queue · ${MODE_LABEL[mode] || mode}`) + (pt && !ptWait ? ` · party of ${pt.members?.length || 1}` : '') + (G.lobbyApi?.inQueue ? ` · ${G.lobbyApi.inQueue} searching` : '');
     const k = sub + off;
     if (this.cache.playTag !== k) {
-      this.cache.playTag = k; $('playTag').textContent = sub; $('playLbl').textContent = off ? 'Practice' : 'Play';
-      // offline: PLAY becomes the practice range, so the separate range row and the mode chips step back
+      this.cache.playTag = k; $('playTag').textContent = sub; $('playLbl').textContent = 'Play';
+      // offline: PLAY still opens the Play screen (bots, range); the online mode chips step back
       $('modeRow').style.display = off ? 'none' : ''; $('offline').style.display = off ? '' : 'none';
     }
     document.querySelectorAll('#modeRow [data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
@@ -452,7 +453,7 @@ class Lobby {
     const k = (key, name, what) => `<div class="k"><kbd>${key}</kbd><b>${name}</b><span>${what}</span></div>`;
     const sk = (s) => esc(String(T?.skills?.[s] || '').split(/[:(]/)[0].trim());
     const keys = touch
-      ? [k('FIRE', 'Primary', sk('lmb')), k('Q', 'Skill', sk('q')), k('E', 'Utility', sk('e')), k('F', 'Ultimate', sk('f')), ld ? k('G', 'Serum', 'Inject to lower Mana Deviation') : k('H', 'Vial', 'Drink a healing vial (2 a round)'), k('Left stick', 'Move', G.range ? 'Drag right side to look' : 'Half push walks quietly · drag right to look')]
+      ? [k('FIRE', 'Primary', sk('lmb')), k('Q', 'Skill', sk('q')), k('E', 'Utility', sk('e')), k('F', 'Ultimate', sk('f')), ld ? k(Input.touch ? 'SERUM' : 'G', 'Serum', 'Inject to lower Mana Deviation') : k(Input.touch ? 'VIAL' : 'H', 'Vial', 'Drink a healing vial (2 a round)'), k('Left stick', 'Move', G.range ? 'Drag right side to look' : 'Half push walks quietly · drag right to look')]
       : [k('LMB', 'Primary', sk('lmb')), k('Q', 'Skill', sk('q')), k('E', 'Utility', sk('e')), k('F', 'Ultimate', sk('f')), ld ? k('G', 'Serum', 'Inject to lower Mana Deviation') : k('H', 'Vial', 'Drink a healing vial (2 a round)'), (G.range ? k('Shift · Space', 'Move', 'Sprint and jump') : k('Shift · C · Space', 'Move', 'Sprint, quiet walk, jump'))]; // gameplay 65: hold C = quiet walk (PvP only; the range uses C for cooldowns)
     this.set('ctlFirstC', `<h2 style="color:${c}">${esc(T?.name || 'Your role')}</h2><div class="g">${keys.join('')}</div><div class="x">${touch ? 'Tap' : 'Press any key'} to fight · Controls are in the pause menu</div>`);
     $('ctlFirst').classList.add('on');

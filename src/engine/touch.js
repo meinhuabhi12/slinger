@@ -21,11 +21,12 @@ const BTNS = [
   ['f', 'F', 36, 20, 11],
   ['use', 'E', 4, 52, 10],
   ['serum', 'G', 18, 44, 10], // Last Dose serum (hidden outside it)
-  ['crouch', 'DUCK', 4, 50, 9], // hold to crouch
+  ['vial', 'VIAL', 18, 46, 10], // Duel healing vial (shares the serum spot)
+  ['crouch', 'DUCK', 29, 5, 11], // hold to crouch
   ['zoom', 'ZOOM', 30, 40, 9], // hold to zoom (desktop: right mouse button)
   ['pause', 'II', 3, 0, 8],
 ];
-const KEY = { jump: 'Space', q: 'KeyQ', f: 'KeyF', use: 'KeyE', serum: 'KeyG', zoom: 'KeyZ', crouch: 'KeyV' };
+const KEY = { jump: 'Space', q: 'KeyQ', f: 'KeyF', use: 'KeyE', serum: 'KeyG', vial: 'KeyH', zoom: 'KeyZ', crouch: 'KeyV' };
 
 // hint text written for keyboard + mouse, said the touch way (only on touch devices)
 const WORDS = [
@@ -70,7 +71,12 @@ export const Touch = {
 #touchUI .tc-stick{position:absolute;width:30vmin;height:30vmin;margin:-15vmin 0 0 -15vmin;border-radius:50%;border:2px solid rgba(220,240,255,.35);background:rgba(12,18,26,.25);display:none;pointer-events:none}
 #touchUI .tc-stick.on{display:block}
 #touchUI .tc-knob{position:absolute;left:50%;top:50%;width:12vmin;height:12vmin;margin:-6vmin 0 0 -6vmin;border-radius:50%;background:rgba(220,240,255,.55)}
-#touchUI .tc-stick.sprint .tc-knob{background:rgba(255,210,140,.8)}`;
+#touchUI .tc-stick.sprint .tc-knob{background:rgba(255,210,140,.8)}
+#rotateHint{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px;text-align:center;background:#0b0a0c;color:#e8dcc0;font:600 18px Rajdhani,sans-serif;letter-spacing:.06em}
+#rotateHint b{font:700 26px Cinzel,serif}#rotateHint i{width:44px;height:76px;border:3px solid #e8dcc0;border-radius:9px;animation:tcTurn 2s ease-in-out infinite}
+#rotateHint button{font:700 16px Rajdhani,sans-serif;color:#e8dcc0;background:none;border:1px solid rgba(232,220,192,.4);padding:12px 26px}
+@keyframes tcTurn{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){body.tc-playing #rotateHint{display:flex}}`;
     document.head.appendChild(st);
     const el = this.el = document.createElement('div'); el.id = 'touchUI'; el.dataset.mode = 'play';
     el.innerHTML = '<div class="tc-stick"><div class="tc-knob"></div></div>' + BTNS.map(([a, l]) => `<div class="tc-btn" data-act="${a}">${l}</div>`).join('');
@@ -78,7 +84,17 @@ export const Touch = {
     this.stick = el.querySelector('.tc-stick'); this.knob = el.querySelector('.tc-knob');
     for (const b of el.querySelectorAll('.tc-btn')) this.btn[b.dataset.act] = b;
     this.layout();
-    window.addEventListener('resize', () => this.layout());
+    window.addEventListener('resize', () => { this.release(); this.layout(); });
+    // matches are landscape only: cover the view in portrait, with a way out for people with rotation locked
+    const rot = document.createElement('div'); rot.id = 'rotateHint';
+    rot.innerHTML = '<i></i><b>Turn your phone sideways</b><span>Matches play in landscape. Check that rotation lock is off.</span><button type="button">Pause</button>';
+    rot.querySelector('button').addEventListener('click', () => this.onPause?.());
+    document.body.appendChild(rot);
+    // starting a match from the Play screen goes fullscreen and holds landscape where the browser allows it (not iPhone Safari)
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest?.('.md-go, #mdFind, #mdBots') || document.fullscreenElement) return;
+      document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+    }, true);
     const opt = { passive: false };
     el.addEventListener('touchstart', (e) => this.start(e), opt);
     el.addEventListener('touchmove', (e) => this.move(e), opt);
@@ -148,6 +164,9 @@ export const Touch = {
   update() {
     if (!this.el) return;
     const st = G.game?.state, cine = !!(G.cine?.active || st === 'memory');
+    document.body.classList.toggle('tc-playing', st === 'playing');
+    const vial = G.pvp?.on && G.pvp.mode === '1v1' ? '' : 'none';
+    if (this.btn.vial.style.display !== vial) this.btn.vial.style.display = vial;
     const show = (st === 'playing' && !G.pvpUI?.wantsCursor && (Input.enabled || cine)) || st === 'memory';
     if (show !== this.el.classList.contains('on')) {
       this.el.classList.toggle('on', show);
