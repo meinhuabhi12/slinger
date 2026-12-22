@@ -73,6 +73,9 @@ export const Touch = {
 #touchUI .tc-stick b{position:absolute;left:50%;top:50%;width:0;height:0;margin:-1.8vmin 0 0 -1.8vmin;border:1.8vmin solid transparent;border-bottom-color:rgba(232,220,192,.8);transform:rotate(var(--a)) translateY(-11.4vmin)}
 #touchUI .tc-knob{position:absolute;left:50%;top:50%;width:12vmin;height:12vmin;margin:-6vmin 0 0 -6vmin;border-radius:50%;background:rgba(220,240,255,.55)}
 #touchUI .tc-stick.sprint .tc-knob{background:rgba(255,210,140,.8)}
+#touchUI .tc-stick em{position:absolute;left:0;right:0;top:1.6vmin;text-align:center;font:700 3.6vmin/1 Rajdhani,sans-serif;font-style:normal;letter-spacing:.14em;color:rgba(232,220,192,.8)}
+#touchUI .tc-stick.sprint{border-color:#ff9a4a!important;box-shadow:0 0 18px #ff7a2a}
+#touchUI .tc-stick.sprint em{top:13vmin;color:#ff9a4a;text-shadow:0 0 8px #ff7a2a}
 #rotateHint{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px;text-align:center;background:#0b0a0c;color:#e8dcc0;font:600 18px Rajdhani,sans-serif;letter-spacing:.06em}
 #rotateHint b{font:700 26px Cinzel,serif}#rotateHint i{width:44px;height:76px;border:3px solid #e8dcc0;border-radius:9px;animation:tcTurn 2s ease-in-out infinite}
 #rotateHint button{font:700 16px Rajdhani,sans-serif;color:#e8dcc0;background:none;border:1px solid rgba(232,220,192,.4);padding:12px 26px}
@@ -80,7 +83,7 @@ export const Touch = {
 @media (orientation:portrait){body.tc-playing #rotateHint{display:flex}}`;
     document.head.appendChild(st);
     const el = this.el = document.createElement('div'); el.id = 'touchUI'; el.dataset.mode = 'play';
-    el.innerHTML = '<div class="tc-stick">' + [0, 90, 180, 270].map((a) => `<b style="--a:${a}deg"></b>`).join('') + '<div class="tc-knob"></div></div>' + BTNS.map(([a, l]) => `<div class="tc-btn" data-act="${a}">${l}</div>`).join('');
+    el.innerHTML = '<div class="tc-stick">' + [90, 180, 270].map((a) => `<b style="--a:${a}deg"></b>`).join('') + '<em>RUN</em><div class="tc-knob"></div></div>' + BTNS.map(([a, l]) => `<div class="tc-btn" data-act="${a}">${l}</div>`).join('');
     document.body.appendChild(el);
     this.stick = el.querySelector('.tc-stick'); this.knob = el.querySelector('.tc-knob');
     for (const b of el.querySelectorAll('.tc-btn')) this.btn[b.dataset.act] = b;
@@ -175,13 +178,14 @@ export const Touch = {
   },
   setStick(r) {
     const R = Math.min(window.innerWidth, window.innerHeight) * 0.15 * (this.custom.stick ? this.custom.stick.s / 30 : 1);
-    let dx = r.x - r.x0, dy = r.y - r.y0; const d = Math.hypot(dx, dy);
-    if (d > R) { dx *= R / d; dy *= R / d; }
+    let dx = r.x - r.x0, dy = r.y - r.y0, d = Math.hypot(dx, dy);
+    if (d > R) { dx *= R / d; dy *= R / d; d = R; } // past the rim counts as the rim
     const m = Math.min(1, d / R), dead = 0.12; // small dead zone, then linear to full speed at the rim
-    Input.moveX = m < dead ? 0 : (dx / (d || 1)) * (m - dead) / (1 - dead);
-    Input.moveZ = m < dead ? 0 : (dy / (d || 1)) * (m - dead) / (1 - dead);
-    // push the stick to the rim, mostly forward: sprint
-    Input.sprint = d > R * 0.95 && dy < -0.6 * d;
+    // push the stick up (most of the way is enough), mostly forward: run at full speed
+    Input.sprint = dy < -0.75 * R && dy < -0.7 * d;
+    const amt = Input.sprint ? 1 : m < dead ? 0 : (m - dead) / (1 - dead);
+    Input.moveX = (dx / (d || 1)) * amt;
+    Input.moveZ = (dy / (d || 1)) * amt;
     this.stick.classList.toggle('sprint', Input.sprint);
     this.knob.style.transform = `translate(${dx}px,${dy}px)`;
   },
