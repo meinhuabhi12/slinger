@@ -2,7 +2,7 @@
 // main-062 in /mnt/project-files/archive/main-062-story/ (NINJA 2026-12-14: online PvP only).
 import { AutoQ } from './engine/autoquality.js';
 import * as THREE from 'three';
-import { G, DIFF, saveData, loadData } from './game/ctx.js';
+import { G, DIFF, saveData, loadData, viewFov } from './game/ctx.js';
 import { Renderer } from './engine/renderer.js';
 import { Input } from './engine/input.js';
 import { Touch } from './engine/touch.js';
@@ -61,6 +61,7 @@ const game = {
     Input.onUnlock = () => { if (this.state === 'playing' && !G.pvpUI?.wantsCursor) this.pause(); };
     Input.onLock = () => this.menus?.lockFallback(false);
     Touch.init(); Touch.onPause = () => this.pause(); // phones/tablets only
+    G.camera.fov = viewFov(); G.camera.updateProjectionMatrix();
     G.audio = new Audio();
     G.audio.setVolume(G.settings.volume); G.audio.setMusicVolume(G.settings.music);
     this.menus = new Menus(this);
@@ -110,7 +111,7 @@ const game = {
 
   applySettings() {
     const S = G.settings;
-    G.camera.fov = S.fov; G.camera.updateProjectionMatrix();
+    G.camera.fov = viewFov(); G.camera.updateProjectionMatrix();
     // quality: auto (probe + frame-time watchdog) unless the player picked one by hand
     if (!AutoQ.ready) { AutoQ.ready = true; AutoQ.init(); if (!AutoQ.on) AutoQ.manual(S.quality); }
     else AutoQ.manual(S.quality);

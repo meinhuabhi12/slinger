@@ -108,6 +108,8 @@ export class Renderer {
     this.bloomHold = false; this.bloomWanted = true; this.bloomFade = 1;
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    // phones can report the old size right after a rotation or going fullscreen: measure again once settled
+    for (const [t, ev] of [[window, 'orientationchange'], [document, 'fullscreenchange']]) t.addEventListener(ev, () => setTimeout(() => this.resize(), 350));
   }
   setScenes(scene, camera, handScene, handCamera) {
     this.scenePass.scene = scene; this.scenePass.camera = camera;

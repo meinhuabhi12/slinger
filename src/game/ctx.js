@@ -18,3 +18,12 @@ export const DIFF = {
 
 export function saveData(key, val) { try { localStorage.setItem('slinger_' + key, JSON.stringify(val)); } catch (e) { /* storage unavailable */ } }
 export function loadData(key, def) { try { const v = localStorage.getItem('slinger_' + key); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
+
+// Vertical field of view to render with. A phone screen is physically small and much wider than 16:9, so at the
+// desktop value opponents are specks: touch devices see a narrower slice (80 becomes about 61), so people look
+// about 1.4x bigger. The Field of view setting still works on top of it.
+export function viewFov() {
+  const f = G.settings.fov;
+  if (typeof document === 'undefined' || !document.body.classList.contains('touch')) return f;
+  return (Math.atan(Math.tan((f * Math.PI) / 360) * 0.7) * 360) / Math.PI;
+}
