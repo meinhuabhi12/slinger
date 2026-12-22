@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Slinger</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23120c0a%27/%3E%3Cpath d=%27M16 4c3 6 9 9 9 16a9 9 0 0 1-18 0c0-5 3-7 4-11 1 3 3 4 3 4s-1-5 2-9z%27 fill=%27%23ff7a2a%27/%3E%3C/svg%3E">
 <meta name="claude:search" content="Slinger is a first-person spell-slinging action game that runs in the browser. You wake from cryosleep in a white research lab, follow a drone guide, bond a role at an altar and throw fire, storm and frost from your bare hands. Story-driven, with a holographic HUD and co-op for three to five players.">
@@ -136,6 +138,7 @@ button{font:inherit;color:inherit}
 #menu.art:not(.art-lite) #modeRow{justify-content:center}
 #menu.art.art-lite #menuArt .mart-layer{filter:brightness(.45) saturate(.9)}
 #menu.art.art-lite{background:linear-gradient(90deg,rgba(6,4,6,.8),rgba(6,4,6,.2) 70%)}
+#menu.art.art-lite{padding:4vh 6vw;overflow:auto;align-items:safe center}#menu.art.art-lite .mart-img{display:none}
 #menu.art.art-lite .title-col{position:relative;left:auto;right:auto;bottom:auto;display:block;width:min(620px,92vw);z-index:2}
 .mart-hot{position:absolute;z-index:3;background:transparent;border:0;border-radius:0;cursor:pointer;padding:0;transition:box-shadow .15s,background .15s}
 .mart-hot:hover,.mart-hot:focus-visible{background:rgba(255,190,110,.2);outline:none}
@@ -473,6 +476,14 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
   #subtitle{bottom:56px;font-size:14px;padding:5px 26px 7px}
   #hint{font-size:13px}
 }
+/* phones: no double-tap zoom or tap flash; the Play screen fits a landscape phone */
+body.touch{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (max-height:500px){
+  .md-nav{height:44px}.md-main{padding:10px 16px}.md-main h2{font-size:22px}.md-main h2::after{display:none}.md-sub{display:none}
+  .md-cards{grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}.md-card{min-height:0;padding-bottom:10px}.md-logo{display:none}
+  .md-art{height:80px;min-height:0;margin-bottom:8px}.md-card h3{font-size:18px;margin:0 10px 6px}.md-card p,.md-card small{display:none}.md-tags{margin:0 10px}.md-go{margin:8px 10px 0;padding:10px 4px;font-size:14px}
+  .md-bar{padding:6px 16px;gap:12px}.md-bar .md-map,.md-bar .md-q{display:none}.md-find{padding:10px 18px;font-size:17px}#mdBots{padding:10px 18px}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.logo::before,.logo::after{display:none}.logo,#introRoman{animation-iteration-count:1!important}}
 </style>
 </head>
@@ -521,7 +532,7 @@ body.cine #skills,body.cine #team,body.cine #allyMarks,body.cine #altarCard{opac
       <div id="partyBar" style="display:none"></div>
       <button class="btn" id="btnLocker"><span class="no">01</span>Locker <small id="lkTag"></small></button>
       <button class="btn" id="btnSettings"><span class="no">02</span>Settings</button>
-      <div id="offline" style="display:none">Can't reach the Slinger server, so online matches are off for now. The practice range works offline.</div>
+      <div id="offline" style="display:none">Can't reach the Slinger server, so online matches are off for now. You can still play vs bots or use the practice range.</div>
     </div>
     <p class="foot">Mouse and keyboard or touch · headphones recommended</p>
   </div>
