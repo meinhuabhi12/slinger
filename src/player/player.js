@@ -1,7 +1,7 @@
 // First-person player controller: movement, jumping, dash, health/mana/wrath, camera shake.
 import * as THREE from 'three';
 import { FEEL } from './feel.js';
-import { G } from '../game/ctx.js';
+import { G, viewFov } from '../game/ctx.js';
 import { allies } from './themes.js';
 import { Input } from '../engine/input.js';
 
@@ -201,18 +201,18 @@ export class Player {
     // feel-2: Flame Dash widens the lens for a moment (movement juice through FOV, not shake); cinematics own the FOV
     if (this.fovT !== undefined && !G.cine?.active) {
       const F = FEEL.dashFov, t = (this.fovT += dt), k = t < F.in ? t / F.in : Math.max(0, 1 - (t - F.in) / F.out);
-      cam.fov = G.settings.fov + F.deg * k; cam.updateProjectionMatrix();
+      cam.fov = viewFov() + F.deg * k; cam.updateProjectionMatrix();
       if (k <= 0) this.fovT = undefined;
     }
     // ultimate charge-up: the lens pushes in a few degrees as the energy gathers (set by the PvP charge animation)
     if ((this.chargeK || 0) > 0.01 && !G.cine?.active) {
-      cam.fov = (this.fovT !== undefined || this.zoomOn ? cam.fov : G.settings.fov) + 4 * this.chargeK; cam.updateProjectionMatrix(); this._cf = true;
-    } else if (this._cf) { this._cf = false; if (this.fovT === undefined && !this.zoomOn) { cam.fov = G.settings.fov; cam.updateProjectionMatrix(); } }
+      cam.fov = (this.fovT !== undefined || this.zoomOn ? cam.fov : viewFov()) + 4 * this.chargeK; cam.updateProjectionMatrix(); this._cf = true;
+    } else if (this._cf) { this._cf = false; if (this.fovT === undefined && !this.zoomOn) { cam.fov = viewFov(); cam.updateProjectionMatrix(); } }
     // hold-Z zoom: the base FOV narrows by up to 58 %
     if ((this.zoomK || 0) > 0.003 || this.zoomOn) {
-      const zk = this.zoomK || 0, base = this.fovT !== undefined && !G.cine?.active ? cam.fov : G.settings.fov;
+      const zk = this.zoomK || 0, base = this.fovT !== undefined && !G.cine?.active ? cam.fov : viewFov();
       this.zoomOn = zk > 0.003;
-      cam.fov = this.zoomOn ? base * (1 - 0.58 * zk) : G.settings.fov; cam.updateProjectionMatrix();
+      cam.fov = this.zoomOn ? base * (1 - 0.58 * zk) : viewFov(); cam.updateProjectionMatrix();
     }
   }
   // src caps what one event may add (FEEL.shake: damage, cast, blast, ult); the total never passes FEEL.shake.cap
