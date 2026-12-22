@@ -10,7 +10,7 @@
 //   Right half: drag anywhere that is not a button to look. Dragging from the fire button also looks.
 //   Sensitivity: G.settings.touchSens (0.3..3, default 1). Touch.layout() re-reads safe areas after resize.
 import { Input } from './input.js';
-import { G } from '../game/ctx.js';
+import { G, saveData, loadData } from '../game/ctx.js';
 
 const BTNS = [
   // act, label, right/bottom offsets in vmin from the safe-area corner, size in vmin
@@ -39,6 +39,7 @@ export function touchText(s) { if (!Input.touch || typeof s !== 'string') return
 export const Touch = {
   on: false, el: null, stick: null, knob: null, touches: new Map(), btn: {},
   onPause: null,
+  custom: {}, editor: null, // the player's own layout { act: {x, y (centre, fraction of screen), s (vmin)} } and the editor while open (ui/hudedit.js)
   detect() {
     const q = new URLSearchParams(location.search).get('touch');
     if (q === '0') return false;
@@ -83,6 +84,7 @@ export const Touch = {
     document.body.appendChild(el);
     this.stick = el.querySelector('.tc-stick'); this.knob = el.querySelector('.tc-knob');
     for (const b of el.querySelectorAll('.tc-btn')) this.btn[b.dataset.act] = b;
+    this.custom = loadData('touchLayout', {}) || {};
     this.layout();
     window.addEventListener('resize', () => { this.release(); this.layout(); });
     // matches are landscape only: cover the view in portrait, with a way out for people with rotation locked
@@ -110,9 +112,32 @@ export const Touch = {
       if (a === 'pause') { n.style.top = `calc(env(safe-area-inset-top, 0px) + 3vmin)`; }
       else n.style.bottom = `calc(env(safe-area-inset-bottom, 0px) + ${b}vmin)`;
     }
+    this.applyCustom();
+  },
+  // saved positions win over the built-in layout and the skin (hence !important)
+  applyCustom() {
+    for (const [act, c] of Object.entries(this.custom)) {
+      if (act === 'stick') { this.homeStick(); continue; }
+      // the vial and the serum share one spot: they are never both shown
+      for (const n of act === 'vial' ? [this.btn.vial, this.btn.serum] : [this.btn[act]]) {
+        if (!n) continue;
+        const put = (k, v) => n.style.setProperty(k, v, 'important');
+        put('left', `calc(${c.x * 100}% - ${c.s / 2}vmin)`); put('top', `calc(${c.y * 100}% - ${c.s / 2}vmin)`);
+        put('right', 'auto'); put('bottom', 'auto');
+        put('width', c.s + 'vmin'); put('height', c.s + 'vmin'); put('--s', c.s + 'vmin');
+      }
+    }
+  },
+  saveCustom() { saveData('touchLayout', this.custom); },
+  resetCustom() {
+    this.custom = {};
+    for (const n of Object.values(this.btn)) for (const k of ['left', 'top', 'right', 'bottom', 'width', 'height', '--s']) n.style.removeProperty(k);
+    this.homeStick();
+    this.layout();
   },
   start(e) {
     e.preventDefault(); // no emulated mouse events (they would fire the left button / ask for pointer lock)
+    if (this.editor) return this.editor.start(e);
     for (const t of e.changedTouches) {
       const b = t.target.closest?.('.tc-btn'), act = b?.dataset.act;
       const rec = { x: t.clientX, y: t.clientY, x0: t.clientX, y0: t.clientY, act: act || null, kind: act ? 'btn' : t.clientX < window.innerWidth * 0.45 ? 'stick' : 'look' };
@@ -129,6 +154,7 @@ export const Touch = {
   },
   move(e) {
     e.preventDefault();
+    if (this.editor) return this.editor.move(e);
     const k = 1.6 * (G.settings.touchSens ?? 1);
     for (const t of e.changedTouches) {
       const r = this.touches.get(t.identifier); if (!r) continue;
@@ -139,6 +165,7 @@ export const Touch = {
   },
   end(e) {
     e.preventDefault();
+    if (this.editor) return this.editor.end(e);
     for (const t of e.changedTouches) {
       const r = this.touches.get(t.identifier); if (!r) continue;
       this.touches.delete(t.identifier);
@@ -147,7 +174,7 @@ export const Touch = {
     }
   },
   setStick(r) {
-    const R = Math.min(window.innerWidth, window.innerHeight) * 0.15;
+    const R = Math.min(window.innerWidth, window.innerHeight) * 0.15 * (this.custom.stick ? this.custom.stick.s / 30 : 1);
     let dx = r.x - r.x0, dy = r.y - r.y0; const d = Math.hypot(dx, dy);
     if (d > R) { dx *= R / d; dy *= R / d; }
     const m = Math.min(1, d / R), dead = 0.12; // small dead zone, then linear to full speed at the rim
@@ -168,7 +195,7 @@ export const Touch = {
   },
   // per frame: show the layer only while the player has control
   update() {
-    if (!this.el) return;
+    if (!this.el || this.editor) return;
     const st = G.game?.state, cine = !!(G.cine?.active || st === 'memory');
     document.body.classList.toggle('tc-playing', st === 'playing');
     const vial = G.pvp?.on && G.pvp.mode === '1v1' ? '' : 'none';
@@ -189,6 +216,8 @@ export const Touch = {
   },
   homeStick() {
     if (!this.stick) return;
-    this.stick.classList.remove('on', 'sprint'); this.stick.style.left = this.stick.style.top = this.knob.style.transform = '';
+    const c = this.custom.stick, s = this.stick.style;
+    this.stick.classList.remove('on', 'sprint'); this.knob.style.transform = '';
+    s.left = c ? c.x * 100 + '%' : ''; s.top = c ? c.y * 100 + '%' : ''; s.transform = c ? `scale(${c.s / 30})` : '';
   },
 };

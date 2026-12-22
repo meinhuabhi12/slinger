@@ -1,4 +1,5 @@
 // Menu screens: loading, title, Play (PvP quick match / private rooms), settings, controls, pause.
+import { openHudEditor } from './hudedit.js';
 import { G, saveData, loadData } from '../game/ctx.js';
 import { MenuFX } from './menufx.js';
 import { MenuArt } from './menuart.js';
@@ -105,7 +106,7 @@ export class Menus {
       ['Field of view', `<input type="range" id="sFov" min="65" max="105" step="1" value="${S.fov}"><output id="oFov">${S.fov}</output>`],
       // gameplay feel item 10: all camera shake is multiplied by G.settings.shake (0..1)
       ['Screen shake', `<input type="range" id="sShake" min="0" max="1" step="0.05" value="${S.shake ?? 1}"><output id="oShake">${Math.round((S.shake ?? 1) * 100)}%</output>`],
-      ...(document.body.classList.contains('touch') ? [['Touch sensitivity', `<input type="range" id="sTs" min="0.3" max="3" step="0.05" value="${S.touchSens ?? 1}"><output id="oTs">${(S.touchSens ?? 1).toFixed(2)}</output>`]] : []),
+      ...(document.body.classList.contains('touch') ? [['Button layout', '<div class="seg"><button id="sHud">Customize buttons</button></div>'], ['Touch sensitivity', `<input type="range" id="sTs" min="0.3" max="3" step="0.05" value="${S.touchSens ?? 1}"><output id="oTs">${(S.touchSens ?? 1).toFixed(2)}</output>`]] : []),
       ['Invert Y', `<label class="tog"><input type="checkbox" id="sInv" ${S.invertY ? 'checked' : ''}><span></span></label>`],
       // Auto = G.autoQ (GPU probe + frame-time watchdog); a manual pick turns it off
       ['Graphics quality', `<div class="seg" id="sQ">${G.autoQ ? `<button data-q="auto" class="${S.autoQ ? 'on' : ''}">Auto<small class="qa" id="sQa"></small></button>` : ''}${['low', 'medium', 'high'].map((q) => `<button data-q="${q}" class="${S.quality === q && !(G.autoQ && S.autoQ) ? 'on' : ''}">${q}</button>`).join('')}</div>`],
@@ -142,6 +143,7 @@ export class Menus {
     if ($('sTc')) $('sTc').querySelectorAll('button').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); $('sTc').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); set('teamColors', b.dataset.tc); }));
     $('sFov').oninput = (e) => { $('oFov').textContent = e.target.value; set('fov', +e.target.value); };
     $('sShake').oninput = (e) => { $('oShake').textContent = Math.round(e.target.value * 100) + '%'; set('shake', +e.target.value); };
+    if ($('sHud')) $('sHud').onclick = (e) => { e.preventDefault(); openHudEditor(); };
     if ($('sTs')) $('sTs').oninput = (e) => { $('oTs').textContent = (+e.target.value).toFixed(2); set('touchSens', +e.target.value); };
     $('sInv').onchange = (e) => set('invertY', e.target.checked);
     $('sVol').oninput = (e) => { $('oVol').textContent = Math.round(e.target.value * 100); set('volume', +e.target.value); };
