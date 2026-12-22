@@ -63,8 +63,6 @@ body.touch.pvp.ld #minimap{left:calc(env(safe-area-inset-left,0px) + 14px)}
 body:not(.ld) #kZone{bottom:auto;top:calc(50% + 50px)}body:not(.ld) #kChip{top:calc(50% - 74px)}
 body.touch.pvp #pvpFeed{right:calc(env(safe-area-inset-right,0px) + 14vmin)}
 @media (max-height:500px){#kChip{top:calc(50% - 74px)}}
-#kInject{position:absolute;display:none;right:29vmin;bottom:35vmin;width:11vmin;height:11vmin;border-radius:50%;border:2px solid rgba(120,255,210,.7);background:rgba(20,60,50,.55);color:#bff;font:700 3.4vmin/1 Rajdhani,sans-serif;align-items:center;justify-content:center;pointer-events:auto;z-index:15;touch-action:none}
-body.touch #hud.karma.hasser #kInject{display:flex}
 @media (max-height:500px){#kZone{bottom:118px;font-size:13px}#kTide{top:70px;font-size:12px}#kSer i{width:10px;height:18px}}
 `;
 
@@ -109,13 +107,10 @@ class KarmaHUD {
     vit.insertAdjacentHTML('afterbegin', `<div class="vrow krow"><div class="vlabel">Mana Deviation</div><div class="vbar kb" id="kBar"><div id="kFill"></div></div><div id="kRate"></div></div>
       <div class="vrow krow"><div class="vlabel">Serum</div><div id="kSer"></div><div></div></div>`);
     const hud = $('hud');
-    hud.insertAdjacentHTML('beforeend', `<div id="kVig"></div><div id="kVeins"></div><div id="kImm"></div><div id="kTideEdge"></div><div id="kInjRing"></div><div id="kChip"></div><div id="kTide"></div><div id="kZone"></div><div id="kTurn"></div><div id="kTurned">DRAINED<small>Spectating until the round ends</small></div><button id="kInject" aria-label="Inject serum">G</button>`);
+    hud.insertAdjacentHTML('beforeend', `<div id="kVig"></div><div id="kVeins"></div><div id="kImm"></div><div id="kTideEdge"></div><div id="kInjRing"></div><div id="kChip"></div><div id="kTide"></div><div id="kZone"></div><div id="kTurn"></div><div id="kTurned">DRAINED<small>Spectating until the round ends</small></div>`);
     for (let i = 0; i < 6; i++) { const d = document.createElement('div'); d.className = 'kVial'; d.innerHTML = '<i></i><span></span>'; hud.appendChild(d); this.pool.push(d); }
     $('compass')?.insertAdjacentHTML('beforeend', '<div id="cmTree"></div>');
     $('kVeins').style.backgroundImage = `url(${veinsURL()})`;
-    const inj = $('kInject');
-    const go = (e) => { e.preventDefault(); e.stopPropagation(); this.src?.inject?.(); };
-    inj.addEventListener('touchstart', go, { passive: false }); inj.addEventListener('mousedown', go);
     // minimap overlay: tide ring, next ring, saplings, vials (minimap.js calls G.mapOverlay inside its clip)
     G.mapOverlay = (ctx, toMap, scale, R, u) => this.drawMap(ctx, toMap, scale, R, u);
     // game -> UI: I just turned

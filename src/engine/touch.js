@@ -10,7 +10,7 @@
 //   Right half: drag anywhere that is not a button to look. Dragging from the fire button also looks.
 //   Sensitivity: G.settings.touchSens (0.3..3, default 1). Touch.layout() re-reads safe areas after resize.
 import { Input } from './input.js';
-import { G } from '../game/ctx.js';
+import { G, saveData, loadData } from '../game/ctx.js';
 
 const BTNS = [
   // act, label, right/bottom offsets in vmin from the safe-area corner, size in vmin
@@ -39,6 +39,7 @@ export function touchText(s) { if (!Input.touch || typeof s !== 'string') return
 export const Touch = {
   on: false, el: null, stick: null, knob: null, touches: new Map(), btn: {},
   onPause: null,
+  custom: {}, editor: null, // the player's own layout { act: {x, y (centre, fraction of screen), s (vmin)} } and the editor while open (ui/hudedit.js)
   detect() {
     const q = new URLSearchParams(location.search).get('touch');
     if (q === '0') return false;
@@ -72,6 +73,9 @@ export const Touch = {
 #touchUI .tc-stick b{position:absolute;left:50%;top:50%;width:0;height:0;margin:-1.8vmin 0 0 -1.8vmin;border:1.8vmin solid transparent;border-bottom-color:rgba(232,220,192,.8);transform:rotate(var(--a)) translateY(-11.4vmin)}
 #touchUI .tc-knob{position:absolute;left:50%;top:50%;width:12vmin;height:12vmin;margin:-6vmin 0 0 -6vmin;border-radius:50%;background:rgba(220,240,255,.55)}
 #touchUI .tc-stick.sprint .tc-knob{background:rgba(255,210,140,.8)}
+#touchUI .tc-stick em{position:absolute;left:0;right:0;top:1.6vmin;text-align:center;font:700 3.6vmin/1 Rajdhani,sans-serif;font-style:normal;letter-spacing:.14em;color:rgba(232,220,192,.8)}
+#touchUI .tc-stick.sprint{border-color:#ff9a4a!important;box-shadow:0 0 18px #ff7a2a}
+#touchUI .tc-stick.sprint em{top:13vmin;color:#ff9a4a;text-shadow:0 0 8px #ff7a2a}
 #rotateHint{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px;text-align:center;background:#0b0a0c;color:#e8dcc0;font:600 18px Rajdhani,sans-serif;letter-spacing:.06em}
 #rotateHint b{font:700 26px Cinzel,serif}#rotateHint i{width:44px;height:76px;border:3px solid #e8dcc0;border-radius:9px;animation:tcTurn 2s ease-in-out infinite}
 #rotateHint button{font:700 16px Rajdhani,sans-serif;color:#e8dcc0;background:none;border:1px solid rgba(232,220,192,.4);padding:12px 26px}
@@ -79,10 +83,11 @@ export const Touch = {
 @media (orientation:portrait){body.tc-playing #rotateHint{display:flex}}`;
     document.head.appendChild(st);
     const el = this.el = document.createElement('div'); el.id = 'touchUI'; el.dataset.mode = 'play';
-    el.innerHTML = '<div class="tc-stick">' + [0, 90, 180, 270].map((a) => `<b style="--a:${a}deg"></b>`).join('') + '<div class="tc-knob"></div></div>' + BTNS.map(([a, l]) => `<div class="tc-btn" data-act="${a}">${l}</div>`).join('');
+    el.innerHTML = '<div class="tc-stick">' + [90, 180, 270].map((a) => `<b style="--a:${a}deg"></b>`).join('') + '<em>RUN</em><div class="tc-knob"></div></div>' + BTNS.map(([a, l]) => `<div class="tc-btn" data-act="${a}">${l}</div>`).join('');
     document.body.appendChild(el);
     this.stick = el.querySelector('.tc-stick'); this.knob = el.querySelector('.tc-knob');
     for (const b of el.querySelectorAll('.tc-btn')) this.btn[b.dataset.act] = b;
+    this.custom = loadData('touchLayout', {}) || {};
     this.layout();
     window.addEventListener('resize', () => { this.release(); this.layout(); });
     // matches are landscape only: cover the view in portrait, with a way out for people with rotation locked
@@ -110,9 +115,32 @@ export const Touch = {
       if (a === 'pause') { n.style.top = `calc(env(safe-area-inset-top, 0px) + 3vmin)`; }
       else n.style.bottom = `calc(env(safe-area-inset-bottom, 0px) + ${b}vmin)`;
     }
+    this.applyCustom();
+  },
+  // saved positions win over the built-in layout and the skin (hence !important)
+  applyCustom() {
+    for (const [act, c] of Object.entries(this.custom)) {
+      if (act === 'stick') { this.homeStick(); continue; }
+      // the vial and the serum share one spot: they are never both shown
+      for (const n of act === 'vial' ? [this.btn.vial, this.btn.serum] : [this.btn[act]]) {
+        if (!n) continue;
+        const put = (k, v) => n.style.setProperty(k, v, 'important');
+        put('left', `calc(${c.x * 100}% - ${c.s / 2}vmin)`); put('top', `calc(${c.y * 100}% - ${c.s / 2}vmin)`);
+        put('right', 'auto'); put('bottom', 'auto');
+        put('width', c.s + 'vmin'); put('height', c.s + 'vmin'); put('--s', c.s + 'vmin');
+      }
+    }
+  },
+  saveCustom() { saveData('touchLayout', this.custom); },
+  resetCustom() {
+    this.custom = {};
+    for (const n of Object.values(this.btn)) for (const k of ['left', 'top', 'right', 'bottom', 'width', 'height', '--s']) n.style.removeProperty(k);
+    this.homeStick();
+    this.layout();
   },
   start(e) {
     e.preventDefault(); // no emulated mouse events (they would fire the left button / ask for pointer lock)
+    if (this.editor) return this.editor.start(e);
     for (const t of e.changedTouches) {
       const b = t.target.closest?.('.tc-btn'), act = b?.dataset.act;
       const rec = { x: t.clientX, y: t.clientY, x0: t.clientX, y0: t.clientY, act: act || null, kind: act ? 'btn' : t.clientX < window.innerWidth * 0.45 ? 'stick' : 'look' };
@@ -129,6 +157,7 @@ export const Touch = {
   },
   move(e) {
     e.preventDefault();
+    if (this.editor) return this.editor.move(e);
     const k = 1.6 * (G.settings.touchSens ?? 1);
     for (const t of e.changedTouches) {
       const r = this.touches.get(t.identifier); if (!r) continue;
@@ -139,6 +168,7 @@ export const Touch = {
   },
   end(e) {
     e.preventDefault();
+    if (this.editor) return this.editor.end(e);
     for (const t of e.changedTouches) {
       const r = this.touches.get(t.identifier); if (!r) continue;
       this.touches.delete(t.identifier);
@@ -147,14 +177,15 @@ export const Touch = {
     }
   },
   setStick(r) {
-    const R = Math.min(window.innerWidth, window.innerHeight) * 0.15;
-    let dx = r.x - r.x0, dy = r.y - r.y0; const d = Math.hypot(dx, dy);
-    if (d > R) { dx *= R / d; dy *= R / d; }
+    const R = Math.min(window.innerWidth, window.innerHeight) * 0.15 * (this.custom.stick ? this.custom.stick.s / 30 : 1);
+    let dx = r.x - r.x0, dy = r.y - r.y0, d = Math.hypot(dx, dy);
+    if (d > R) { dx *= R / d; dy *= R / d; d = R; } // past the rim counts as the rim
     const m = Math.min(1, d / R), dead = 0.12; // small dead zone, then linear to full speed at the rim
-    Input.moveX = m < dead ? 0 : (dx / (d || 1)) * (m - dead) / (1 - dead);
-    Input.moveZ = m < dead ? 0 : (dy / (d || 1)) * (m - dead) / (1 - dead);
-    // push the stick to the rim, mostly forward: sprint
-    Input.sprint = d > R * 0.95 && dy < -0.6 * d;
+    // push the stick up (most of the way is enough), mostly forward: run at full speed
+    Input.sprint = dy < -0.75 * R && dy < -0.7 * d;
+    const amt = Input.sprint ? 1 : m < dead ? 0 : (m - dead) / (1 - dead);
+    Input.moveX = (dx / (d || 1)) * amt;
+    Input.moveZ = (dy / (d || 1)) * amt;
     this.stick.classList.toggle('sprint', Input.sprint);
     this.knob.style.transform = `translate(${dx}px,${dy}px)`;
   },
@@ -168,7 +199,7 @@ export const Touch = {
   },
   // per frame: show the layer only while the player has control
   update() {
-    if (!this.el) return;
+    if (!this.el || this.editor) return;
     const st = G.game?.state, cine = !!(G.cine?.active || st === 'memory');
     document.body.classList.toggle('tc-playing', st === 'playing');
     const vial = G.pvp?.on && G.pvp.mode === '1v1' ? '' : 'none';
@@ -189,6 +220,8 @@ export const Touch = {
   },
   homeStick() {
     if (!this.stick) return;
-    this.stick.classList.remove('on', 'sprint'); this.stick.style.left = this.stick.style.top = this.knob.style.transform = '';
+    const c = this.custom.stick, s = this.stick.style;
+    this.stick.classList.remove('on', 'sprint'); this.knob.style.transform = '';
+    s.left = c ? c.x * 100 + '%' : ''; s.top = c ? c.y * 100 + '%' : ''; s.transform = c ? `scale(${c.s / 30})` : '';
   },
 };

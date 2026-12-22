@@ -15,7 +15,7 @@ body.touch #minimap{right:calc(env(safe-area-inset-right,0px) + 14vmin)!importan
 #touchUI .tc-btn[data-act=aim]{--s:12vmin!important;width:12vmin!important;height:12vmin!important;right:calc(env(safe-area-inset-right,0px) + 29vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 5vmin)!important}
 #touchUI .tc-btn[data-act=q]{--s:12vmin!important;width:12vmin!important;height:12vmin!important;right:calc(env(safe-area-inset-right,0px) + 28vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 21vmin)!important}
 #touchUI .tc-btn[data-act=f]{--s:12vmin!important;width:12vmin!important;height:12vmin!important;right:calc(env(safe-area-inset-right,0px) + 16vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 33vmin)!important}
-#touchUI .tc-btn[data-act=jump]{--s:13vmin!important;width:13vmin!important;height:13vmin!important;left:calc(env(safe-area-inset-left,0px) + 15.5vmin);right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 40vmin)!important}
+#touchUI .tc-btn[data-act=jump]{--s:13vmin!important;width:13vmin!important;height:13vmin!important;left:calc(env(safe-area-inset-left,0px) + 24vmin);right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 40vmin)!important}
 #touchUI .tc-btn[data-act=zoom]{--s:11vmin!important;width:11vmin!important;height:11vmin!important;right:calc(env(safe-area-inset-right,0px) + 3vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 34vmin)!important}
 #touchUI .tc-btn[data-act=jump] .tl,#touchUI .tc-btn[data-act=zoom] .tl{display:none}
 #touchUI .tc-btn[data-act=jump] .ti,#touchUI .tc-btn[data-act=zoom] .ti{display:flex}
@@ -23,7 +23,8 @@ body.touch #minimap{right:calc(env(safe-area-inset-right,0px) + 14vmin)!importan
 /* the stick owns the bottom-left corner, so Life and Mana sit bottom centre */
 body.touch #vitals{left:50%!important;right:auto!important;translate:-50% 0;bottom:calc(env(safe-area-inset-bottom,0px) + 62px)!important}
 #touchUI .tc-btn[data-act=use]{--s:10vmin!important;width:10vmin!important;height:10vmin!important;right:calc(env(safe-area-inset-right,0px) + 3vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 49vmin)!important}
-#touchUI .tc-btn[data-act=serum],#touchUI .tc-btn[data-act=vial]{--s:10vmin!important;width:10vmin!important;height:10vmin!important;right:calc(env(safe-area-inset-right,0px) + 18vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 46vmin)!important}
+#touchUI .tc-btn[data-act=serum],#touchUI .tc-btn[data-act=vial]{--s:10vmin!important;width:10vmin!important;height:10vmin!important;right:calc(env(safe-area-inset-right,0px) + 42vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 5.5vmin)!important}
+body.touch #kSer kbd{display:none} /* the serum chip's keyboard hint looks like a button on a phone */
 #touchUI .tc-btn[data-act=crouch]{--s:11vmin!important;width:11vmin!important;height:11vmin!important;right:calc(env(safe-area-inset-right,0px) + 29vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 5vmin)!important}
 #touchUI .tc-btn>span{pointer-events:none}
 #touchUI .tc-btn{border-radius:50%!important;background:radial-gradient(circle at 50% 38%,rgba(40,32,28,.62),rgba(8,6,6,.72))!important;border:1.5px solid rgba(232,220,192,.38)!important;
