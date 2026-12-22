@@ -4,7 +4,7 @@
 //
 // Layout contract for the UI thread (restyle freely in CSS, keep the data-act names):
 //   #touchUI                       full-screen layer, class "on" while play has control, data-mode="play"|"cine"
-//   #touchUI .tc-stick / .tc-knob  floating left stick, appears where the left thumb lands (left 45% of screen)
+//   #touchUI .tc-stick / .tc-knob  movement stick, always shown bottom left; a thumb landing elsewhere in the left 45% moves it there
 //   #touchUI .tc-btn[data-act=X]   X = fire (LMB, hold) · aim (RMB, hold) · q · f · jump (Space; also holds to
 //                                  skip cinematics) · use (E, hold for bond/revive) · pause
 //   Right half: drag anywhere that is not a button to look. Dragging from the fire button also looks.
@@ -68,8 +68,8 @@ export const Touch = {
 #touchUI .tc-btn.down{background:rgba(120,200,255,.35);border-color:#bfe6ff}
 #touchUI .tc-btn[data-act=fire]{border-color:rgba(255,190,150,.7)}
 #touchUI[data-mode=cine] .tc-btn:not([data-act=jump]):not([data-act=pause]),#touchUI[data-mode=cine] .tc-stick{display:none}
-#touchUI .tc-stick{position:absolute;width:30vmin;height:30vmin;margin:-15vmin 0 0 -15vmin;border-radius:50%;border:2px solid rgba(220,240,255,.35);background:rgba(12,18,26,.25);display:none;pointer-events:none}
-#touchUI .tc-stick.on{display:block}
+#touchUI .tc-stick{position:absolute;width:30vmin;height:30vmin;margin:-15vmin 0 0 -15vmin;border-radius:50%;border:2px solid rgba(220,240,255,.35);background:rgba(12,18,26,.25);pointer-events:none;left:calc(env(safe-area-inset-left, 0px) + 22vmin);top:calc(100% - env(safe-area-inset-bottom, 0px) - 22vmin);box-sizing:border-box}
+#touchUI .tc-stick b{position:absolute;left:50%;top:50%;width:0;height:0;margin:-1.8vmin 0 0 -1.8vmin;border:1.8vmin solid transparent;border-bottom-color:rgba(232,220,192,.8);transform:rotate(var(--a)) translateY(-11.4vmin)}
 #touchUI .tc-knob{position:absolute;left:50%;top:50%;width:12vmin;height:12vmin;margin:-6vmin 0 0 -6vmin;border-radius:50%;background:rgba(220,240,255,.55)}
 #touchUI .tc-stick.sprint .tc-knob{background:rgba(255,210,140,.8)}
 #rotateHint{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px;text-align:center;background:#0b0a0c;color:#e8dcc0;font:600 18px Rajdhani,sans-serif;letter-spacing:.06em}
@@ -79,7 +79,7 @@ export const Touch = {
 @media (orientation:portrait){body.tc-playing #rotateHint{display:flex}}`;
     document.head.appendChild(st);
     const el = this.el = document.createElement('div'); el.id = 'touchUI'; el.dataset.mode = 'play';
-    el.innerHTML = '<div class="tc-stick"><div class="tc-knob"></div></div>' + BTNS.map(([a, l]) => `<div class="tc-btn" data-act="${a}">${l}</div>`).join('');
+    el.innerHTML = '<div class="tc-stick">' + [0, 90, 180, 270].map((a) => `<b style="--a:${a}deg"></b>`).join('') + '<div class="tc-knob"></div></div>' + BTNS.map(([a, l]) => `<div class="tc-btn" data-act="${a}">${l}</div>`).join('');
     document.body.appendChild(el);
     this.stick = el.querySelector('.tc-stick'); this.knob = el.querySelector('.tc-knob');
     for (const b of el.querySelectorAll('.tc-btn')) this.btn[b.dataset.act] = b;
@@ -116,7 +116,13 @@ export const Touch = {
     for (const t of e.changedTouches) {
       const b = t.target.closest?.('.tc-btn'), act = b?.dataset.act;
       const rec = { x: t.clientX, y: t.clientY, x0: t.clientX, y0: t.clientY, act: act || null, kind: act ? 'btn' : t.clientX < window.innerWidth * 0.45 ? 'stick' : 'look' };
-      if (rec.kind === 'stick') { if ([...this.touches.values()].some((r) => r.kind === 'stick')) rec.kind = 'look'; else { this.stick.style.left = t.clientX + 'px'; this.stick.style.top = t.clientY + 'px'; this.stick.classList.add('on'); } }
+      if (rec.kind === 'stick') { if ([...this.touches.values()].some((r) => r.kind === 'stick')) rec.kind = 'look'; else {
+        // on the drawn stick: push from its centre. Elsewhere on the left: bring the stick under the thumb.
+        const q = this.stick.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2;
+        if (Math.hypot(t.clientX - cx, t.clientY - cy) < q.width * 0.65) { rec.x0 = cx; rec.y0 = cy; }
+        else { this.stick.style.left = t.clientX + 'px'; this.stick.style.top = t.clientY + 'px'; }
+        this.stick.classList.add('on'); this.setStick(rec);
+      } }
       this.touches.set(t.identifier, rec);
       if (act) this.press(act, true);
     }
@@ -137,7 +143,7 @@ export const Touch = {
       const r = this.touches.get(t.identifier); if (!r) continue;
       this.touches.delete(t.identifier);
       if (r.act) this.press(r.act, false);
-      if (r.kind === 'stick') { Input.moveX = Input.moveZ = 0; Input.sprint = false; this.stick.classList.remove('on', 'sprint'); this.knob.style.transform = ''; }
+      if (r.kind === 'stick') { Input.moveX = Input.moveZ = 0; Input.sprint = false; this.homeStick(); }
     }
   },
   setStick(r) {
@@ -179,6 +185,10 @@ export const Touch = {
     for (const [, r] of this.touches) if (r.act) this.press(r.act, false);
     this.touches.clear();
     Input.moveX = Input.moveZ = 0; Input.sprint = false;
-    this.stick?.classList.remove('on', 'sprint');
+    this.homeStick();
+  },
+  homeStick() {
+    if (!this.stick) return;
+    this.stick.classList.remove('on', 'sprint'); this.stick.style.left = this.stick.style.top = this.knob.style.transform = '';
   },
 };

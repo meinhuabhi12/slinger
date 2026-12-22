@@ -15,7 +15,13 @@ body.touch #minimap{right:calc(env(safe-area-inset-right,0px) + 14vmin)!importan
 #touchUI .tc-btn[data-act=aim]{--s:12vmin!important;width:12vmin!important;height:12vmin!important;right:calc(env(safe-area-inset-right,0px) + 29vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 5vmin)!important}
 #touchUI .tc-btn[data-act=q]{--s:12vmin!important;width:12vmin!important;height:12vmin!important;right:calc(env(safe-area-inset-right,0px) + 28vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 21vmin)!important}
 #touchUI .tc-btn[data-act=f]{--s:12vmin!important;width:12vmin!important;height:12vmin!important;right:calc(env(safe-area-inset-right,0px) + 16vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 33vmin)!important}
-#touchUI .tc-btn[data-act=jump]{--s:11vmin!important;width:11vmin!important;height:11vmin!important;right:calc(env(safe-area-inset-right,0px) + 3vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 34vmin)!important}
+#touchUI .tc-btn[data-act=jump]{--s:13vmin!important;width:13vmin!important;height:13vmin!important;left:calc(env(safe-area-inset-left,0px) + 15.5vmin);right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 40vmin)!important}
+#touchUI .tc-btn[data-act=zoom]{--s:11vmin!important;width:11vmin!important;height:11vmin!important;right:calc(env(safe-area-inset-right,0px) + 3vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 34vmin)!important}
+#touchUI .tc-btn[data-act=jump] .tl,#touchUI .tc-btn[data-act=zoom] .tl{display:none}
+#touchUI .tc-btn[data-act=jump] .ti,#touchUI .tc-btn[data-act=zoom] .ti{display:flex}
+#touchUI .tc-btn .ti svg.tg{width:calc(var(--s)*.56);height:calc(var(--s)*.56);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* the stick owns the bottom-left corner, so Life and Mana sit bottom centre */
+body.touch #vitals{left:50%!important;right:auto!important;translate:-50% 0;bottom:calc(env(safe-area-inset-bottom,0px) + 62px)!important}
 #touchUI .tc-btn[data-act=use]{--s:10vmin!important;width:10vmin!important;height:10vmin!important;right:calc(env(safe-area-inset-right,0px) + 3vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 49vmin)!important}
 #touchUI .tc-btn[data-act=serum],#touchUI .tc-btn[data-act=vial]{--s:10vmin!important;width:10vmin!important;height:10vmin!important;right:calc(env(safe-area-inset-right,0px) + 18vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 46vmin)!important}
 #touchUI .tc-btn[data-act=crouch]{--s:11vmin!important;width:11vmin!important;height:11vmin!important;right:calc(env(safe-area-inset-right,0px) + 29vmin)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 5vmin)!important}
@@ -44,6 +50,10 @@ body.touch #minimap{right:calc(env(safe-area-inset-right,0px) + 14vmin)!importan
 const SLOT = { fire: 'lmb', aim: 'rmb', q: 'q', f: 'f', use: 'e' };
 const LABEL = { fire: 'Fire', aim: 'Aim', q: 'Q', f: 'F', jump: 'Jump', use: 'E', pause: 'II', serum: 'Serum', vial: 'Vial', crouch: 'Duck', zoom: 'Zoom' };
 
+const GLYPH = {
+  jump: '<svg class="tg" viewBox="0 0 24 24"><path d="M5 11l7-7 7 7M5 18l7-7 7 7"/></svg>',
+  zoom: '<svg class="tg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v7M12 16v7M1 12h7M16 12h7"/><circle cx="12" cy="12" r=".6"/></svg>',
+};
 const T = { built: false, theme: undefined, c: {}, qMax: 1, qLast: 0 };
 function build(el) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -51,6 +61,7 @@ function build(el) {
     const a = b.dataset.act;
     b.innerHTML = `<span class="ti"></span><span class="tl">${LABEL[a] || b.textContent}</span>`
       + (a === 'q' ? '<span class="tcd"></span><span class="tsec"></span>' : '') + (a === 'f' ? '<span class="tring"></span>' : '');
+    if (GLYPH[a]) { b.classList.add('ic'); b.querySelector('.ti').innerHTML = GLYPH[a]; b.setAttribute('aria-label', a === 'zoom' ? 'Scope' : 'Jump'); }
   });
   T.built = true;
 }
