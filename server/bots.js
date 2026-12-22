@@ -69,8 +69,10 @@ function grid(map) {
     }
     return t;
   }
-  const los = (a, b) => { const o = [a.x, 1.6, a.z], d = [b.x - a.x, 1.25 - 1.6, b.z - a.z], L = Math.hypot(...d); return rayT(o, d.map((v) => v / L), L) >= L - 0.05; };
-  const g = { pathTo, isFree, los };
+  // the floor under a bot: the highest box top it can step onto from height y (as players do, up to 0.6 m)
+  const floorAt = (x, z, y = 0) => { let h = 0; for (const b of map.boxes) if (b[4] > h && b[4] <= y + 0.6 && x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5]) h = b[4]; return h; };
+  const los = (a, b) => { const o = [a.x, (a.y || 0) + 1.6, a.z], d = [b.x - a.x, (b.y || 0) + 1.25 - o[1], b.z - a.z], L = Math.hypot(...d); return rayT(o, d.map((v) => v / L), L) >= L - 0.05; };
+  const g = { pathTo, isFree, los, floorAt };
   grids.set(map.id, g); return g;
 }
 
@@ -89,8 +91,8 @@ function step(m, p, act, now, dt) {
   if (m.phase === 'over') { if (!b.remAt) b.remAt = now + 2000 + Math.random() * 2500; else if (now >= b.remAt && !p.rematch) act(p, { t: 'rematch' }); return; }
   b.remAt = 0;
   if ((m.phase !== 'freeze' && m.phase !== 'live') || !p.pv.spawn) return;
-  if (b.round !== m.round) { b.round = m.round; b.pos = { x: p.pv.spawn.x, z: p.pv.spawn.z }; b.path = []; b.flip = Math.random() < 0.5; b.react = REACT * (0.7 + Math.random() * 0.6); b.seeT = 0; }
-  const send = () => act(p, { t: 'state', s: { x: +b.pos.x.toFixed(2), y: 0, z: +b.pos.z.toFixed(2), yaw: +b.yaw.toFixed(3), theme: p.pv.theme, bound: true, alive: true } });
+  if (b.round !== m.round) { b.round = m.round; b.pos = { x: p.pv.spawn.x, z: p.pv.spawn.z, y: 0 }; b.path = []; b.flip = Math.random() < 0.5; b.react = REACT * (0.7 + Math.random() * 0.6); b.seeT = 0; }
+  const send = () => act(p, { t: 'state', s: { x: +b.pos.x.toFixed(2), y: +(b.pos.y = grid(m.map).floorAt(b.pos.x, b.pos.z, b.pos.y)).toFixed(2), z: +b.pos.z.toFixed(2), yaw: +b.yaw.toFixed(3), theme: p.pv.theme, bound: true, alive: true } });
   if (m.phase === 'freeze') { send(); return; }
   if (!p.pv.alive) return;
   const M = grid(m.map), th = p.pv.theme || 'vanguard', W = TUNE.lmb[th], pv = p.pv;
@@ -101,7 +103,7 @@ function step(m, p, act, now, dt) {
   const tideR = ld ? m.tideAt(m.ldClock(now)).r : 999;
   if (seen.length) b.seeT += dt; else b.seeT = 0;
   const aim = (t, head) => {
-    const o = [b.pos.x, 1.62, b.pos.z], y = head ? 1.62 : 1.15, d = [t.x - o[0], y - o[1], t.z - o[2]], L = Math.hypot(...d);
+    const o = [b.pos.x, (b.pos.y || 0) + 1.62, b.pos.z], y = (t.y || 0) + (head ? 1.62 : 1.15), d = [t.x - o[0], y - o[1], t.z - o[2]], L = Math.hypot(...d);
     const e = AIM * (1 + L / 40) * (b.moving ? 1.6 : 1), yaw = Math.atan2(d[0], d[2]) + gauss() * e, pit = Math.asin(d[1] / L) + gauss() * e;
     return { o, d: [Math.sin(yaw) * Math.cos(pit), Math.sin(pit), Math.cos(yaw) * Math.cos(pit)], L };
   };
@@ -119,7 +121,7 @@ function step(m, p, act, now, dt) {
     const t = seen[0], dist = Math.hypot(t.x - b.pos.x, t.z - b.pos.z), tv = now;
     b.yaw = Math.atan2(-(t.x - b.pos.x), -(t.z - b.pos.z));
     if (now > b.fireT && dist < W.range) { const a = aim(t, Math.random() < 0.4); act(p, { t: 'shot', at: tv, o: a.o, d: a.d }); b.fireT = now + W.rate * 1000 * 1.1; }
-    if (now > b.blastT && dist < 12) { const a = aim({ x: t.x, z: t.z }, false); a.d[1] -= 0.08; const L = Math.hypot(...a.d); act(p, { t: 'blast', at: tv, o: a.o, d: a.d.map((v) => v / L) }); b.blastT = now + TUNE.rmb.cd * 1000 * 1.1; }
+    if (now > b.blastT && dist < 12) { const a = aim({ x: t.x, y: t.y, z: t.z }, false); a.d[1] -= 0.08; const L = Math.hypot(...a.d); act(p, { t: 'blast', at: tv, o: a.o, d: a.d.map((v) => v / L) }); b.blastT = now + TUNE.rmb.cd * 1000 * 1.1; }
     const Q = TUNE.q[th];
     if (now > b.qT && Q && ((th === 'vanguard' && dist < 7) || th === 'conductor' || (th === 'warden' && hpF(p) < 0.6) || (th === 'bulwark' && dist > 7 && dist < 24))) {
       const a = aim(t, false); act(p, { t: 'skill', slot: 'q', at: tv, o: a.o, d: a.d, yaw: b.yaw + Math.PI / 2 }); b.qT = now + Q.cd * 1000 * 1.05;
@@ -135,7 +137,7 @@ function step(m, p, act, now, dt) {
     if (dist > 16) mv = null; // far: keep walking, shoot on the move (less accurate)
     b.moving = !!mv || dist > 16;
   } else if (th === 'mender' && now > b.qT && m.phase === 'live' && (hpF(p) < 0.7 || m.players().some((a) => a.team === p.team && a !== p && a.pv.alive && hpF(a) < 0.6 && (() => { const s = m.at(a.id, now); return s && Math.hypot(s.x - b.pos.x, s.z - b.pos.z) < 9; })()))) {
-    act(p, { t: 'skill', slot: 'q', at: now, o: [b.pos.x, 1.6, b.pos.z], d: [0, 0, 1] }); b.qT = now + TUNE.q.mender.cd * 1000 * 1.05;
+    act(p, { t: 'skill', slot: 'q', at: now, o: [b.pos.x, (b.pos.y || 0) + 1.6, b.pos.z], d: [0, 0, 1] }); b.qT = now + TUNE.q.mender.cd * 1000 * 1.05;
   }
   if (!mv) {
     if (Math.hypot(goal.x - b.pos.x, goal.z - b.pos.z) > hold) {
